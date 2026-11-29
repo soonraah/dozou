@@ -3,9 +3,9 @@
 | 項目 | 内容 |
 |---|---|
 | 戦略名 | agent-harness |
-| ステータス | レビュー中 (戦略テストは未開始) |
+| ステータス | 戦略テスト中 |
 | 作成日 | 2026-11-26 |
-| 最終更新日 | 2026-11-27 |
+| 最終更新日 | 2026-11-30 |
 | 質問の窓口 | 本人 |
 
 ## 洗練の要約
@@ -68,11 +68,15 @@
 
 | 日付 | 観察したこと | 立てた仮説 | 打った手 | 次の一手 |
 |---|---|---|---|---|
-| (未開始) |  |  |  |  |
+| 2026-11-30 (11-29 分) | 1 機能目の `agent-data-tooling` では、spec の承認から PR までに 5 回介入し、すべて permission だった (plugin の導入、`/mcp` の接続の目視確認、`settings.json` の編集、`brew install`)。やり直しは 0 回である (PR 後の `.tool-versions` の追加は範囲の追加とした)。progress の Interventions は 8 行だったが、transcript には人間の発言が 16 件あった。PR 後の介入と commit e67571d は記録されていなかった。起動手順も人間の指示で始まった | permission は、repo の外にある tool (plugin、CLI、MCP) を入れる場面に集中する。progress の entry は PR の前に書くため、PR 後の介入を構造的に取りこぼす | 介入の集計に、progress に加えて transcript を手作業で併用することにした | 2 機能目 (`mf-csv-ingest`) でも permission が起きるかを見る。PR 後の介入の記録方法を考える |
 
 ### 摩擦の在り処
 
-未検証。テストを進めながら記録する。
+テストを進めながら記録する。
+
+- L2: permission の介入は、repo の外にある tool (Claude Code の plugin、brew で入れる CLI、MCP の接続確認) を導入する場面で起きた (2026-11-30)。
+- L5: DuckDB CLI (brew)、duckdb-skills (claude.ai から導入)、`/mcp` の目視確認の 3 つが、repo だけでは再現できない手作業として増えた。asdf による version の固定は、逆に環境依存を減らした (2026-11-30)。
+- 測定: progress の Interventions は PR の前に書かれるため、PR 後の介入が漏れる。transcript との突き合わせで差が見つかった (2026-11-30)。
 
 ### 判断
 
@@ -105,7 +109,7 @@
 
 - テストの結果すべて (L1、L2、L5)。
 - model と Claude Code の進化 (診断の視点 ④) をどう扱うか。
-- 週次の振り返りで使う介入の記録を、どこからどう取るか。当面は、agent が `claude-progress.md` の Interventions に書いたものを使う。agent が書き漏らす介入をどう拾うかは未解決である。
+- 週次の振り返りで使う介入の記録を、どこからどう取るか。当面は、agent が `claude-progress.md` の Interventions に書いたものと、session の transcript の人間の発言を、手作業で突き合わせる (2026-11-30 に決定)。PR 後の介入をどこに記録するか、突き合わせをどう自動化するかは未解決である。
 - 外部の skill や plugin を取り込むときの審査 (version の pin、scan、権限の制限) をどこまで決めるか。security の後回しと関わる。
 
 ### 保留した解決策案
