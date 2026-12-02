@@ -17,9 +17,18 @@ import csv
 import datetime as dt
 import io
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from pathlib import Path
 from typing import Any
 
+import dlt
+from dlt.destinations import ducklake
+from dlt.destinations.impl.ducklake.configuration import DuckLakeCredentials
+from dlt.sources.filesystem import filesystem
+
+PIPELINE_NAME = "dozou_money_forward"
+DATASET_NAME = "brz_money_forward"
+DUCKLAKE_NAME = "dozou"
 ENCODING = "cp932"
 ASSET_FILE_NAME = "資産推移月次.csv"
 _TRANSACTIONS_FILE = re.compile(
@@ -154,3 +163,81 @@ def parse_files(files: Iterable[tuple[str, bytes]]) -> dict[str, list[dict[str, 
             row["source_month"] = month
         tables[table].extend(rows)
     return tables
+
+
+_MERGE = {"disposition": "merge", "strategy": "delete-insert"}
+
+
+def _column_hints(columns: _Columns, extra: dict[str, str]) -> dict[str, Any]:
+    """Fix every column type so that, e.g., an all-empty memo column still exists."""
+    types = {
+        _parse_flag: "bool",
+        _parse_date: "date",
+        _parse_int: "bigint",
+        _parse_text: "text",
+    }
+    hints = {name: {"data_type": types[convert]} for _, name, convert in columns}
+    hints.update({name: {"data_type": dtype} for name, dtype in extra.items()})
+    return hints
+
+
+def _read_files(bucket_url: str) -> Iterator[tuple[str, bytes]]:
+    """Yield (file name, content) for every CSV directly under ``bucket_url``."""
+    for item in filesystem(bucket_url=bucket_url, file_glob="*.csv"):
+        yield item["file_name"], item.read_bytes()
+
+
+@dlt.source(name="money_forward")
+def money_forward(bucket_url: str = dlt.config.value) -> Any:
+    # Parse everything before yielding resources: a bad file raises here, before
+    # dlt extracts or loads anything.
+    tables = parse_files(_read_files(bucket_url))
+    yield dlt.resource(
+        tables["transactions"],
+        name="transactions",
+        primary_key="id",
+        # Replacing whole months makes rows deleted in MoneyForward disappear.
+        merge_key="source_month",
+        write_disposition=_MERGE,
+        columns=_column_hints(
+            TRANSACTION_COLUMNS,
+            {"source_month": "date", "_source_file_name": "text"},
+        ),
+    )
+    yield dlt.resource(
+        tables["asset_snapshots"],
+        name="asset_snapshots",
+        # Older daily rows vanish from the export; merging keeps them in bronze.
+        primary_key="date",
+        write_disposition=_MERGE,
+        columns=_column_hints(ASSET_COLUMNS, {"_source_file_name": "text"}),
+    )
+
+
+def lake_destination(lake_dir: Path) -> Any:
+    """DuckLake with a sqlite catalog and local data files, both under lake_dir."""
+    lake_dir = Path(lake_dir).resolve()
+    lake_dir.mkdir(parents=True, exist_ok=True)
+    # Pass a credentials object: a plain dict silently ignored `storage` in dlt
+    # 1.32.0 and wrote the data files to the working directory.
+    credentials = DuckLakeCredentials(
+        DUCKLAKE_NAME,
+        catalog=f"sqlite:///{lake_dir / (DUCKLAKE_NAME + '.sqlite')}",
+        storage=(lake_dir / f"{DUCKLAKE_NAME}.files").as_uri(),
+    )
+    return ducklake(credentials=credentials)
+
+
+def run(
+    bucket_url: str, lake_dir: Path, pipelines_dir: Path | None = None
+) -> dlt.Pipeline:
+    """Load every MoneyForward CSV under bucket_url into the lake in lake_dir."""
+    source = money_forward(bucket_url=bucket_url)
+    pipeline = dlt.pipeline(
+        pipeline_name=PIPELINE_NAME,
+        destination=lake_destination(lake_dir),
+        dataset_name=DATASET_NAME,
+        pipelines_dir=str(pipelines_dir) if pipelines_dir else None,
+    )
+    pipeline.run(source).raise_on_failed_jobs()
+    return pipeline
