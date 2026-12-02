@@ -5,7 +5,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "dbt-core>=1.12.7",
     "dbt-duckdb>=1.11.1",
-    "dlt[duckdb]>=1.32.0",
+    "dlt[ducklake]>=1.32.0",
     "duckdb>=1.5.6",
 ]
 
