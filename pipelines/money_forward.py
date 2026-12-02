@@ -8,6 +8,13 @@ Two kinds of files are read from one directory (or, later, an S3 prefix):
 Every run reads and validates all files before anything is loaded, so a bad file
 fails the run without touching the tables. See
 ``docs/superpowers/specs/2026-12-02-mf-csv-ingest-design.md``.
+
+Usage (run by a human; agents do not read the real exports or the lake)::
+
+    export SOURCES__MONEY_FORWARD__BUCKET_URL="file://$HOME/path/to/exports"
+    uv run python pipelines/money_forward.py
+
+The lake goes to ``~/.local/share/dozou`` unless ``DOZOU_LAKE_DIR`` is set.
 """
 
 from __future__ import annotations
@@ -16,7 +23,9 @@ import calendar
 import csv
 import datetime as dt
 import io
+import os
 import re
+import sys
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -30,6 +39,8 @@ PIPELINE_NAME = "dozou_money_forward"
 DATASET_NAME = "brz_money_forward"
 DUCKLAKE_NAME = "dozou"
 ENCODING = "cp932"
+BUCKET_URL_KEY = "sources.money_forward.bucket_url"
+LAKE_DIR_ENV = "DOZOU_LAKE_DIR"
 ASSET_FILE_NAME = "資産推移月次.csv"
 _TRANSACTIONS_FILE = re.compile(
     r"収入・支出詳細_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv"
@@ -241,3 +252,33 @@ def run(
     )
     pipeline.run(source).raise_on_failed_jobs()
     return pipeline
+
+
+def default_lake_dir() -> Path:
+    return Path(os.environ.get(LAKE_DIR_ENV) or Path.home() / ".local/share/dozou")
+
+
+def main() -> int:
+    # Read the key explicitly: run as a script, the source's own config section
+    # would be derived from "__main__" rather than "money_forward".
+    bucket_url = dlt.config.get(BUCKET_URL_KEY)
+    if not bucket_url:
+        print(
+            f"{BUCKET_URL_KEY} is not set. Set SOURCES__MONEY_FORWARD__BUCKET_URL, "
+            'e.g. "file:///Users/<you>/path/to/exports", or add bucket_url under '
+            "[sources.money_forward] in ~/.dlt/config.toml (not the repo's).",
+            file=sys.stderr,
+        )
+        return 2
+    lake_dir = default_lake_dir()
+    pipeline = run(bucket_url, lake_dir)
+    with pipeline.sql_client() as client:
+        for table in ("transactions", "asset_snapshots"):
+            (n,) = client.execute_sql(f"SELECT count(*) FROM {table}")[0]
+            print(f"{DATASET_NAME}.{table}: {n} rows")
+    print(f"lake: {lake_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
