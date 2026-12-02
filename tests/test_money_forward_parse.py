@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from pipelines.money_forward import (
+from ingestion.money_forward import (
     ASSET_FILE_NAME,
     MoneyForwardFormatError,
     classify_file,

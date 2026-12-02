@@ -4,7 +4,7 @@
 
 **Goal:** MoneyForward の家計簿と資産推移の CSV を、dlt で local の DuckLake (`dozou.brz_money_forward`) に取り込む。取り込みは冪等にし、家計簿で消えた明細は bronze からも消す。
 
-**Architecture:** `pipelines/money_forward.py` に、CSV を検証して行に変換する純粋な関数と、dlt の source を置く。dlt の `filesystem` source で file を列挙し、標準の `csv` module で読む。destination は `ducklake` (sqlite catalog) で、書き込みは `merge` の `delete-insert` とする。test は pytest の `tmp_path` に DuckLake を作り、架空の fixture で回す。
+**Architecture:** `ingestion/money_forward.py` に、CSV を検証して行に変換する純粋な関数と、dlt の source を置く。dlt の `filesystem` source で file を列挙し、標準の `csv` module で読む。destination は `ducklake` (sqlite catalog) で、書き込みは `merge` の `delete-insert` とする。test は pytest の `tmp_path` に DuckLake を作り、架空の fixture で回す。
 
 **Tech Stack:** uv、dlt 1.32.0 (`ducklake` destination、`filesystem` source)、DuckDB 1.5.6、pytest
 
@@ -82,7 +82,7 @@
 
 **Files:**
 
-- Create: `pipelines/__init__.py` (必要なら)、`pipelines/money_forward.py`
+- Create: `ingestion/__init__.py` (必要なら)、`ingestion/money_forward.py`
 - Create: `tests/test_money_forward_parse.py`
 
 先に test を書き、失敗を確かめてから実装する。dlt を使わない純粋な関数として切り出す。
@@ -99,7 +99,7 @@
 
 **Files:**
 
-- Modify: `pipelines/money_forward.py`
+- Modify: `ingestion/money_forward.py`
 - Create: `tests/test_money_forward_pipeline.py`、`tests/conftest.py`
 
 - [ ] `conftest.py` に、`tmp_path` に入力の directory、DuckLake (`ducklake_name="dozou"`、sqlite の catalog と data)、`pipelines_dir` を用意する fixture を書く。
@@ -113,11 +113,11 @@
 
 **Files:**
 
-- Modify: `pipelines/money_forward.py`、`.dlt/config.toml`
+- Modify: `ingestion/money_forward.py`、`.dlt/config.toml`
 
-- [ ] `uv run python pipelines/money_forward.py` で動く `main` を書く。DuckLake の置き場所の既定は `Path.home() / ".local/share/dozou"` とし、環境変数で上書きできるようにする。
+- [ ] `uv run python ingestion/money_forward.py` で動く `main` を書く。DuckLake の置き場所の既定は `Path.home() / ".local/share/dozou"` とし、環境変数で上書きできるようにする。
 - [ ] CSV の読み先 (`bucket_url`) は、`.dlt/config.toml` か環境変数で指定する。repo には home の絶対 path を書かない。未設定なら、設定の仕方を示す error message で止める。
-- [ ] 本人向けの実行手順 (読み先の指定の仕方と command) を、`pipelines/money_forward.py` の docstring か `README.md` に書く。
+- [ ] 本人向けの実行手順 (読み先の指定の仕方と command) を、`ingestion/money_forward.py` の docstring か `README.md` に書く。
 - [ ] `bash init.sh` を通し、commit する。
 
 ### Task 7: AGENTS.md
@@ -126,7 +126,7 @@
 
 - Modify: `AGENTS.md`
 
-- [ ] プロジェクト構成の表に `pipelines/` (dlt の pipeline) と `tests/` (pytest と fixture) を足す。
+- [ ] プロジェクト構成の表に `ingestion/` (dlt の pipeline) と `tests/` (pytest と fixture) を足す。
 - [ ] `bash init.sh` を通し、commit する。
 
 ### Task 8: 検証と記録

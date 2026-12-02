@@ -12,7 +12,7 @@ fails the run without touching the tables. See
 Usage (run by a human; agents do not read the real exports or the lake)::
 
     export SOURCES__MONEY_FORWARD__BUCKET_URL="file://$HOME/path/to/exports"
-    uv run python pipelines/money_forward.py
+    uv run python ingestion/money_forward.py
 
 The lake goes to ``~/.local/share/dozou`` unless ``DOZOU_LAKE_DIR`` is set.
 """

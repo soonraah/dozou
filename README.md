@@ -27,7 +27,7 @@ sandbox の外で、人間が 1 回だけ行う作業である。
 2. repo の root で、その directory を `SOURCES__MONEY_FORWARD__BUCKET_URL` に `file://` の URL で指定して、pipeline を実行する。root 以外で実行すると、`.dlt/config.toml` (telemetry の停止) が読まれない。
 
    ```bash
-   SOURCES__MONEY_FORWARD__BUCKET_URL="file://$HOME/path/to/exports" uv run python pipelines/money_forward.py
+   SOURCES__MONEY_FORWARD__BUCKET_URL="file://$HOME/path/to/exports" uv run python ingestion/money_forward.py
    ```
 
    毎回、directory の全 file を読み直す。取り込みは冪等なので、古い月の file を残したままでよい。

@@ -150,17 +150,18 @@ pandas は入れない。
 
 ### code と test の置き場所
 
-- pipeline の code は `pipelines/money_forward.py` に置く。
+- pipeline の code は `ingestion/money_forward.py` に置く。
+  - directory は tool 名ではなく役割で名付ける。後から追加する dbt project も data pipeline なので、`pipelines/` では区別がつかない。また、`dlt/` は pytest の `pythonpath = ["."]` の下で、install した `dlt` package を隠してしまう。
 - test は `tests/` に置く。fixture の CSV は `tests/fixtures/money_forward/` に置き、cp932 で書く。値はすべて架空とし、サンプルや実データから写さない。
 - test は pytest の `tmp_path` に DuckLake を作る。`~/.local/share/dozou/` には触れない。
-- top-level に `pipelines/` と `tests/` が増えるので、AGENTS.md のプロジェクト構成の表を更新する。
+- top-level に `ingestion/` と `tests/` が増えるので、AGENTS.md のプロジェクト構成の表を更新する。
 
 ### 実行方法
 
 本人が次の command で実行する。
 
 ```bash
-uv run python pipelines/money_forward.py
+uv run python ingestion/money_forward.py
 ```
 
 CSV の読み先は `.dlt/config.toml` (または環境変数) で指定する。
