@@ -5,9 +5,9 @@
     {
       "id": "mf-csv-ingest",
       "name": "MoneyForward CSV ingestion",
-      "description": "MoneyForward の CSV 1 ファイルを dlt で取り込む",
-      "spec": null,
-      "status": "not-started",
+      "description": "MoneyForward の CSV 2 種類 (家計簿、資産推移) を dlt で local の DuckLake の bronze に取り込む",
+      "spec": "docs/superpowers/specs/2026-12-02-mf-csv-ingest-design.md",
+      "status": "in-progress",
       "evidence": null,
       "testedAt": null
     },
