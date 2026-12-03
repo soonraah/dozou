@@ -82,10 +82,10 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - README に本人向けの実行手順を、AGENTS.md の構成表に `ingestion/` と `tests/` を書いた。
   - 本人が実データで実行し、行数が CSV と一致することを確かめた。その過程で見つかった不備 (存在しない directory で成功してしまう、table がないと行数表示で落ちる) を直した。
 - Verification:
-  - `bash init.sh` → exit 0 (pytest 30 passed)
+  - `bash init.sh` → exit 0 (pytest 31 passed)
   - `uv tree --frozen | grep -ci pandas` → 0
   - 本人の実行: `uv run python ingestion/money_forward.py` → transactions 263 rows、asset_snapshots 170 rows。`wc -l` からヘッダーを引いた行数も 263 と 170 で一致した。
-- Commits: f6a8049, b0faff6, 9696c2d, d443e4a, da8ae34, 717061b, 97aa604, a757f3d, d2de4ca, および本 entry を含む commit
+- Commits: f6a8049, b0faff6, 9696c2d, d443e4a, da8ae34, 717061b, 97aa604, a757f3d, d2de4ca, 565e9c3 (本 entry)、および test 中の telemetry を止める commit
 - Decisions:
   - bronze で止め、dataset は source ごとに `brz_money_forward` とした。table は `transactions` と `asset_snapshots`。
   - 家計簿は pk `id`、merge_key `source_month` で月ごとに入れ替え、MoneyForward で消えた明細を bronze からも消す。資産推移は pk `date` の merge で、MoneyForward が落とした日次の行を残す。
@@ -96,6 +96,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - file 名の NFC 正規化は入れなかった。file 名に NFD で分解される文字がないため。
   - directory は `pipelines/` ではなく `ingestion/` にした。dbt も pipeline なので区別がつかず、`dlt/` は pytest の下で `dlt` package を隠すため。
   - 読み先に CSV が 1 つもない場合は失敗させる。`filesystem` source は存在しない directory を空として扱うため。
+  - test 中も dlt の telemetry を止める。test は空の作業 directory で動くため repo の `.dlt/config.toml` が読まれず、telemetry が既定 (有効) になっていた。`conftest.py` の autouse fixture で `RUNTIME__DLTHUB_TELEMETRY=false` を設定した。
 - Issues:
   - ヘッダー行だけの月の file では、その月の行が消えない (その月の `source_month` を持つ行がなく、merge_key による削除が走らない)。めったに起きない。
   - pytest が一度だけ 5 分以上止まった (Parquet の test を足した直後)。その後は再現せず、原因は不明。
@@ -116,3 +117,4 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - permission: 完了基準 4 として、実データでの load と行数の確認を本人が行った。
   - rework: 本人が fixture で本番の lake に load したため、`~/.local/share/dozou` と `~/.dlt/pipelines/dozou_money_forward` を本人が消した。
   - rework: 実データの実行で path を打ち間違えた際に、pipeline が失敗しない不備が見つかり、修正した。
+  - decision: test case の独立性を質問した。確かめる過程で test 中の telemetry が有効だと分かり、止める修正を指示した。

@@ -8,7 +8,7 @@
       "description": "MoneyForward の CSV 2 種類 (家計簿、資産推移) を dlt で local の DuckLake の bronze に取り込む",
       "spec": "docs/superpowers/specs/2026-12-02-mf-csv-ingest-design.md",
       "status": "pass",
-      "evidence": "1: `bash init.sh` exit 0 (pytest 30 passed). 2.1-2.7: `uv run pytest tests/` passed (test_2_1 .. test_2_7 in tests/test_money_forward_pipeline.py, parse rules in tests/test_money_forward_parse.py, plus a 25-row Parquet-path delete test). 3: test_3_plain_duckdb_can_attach_the_lake: plain DuckDB `ATTACH 'ducklake:sqlite:<catalog>' AS dozou` and `SELECT count(*) FROM dozou.brz_money_forward.transactions` returned 7. 4 (human, 2026-12-03): `uv run python ingestion/money_forward.py` on the real exports printed transactions 263 rows, asset_snapshots 170 rows; `wc -l` minus header gave 263 for the one 収入・支出詳細 file and 170 for 資産推移月次.csv. 5: `uv tree --frozen | grep -ci pandas` = 0.",
+      "evidence": "1: `bash init.sh` exit 0 (pytest 31 passed). 2.1-2.7: `uv run pytest tests/` passed (test_2_1 .. test_2_7 in tests/test_money_forward_pipeline.py, parse rules in tests/test_money_forward_parse.py, plus a 25-row Parquet-path delete test). 3: test_3_plain_duckdb_can_attach_the_lake: plain DuckDB `ATTACH 'ducklake:sqlite:<catalog>' AS dozou` and `SELECT count(*) FROM dozou.brz_money_forward.transactions` returned 7. 4 (human, 2026-12-03): `uv run python ingestion/money_forward.py` on the real exports printed transactions 263 rows, asset_snapshots 170 rows; `wc -l` minus header gave 263 for the one 収入・支出詳細 file and 170 for 資産推移月次.csv. 5: `uv tree --frozen | grep -ci pandas` = 0.",
       "testedAt": "2026-12-03T09:46:55+09:00"
     },
     {

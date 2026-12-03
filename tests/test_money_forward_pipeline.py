@@ -7,6 +7,7 @@ docs/superpowers/specs/2026-12-02-mf-csv-ingest-design.md.
 import datetime as dt
 import os
 
+import dlt
 import duckdb
 import pytest
 
@@ -240,6 +241,10 @@ def test_counts_report_a_table_without_rows_as_missing(lake_env):
     counts = table_counts(load(lake_env))
 
     assert counts == {"transactions": None, "asset_snapshots": 6}
+
+
+def test_dlt_telemetry_is_off_in_the_tests(lake_env):
+    assert dlt.config.get("runtime.dlthub_telemetry", bool) is False
 
 
 def test_3_plain_duckdb_can_attach_the_lake(lake_env):

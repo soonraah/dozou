@@ -18,6 +18,16 @@ class LakeEnv:
         return self.inbox.as_uri()
 
 
+@pytest.fixture(autouse=True)
+def no_dlt_telemetry(monkeypatch) -> None:
+    """Keep telemetry off as the repo's .dlt/config.toml does.
+
+    That file is not read here: lake_env moves the working directory to an empty
+    folder, and dlt looks for .dlt/ in the working directory.
+    """
+    monkeypatch.setenv("RUNTIME__DLTHUB_TELEMETRY", "false")
+
+
 @pytest.fixture
 def lake_env(tmp_path, monkeypatch) -> LakeEnv:
     """An inbox holding copies of the fixtures, and an empty lake, all in tmp_path."""
