@@ -1,14 +1,14 @@
-# unit test の rules Implementation Plan
+# pytest の rules Implementation Plan
 
 > **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** unit test の rules を `.claude/rules/unit-tests.md` に置き、既存の test 31 件をその rules に合わせる。
+**Goal:** pytest の rules を `.claude/rules/pytest.md` に置き、既存の test 31 件をその rules に合わせる。
 
 **Architecture:** test を `tests/ingestion/` に移し、class でまとめ、名前を変え、`criterion` marker と Given/When/Then の comment を足す。重複した定数と helper は `tests/ingestion/money_forward_helpers.py` に、`lake_env` は `tests/ingestion/conftest.py` に移す。test の本体は変えない。
 
 **Tech Stack:** pytest、Python の `ast`、Markdown、TOML
 
-**Spec:** [docs/superpowers/specs/2026-12-04-unit-test-rules-design.md](../specs/2026-12-04-unit-test-rules-design.md)
+**Spec:** [docs/superpowers/specs/2026-12-04-pytest-rules-design.md](../specs/2026-12-04-pytest-rules-design.md)
 
 ## Global Constraints
 
@@ -54,10 +54,10 @@
 
 **Files:**
 
-- Create: `.claude/rules/unit-tests.md`
+- Create: `.claude/rules/pytest.md`
 - Modify: `AGENTS.md`
 
-- [ ] spec の「rules」を `.claude/rules/unit-tests.md` に書く。
+- [ ] spec の「rules」を `.claude/rules/pytest.md` に書く。
 - [ ] AGENTS.md の構成表に `.claude/rules/` を足し、`tests/` の説明を直す。
 
 ### Task 4: 完了基準の確認
@@ -71,7 +71,7 @@ main の旧い file と新しい file の test 関数を spec の rename 表で�
 """Compare test function bodies between main and the working tree via ast.dump."""
 import ast, re, subprocess, sys
 from pathlib import Path
-spec = Path("docs/superpowers/specs/2026-12-04-unit-test-rules-design.md").read_text()
+spec = Path("docs/superpowers/specs/2026-12-04-pytest-rules-design.md").read_text()
 rows = re.findall(r"^\| (parse|pipeline) \| `(\w+)` \| `(\w+)` \| (?:`(\w+)`|\(変更なし\)) \|", spec, re.M)
 def funcs(src):
     out = {}

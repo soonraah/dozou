@@ -28,7 +28,7 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `.pre-commit-config.yaml` | commit 時の check (Conventional Commits、black、flake8、pymarkdown) |
 | `.github/` | PR template |
 | `.claude/settings.json` | Claude Code の project 設定 (sandbox の書き込み許可など) |
-| `.claude/rules/` | Claude Code が session の起動時に読む rules (`unit-tests.md`: unit test の書き方) |
+| `.claude/rules/` | Claude Code が session の起動時に読む rules (`pytest.md`: pytest の test の書き方) |
 | `.mcp.json` | project の MCP server (`dlt`: dlt-mcp) の登録 |
 | `.dlt/` | dlt の設定。`secrets.toml` は commit せず、読まない |
 | `ingestion/` | dlt の pipeline。外部のデータを bronze に取り込む。実データでの実行は人間が行う (README.md) |

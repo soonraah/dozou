@@ -1,7 +1,8 @@
-# unit test の rules
+# pytest の rules
 
 pytest の test を書くとき、直すときは、次に従う。
-背景と理由は `docs/superpowers/specs/2026-12-04-unit-test-rules-design.md` にある。
+dbt の unit test など、pytest 以外の test には適用しない。
+背景と理由は `docs/superpowers/specs/2026-12-04-pytest-rules-design.md` にある。
 
 ## file の置き方
 

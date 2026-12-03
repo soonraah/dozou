@@ -1,25 +1,25 @@
-# unit test の rules の設計
+# pytest の rules の設計
 
 | 項目 | 内容 |
 |---|---|
 | ステータス | 承認済み (2026-12-04) |
 | 作成日 | 2026-12-04 |
 | 規模 | 小さな変更 (1 branch) |
-| feature | `unit-test-rules` |
+| feature | `pytest-rules` |
 | 関連文書 | [AGENTS.md](../../../AGENTS.md) / [2026-12-02-mf-csv-ingest-design.md](2026-12-02-mf-csv-ingest-design.md) |
 
 ## 目的
 
 `mf-csv-ingest` で書いた pytest の test は、関数名の書き方がばらばらで、準備・実行・確認の区切りも書かれていない。
 定数と helper は file ごとに重複しており、class でまとめるかどうかも file によって違う。
-unit test の書き方を rules として決め、agent が test を書くときに必ず読む場所に置く。
+pytest の test の書き方を rules として決め、agent が test を書くときに必ず読む場所に置く。
 既存の test もその rules に合わせる。
 
 ## 目標と非目標
 
 目標は次のとおりである。
 
-- unit test の rules を、Claude Code の rules (`.claude/rules/` の下の md) として置く。AGENTS.md には書かない (本人の判断)。
+- pytest の rules を、Claude Code の rules (`.claude/rules/` の下の md) として置く。AGENTS.md には書かない (本人の判断)。
 - 既存の test 31 件 (27 関数) を rules に合わせる。file を移し、class でまとめ、関数名を変え、完了基準の marker を付け、Given/When/Then の comment を足し、重複した定数と helper を共通の module にまとめる。
 
 次のものは対象にしない。
@@ -117,7 +117,9 @@ unit test の書き方を rules として決め、agent が test を書くとき
 
 ### rules の置き場所と読み込み
 
-rules は `.claude/rules/unit-tests.md` に置く。
+rules は `.claude/rules/pytest.md` に置く。
+file 名に tool の名前を入れ、pytest の rules であることが分かるようにする (本人が選択、2026-12-04)。
+dbt project を追加すると dbt の unit test ができるが、書き方が pytest と異なるので、rules は別の file (例: `.claude/rules/dbt-tests.md`) に置く。
 
 公式の docs (<https://code.claude.com/docs/en/memory>) で次を確かめた。
 
@@ -220,7 +222,7 @@ evidence は 2026-12-03 に実行した結果の記録なので、書き換え�
 
 次のすべてを、実行した command と結果で示す。
 
-1. `.claude/rules/unit-tests.md` があり、上の「rules」を書いている。AGENTS.md の構成表に `.claude/rules/` の行があり、`tests/` の行が新しい構成を表している。
+1. `.claude/rules/pytest.md` があり、上の「rules」を書いている。AGENTS.md の構成表に `.claude/rules/` の行があり、`tests/` の行が新しい構成を表している。
 2. test の file、class、名前、marker が、上の「移したあとの構成」と rename 表のとおりである。
    - `uv run --frozen pytest --collect-only -q` で集めた test の数が 31 のままである。
    - `uv run --frozen pytest --collect-only -q -m criterion` で集めた test の数が 11 である。
@@ -230,4 +232,4 @@ evidence は 2026-12-03 に実行した結果の記録なので、書き換え�
 5. 同じ定数や helper の定義が、`tests/` の複数の file にない。
 6. すべての test 関数に `# Then` か `# When / Then` の comment がある (27 関数)。
 7. `bash init.sh` が exit 0 で終わる (pytest 31 passed)。
-8. 新しい session の `/memory` に `.claude/rules/unit-tests.md` が出る (人間が確認)。
+8. 新しい session の `/memory` に `.claude/rules/pytest.md` が出る (人間が確認)。
