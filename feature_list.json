@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "unit-test-rules",
+      "name": "Unit test rules",
+      "description": "unit test の rules を .claude/rules/ に置き、既存の test をその rules に合わせる",
+      "spec": "docs/superpowers/specs/2026-12-04-unit-test-rules-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "mf-csv-ingest",
       "name": "MoneyForward CSV ingestion",
       "description": "MoneyForward の CSV 2 種類 (家計簿、資産推移) を dlt で local の DuckLake の bronze に取り込む",
