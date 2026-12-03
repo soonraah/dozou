@@ -118,3 +118,49 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - rework: 本人が fixture で本番の lake に load したため、`~/.local/share/dozou` と `~/.dlt/pipelines/dozou_money_forward` を本人が消した。
   - rework: 実データの実行で path を打ち間違えた際に、pipeline が失敗しない不備が見つかり、修正した。
   - decision: test case の独立性を質問した。確かめる過程で test 中の telemetry が有効だと分かり、止める修正を指示した。
+
+### 2026-12-04 — chore/test-naming-rules
+
+- Feature: pytest-rules
+- Goal: pytest の rules を `.claude/rules/` に置き、既存の test 31 件をその rules に合わせる。
+- What was done:
+  - `.claude/rules/` が AGENTS.md だけの構成でも読み込まれることを、公式の docs (memory) で確かめた。
+  - 本人と壁打ちして spec を書き、承認を得た。plan を書いた。
+  - test を `tests/ingestion/` に移し、`lake_env` を `tests/ingestion/conftest.py`、重複した定数と helper を `tests/ingestion/money_forward_helpers.py` にまとめた。
+  - pipeline の test を `TestRun`、`TestTableCounts`、`TestNoDltTelemetry` に入れ、27 関数を rename し、完了基準の test 11 件に `criterion` marker を付け、全 test に Given/When/Then の comment を足した。変換は ast で test の source を切り出す script で行った。
+  - `pyproject.toml` に `--strict-markers` と `criterion` marker を登録した。
+  - `.claude/rules/pytest.md` を書き、AGENTS.md の構成表に `.claude/rules/` と新しい `tests/` を書いた。
+  - black と flake8 の行長を 88 字から 120 字に広げ、`ingestion/money_forward.py` と test を整形し直した。black が 1 行に並べた暗黙の f-string の連結 2 か所は、1 つの f-string にまとめた (AST は同じ)。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 31 passed)
+  - `uv run --frozen pytest --collect-only -q` → 31 tests、`-m criterion` → 11/31
+  - 旧名の grep → 0 件、`grep -rE 'def test_[0-9]' tests` → 0 件、class と marker の ast による照合 → 不一致 0
+  - plan の Task 4 の script (本体の `ast.dump` の比較) → 27/27 一致
+  - 綴りを誤った marker の test → collection error (`'critreion' not found in markers`)
+  - 重複した定義 → 0、`# Then` か `# When / Then` のある test → 27/27
+  - 行長を 120 字にした後に上を再実行し、同じ結果。整形の前後で `ingestion/money_forward.py` の `ast.dump` が一致
+- Commits: 2654dc2、2641d11、3b1d309、d738c21、fcb257b、321354b、および `pass` にする commit
+- Decisions:
+  - 命名は `test_<BEHAVIOR>[_when_<CONDITION>]`。`it_should` は付けない。
+  - 完了基準の番号は名前に入れず、`criterion("<feature id>", "<番号>")` marker で表す。番号は spec ごとにしか意味がなく、test と完了基準は多対多で、振る舞いが変わるたびに名前と evidence の参照が切れるため。
+  - rules の file 名は `pytest.md`、feature id は `pytest-rules` にした。最初は `unit-tests.md` / `unit-test-rules` だったが、後で追加する dbt の unit test は書き方が異なるため、tool の名前で区別する。
+  - rules は `paths` の frontmatter を付けず常に読み込む。path-scoped だと新しい test file の最初の Write で読まれず、frontmatter が pymarkdown に引っかかるため。
+  - mf-csv-ingest の evidence は旧名のまま書き換えない。spec の rename 表を対応表にする。
+  - test の directory に `__init__.py` を置かない。共通の helper は `from money_forward_helpers import ...` で import する (pytest の `prepend` import mode)。
+  - spec の行長の見積もりで `self` を数えておらず、2 つの名前が 88 字を超えた。一度は名前を短くしたが、本人の判断で行長を 120 字に広げ、承認された名前に戻した。rules には行長の数字を書かず、`pyproject.toml` の設定を指す。
+- Issues:
+  - 完了基準 8 (新しい session の `/memory` に rules が出る) は、本人が確認した。`status` を `pass` にした。
+  - spec の編集 script の置換で、「## 完了基準」が「### 完了基準との対応」に先に一致し、後半が一度消えた。書き直して lint を通した。
+- Next: 完了基準と `criterion` marker の対応を自動で検査する仕組みを検討する。または、S3 + GitHub Actions からの取り込みか dbt project の spec を書く。
+- Interventions:
+  - decision: 規約を AGENTS.md ではなく rules に置くと決めた (起点の session)。
+  - decision: 命名を `test_<BEHAVIOR>[_when_<CONDITION>]` に、作業を feature として扱うと決めた。
+  - rework: 範囲を命名から unit test 全般に広げ、さらに構造化 (file の配置、class、共通化、並べ方) を足した。
+  - decision: Given/When/Then の comment、assert は複数可、mock しない、速い test と遅い test を分けない、と決めた。
+  - decision: source の階層を写す、常に class でまとめる、helper を今回共通化する、と決めた。
+  - rework: 完了基準の番号を名前に入れることの得失を質問し、marker 方式に spec を直させた。
+  - decision: spec を承認した。
+  - decision: 承認後に名前を短くしたことについて 88 字の根拠を質問し、black と flake8 の行長を 120 字に広げることと、この PR に入れることを決めた (範囲の外の `ingestion/money_forward.py` の整形を含む)。
+  - decision: rules の file 名を pytest のものと分かる `pytest.md` にし、feature id と spec、plan の名前も `pytest-rules` にそろえると決めた (dbt の unit test と区別するため)。
+  - decision: 実装時に rules へ足した「区切りの comment の前には空行を入れる」を承認し、spec に足した。
+  - permission: 完了基準 8 として、新しい session の `/memory` に `.claude/rules/pytest.md` が出ることを本人が確認した。

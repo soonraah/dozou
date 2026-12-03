@@ -43,9 +43,7 @@ ENCODING = "cp932"
 BUCKET_URL_KEY = "sources.money_forward.bucket_url"
 LAKE_DIR_ENV = "DOZOU_LAKE_DIR"
 ASSET_FILE_NAME = "資産推移月次.csv"
-_TRANSACTIONS_FILE = re.compile(
-    r"収入・支出詳細_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv"
-)
+_TRANSACTIONS_FILE = re.compile(r"収入・支出詳細_(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.csv")
 
 
 class MoneyForwardFormatError(ValueError):
@@ -110,9 +108,7 @@ def classify_file(file_name: str) -> tuple[str, dt.date | None]:
     start, end = (dt.date.fromisoformat(g) for g in match.groups())
     last_day = calendar.monthrange(start.year, start.month)[1]
     if start.day != 1 or end != start.replace(day=last_day):
-        raise MoneyForwardFormatError(
-            f"{name}: period must be exactly 1 か月 (one calendar month)"
-        )
+        raise MoneyForwardFormatError(f"{name}: period must be exactly 1 か月 (one calendar month)")
     return "transactions", start
 
 
@@ -125,24 +121,17 @@ def _parse_rows(name: str, data: bytes, columns: _Columns) -> list[dict[str, Any
     header = next(reader, None)
     expected = [source for source, _, _ in columns]
     if header != expected:
-        raise MoneyForwardFormatError(
-            f"{name}: unexpected header {header!r}, expected {expected!r}"
-        )
+        raise MoneyForwardFormatError(f"{name}: unexpected header {header!r}, expected {expected!r}")
     rows = []
     for line_no, values in enumerate(reader, start=2):
         if len(values) != len(columns):
-            raise MoneyForwardFormatError(
-                f"{name}: line {line_no}: {len(values)} values, "
-                f"expected {len(columns)}"
-            )
+            raise MoneyForwardFormatError(f"{name}: line {line_no}: {len(values)} values, expected {len(columns)}")
         row: dict[str, Any] = {}
         for (source, column, convert), value in zip(columns, values):
             try:
                 row[column] = convert(value)
             except ValueError as e:
-                raise MoneyForwardFormatError(
-                    f"{name}: line {line_no}: column {source}: {e}"
-                ) from e
+                raise MoneyForwardFormatError(f"{name}: line {line_no}: column {source}: {e}") from e
         row["_source_file_name"] = name
         rows.append(row)
     return rows
@@ -161,16 +150,13 @@ def parse_files(files: Iterable[tuple[str, bytes]]) -> dict[str, list[dict[str, 
             tables[table].extend(_parse_rows(name, data, ASSET_COLUMNS))
             continue
         if month in seen_months:
-            raise MoneyForwardFormatError(
-                f"{name}: same month as {seen_months[month]}; keep only the newest"
-            )
+            raise MoneyForwardFormatError(f"{name}: same month as {seen_months[month]}; keep only the newest")
         seen_months[month] = name
         rows = _parse_rows(name, data, TRANSACTION_COLUMNS)
         for line_no, row in enumerate(rows, start=2):
             if (row["date"].year, row["date"].month) != (month.year, month.month):
                 raise MoneyForwardFormatError(
-                    f"{name}: line {line_no}: date {row['date']} is outside the "
-                    f"period of the file name"
+                    f"{name}: line {line_no}: date {row['date']} is outside the period of the file name"
                 )
             row["source_month"] = month
         tables[table].extend(rows)
@@ -207,9 +193,7 @@ def money_forward(bucket_url: str = dlt.config.value) -> Any:
     if not files:
         # The filesystem source lists a missing directory as empty; a typo in the
         # path would otherwise "succeed" with nothing loaded.
-        raise MoneyForwardFormatError(
-            f"{bucket_url}: no CSV files found; check that the directory exists"
-        )
+        raise MoneyForwardFormatError(f"{bucket_url}: no CSV files found; check that the directory exists")
     tables = parse_files(files)
     yield dlt.resource(
         tables["transactions"],
@@ -247,9 +231,7 @@ def lake_destination(lake_dir: Path) -> Any:
     return ducklake(credentials=credentials)
 
 
-def run(
-    bucket_url: str, lake_dir: Path, pipelines_dir: Path | None = None
-) -> dlt.Pipeline:
+def run(bucket_url: str, lake_dir: Path, pipelines_dir: Path | None = None) -> dlt.Pipeline:
     """Load every MoneyForward CSV under bucket_url into the lake in lake_dir."""
     source = money_forward(bucket_url=bucket_url)
     pipeline = dlt.pipeline(

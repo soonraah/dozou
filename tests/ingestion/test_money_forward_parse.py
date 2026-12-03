@@ -1,7 +1,6 @@
 """Tests for the pure parsing and validation functions of the MoneyForward pipeline."""
 
 import datetime as dt
-from pathlib import Path
 
 import pytest
 
@@ -11,20 +10,7 @@ from ingestion.money_forward import (
     classify_file,
     parse_files,
 )
-
-FIXTURES = Path(__file__).parent / "fixtures" / "money_forward"
-JAN = "収入・支出詳細_2026-01-01_2026-01-31.csv"
-FEB = "収入・支出詳細_2026-02-01_2026-02-28.csv"
-
-
-def read(name: str) -> bytes:
-    return (FIXTURES / name).read_bytes()
-
-
-def edit(name: str, old: str, new: str) -> bytes:
-    text = read(name).decode("cp932")
-    assert old in text
-    return text.replace(old, new, 1).encode("cp932")
+from money_forward_helpers import FEB, JAN, edit, read
 
 
 def all_fixtures() -> list[tuple[str, bytes]]:
@@ -32,15 +18,18 @@ def all_fixtures() -> list[tuple[str, bytes]]:
 
 
 class TestClassifyFile:
-    def test_transactions_file_gives_period_start(self):
+    def test_returns_the_period_start_when_given_a_transactions_file(self):
+        # When / Then
         assert classify_file(JAN) == ("transactions", dt.date(2026, 1, 1))
 
-    def test_duplicate_download_name_is_rejected(self):
+    def test_rejects_a_duplicate_download_name(self):
+        # When / Then
         # Browsers save a second download of the same month as "... (1).csv".
         with pytest.raises(MoneyForwardFormatError, match="unknown"):
             classify_file("収入・支出詳細_2026-01-01_2026-01-31 (1).csv")
 
-    def test_asset_file(self):
+    def test_returns_asset_snapshots_when_given_the_asset_file(self):
+        # When / Then
         assert classify_file(ASSET_FILE_NAME) == ("asset_snapshots", None)
 
     @pytest.mark.parametrize(
@@ -51,18 +40,23 @@ class TestClassifyFile:
             "収入・支出詳細_2026-01-01_2026-02-28.csv",  # two months
         ],
     )
-    def test_period_must_be_one_calendar_month(self, name):
+    def test_rejects_a_period_that_is_not_one_calendar_month(self, name):
+        # When / Then
         with pytest.raises(MoneyForwardFormatError, match="1 か月"):
             classify_file(name)
 
-    def test_unknown_csv_is_rejected(self):
+    def test_rejects_an_unknown_file_name(self):
+        # When / Then
         with pytest.raises(MoneyForwardFormatError, match="unknown"):
             classify_file("something_else.csv")
 
 
 class TestParseFiles:
-    def test_rows_and_types(self):
+    def test_returns_rows_with_fixed_names_and_types(self):
+        # When
         tables = parse_files(all_fixtures())
+
+        # Then
         tx = tables["transactions"]
         assets = tables["asset_snapshots"]
         assert len(tx) == 7
@@ -96,15 +90,21 @@ class TestParseFiles:
             "_source_file_name": ASSET_FILE_NAME,
         }
 
-    def test_extra_column_is_rejected(self):
+    def test_rejects_a_header_with_an_extra_column(self):
+        # Given
         text = read(ASSET_FILE_NAME).decode("cp932").splitlines()
         text = [line + ',"0"' for line in text]
         data = ("\n".join(text) + "\n").encode("cp932")
+
+        # When / Then
         with pytest.raises(MoneyForwardFormatError, match="header"):
             parse_files([(ASSET_FILE_NAME, data)])
 
-    def test_renamed_column_is_rejected(self):
+    def test_rejects_a_header_with_a_renamed_column(self):
+        # Given
         data = edit(JAN, '"保有金融機関"', '"金融機関"')
+
+        # When / Then
         with pytest.raises(MoneyForwardFormatError, match="header"):
             parse_files([(JAN, data)])
 
@@ -116,20 +116,28 @@ class TestParseFiles:
             ('"1","2026/01/28"', '"2","2026/01/28"'),  # flag must be 0 or 1
         ],
     )
-    def test_bad_values_name_file_and_line(self, old, new):
+    def test_names_the_file_and_line_when_a_value_is_malformed(self, old, new):
+        # When / Then
         with pytest.raises(MoneyForwardFormatError, match=rf"{JAN}.*line 2"):
             parse_files([(JAN, edit(JAN, old, new))])
 
-    def test_date_outside_period_is_rejected(self):
+    def test_rejects_a_date_outside_the_period(self):
+        # Given
         data = edit(JAN, '"2026/01/28"', '"2026/02/01"')
+
+        # When / Then
         with pytest.raises(MoneyForwardFormatError, match="period"):
             parse_files([(JAN, data)])
 
-    def test_two_files_for_the_same_month_are_rejected(self):
+    def test_rejects_two_files_for_the_same_month(self):
+        # When / Then
         # Two directories under the bucket could hold the same month.
         with pytest.raises(MoneyForwardFormatError, match="same month"):
             parse_files([(JAN, read(JAN)), (JAN, read(JAN))])
 
-    def test_cp932_only_characters_are_decoded(self):
+    def test_decodes_characters_that_exist_only_in_cp932(self):
+        # When
         tables = parse_files([(JAN, read(JAN))])
+
+        # Then
         assert tables["transactions"][0]["description"] == "架空ストア①"

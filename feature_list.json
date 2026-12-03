@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "pytest-rules",
+      "name": "pytest rules",
+      "description": "pytest の rules を .claude/rules/ に置き、既存の test をその rules に合わせる",
+      "spec": "docs/superpowers/specs/2026-12-04-pytest-rules-design.md",
+      "status": "pass",
+      "evidence": "1: .claude/rules/pytest.md added; AGENTS.md lists .claude/rules/ and the new tests/ layout. 2: `uv run --frozen pytest --collect-only -q` = 31 tests; `-m criterion` = 11/31; old names in tests/ = 0; `grep -rE 'def test_[0-9]' tests` = 0; an ast check of classes and criterion markers against the spec's rename table found 0 mismatches. 3: the ast.dump comparison in the plan (Task 4) printed 27/27 bodies identical against main. 4: a throwaway test with @pytest.mark.critreion failed collection: \"'critreion' not found in `markers` configuration option\". 5: duplicate top-level def/constant/class names across tests/ = 0. 6: 27/27 test functions have `# Then` or `# When / Then`. 7: `bash init.sh` exit 0 (pytest 31 passed; last run 2026-12-04T01:59), re-run after widening black/flake8 to 120 chars; `ingestion/money_forward.py` AST unchanged by the reformat. 8 (human, 2026-12-04): a new session's `/memory` listed .claude/rules/pytest.md.",
+      "testedAt": "2026-12-04T01:59:16+09:00"
+    },
+    {
       "id": "mf-csv-ingest",
       "name": "MoneyForward CSV ingestion",
       "description": "MoneyForward の CSV 2 種類 (家計簿、資産推移) を dlt で local の DuckLake の bronze に取り込む",

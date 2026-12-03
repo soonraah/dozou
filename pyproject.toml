@@ -30,6 +30,7 @@ dev = [
 ]
 
 [tool.black]
+line-length = 120
 target-version = ["py312"]
 
 [tool.pymarkdown]
@@ -43,3 +44,7 @@ plugins.md036.enabled = false
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = ["--strict-markers"]
+markers = [
+    "criterion(feature, number): the test verifies this completion criterion of the feature's spec",
+]
