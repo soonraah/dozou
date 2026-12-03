@@ -63,4 +63,34 @@
 ### Task 4: 完了基準の確認
 
 - [ ] spec の完了基準 1 から 7 を command で確かめ、`feature_list.json` に evidence を書く。8 は人間に頼む。
+
+完了基準 3 は、repo root で次の script を `python3` に渡して確かめる。
+main の旧い file と新しい file の test 関数を spec の rename 表で対応づけ、本体の `ast.dump` を比べる。
+
+```python
+"""Compare test function bodies between main and the working tree via ast.dump."""
+import ast, re, subprocess, sys
+from pathlib import Path
+spec = Path("docs/superpowers/specs/2026-12-04-unit-test-rules-design.md").read_text()
+rows = re.findall(r"^\| (parse|pipeline) \| `(\w+)` \| `(\w+)` \| (?:`(\w+)`|\(変更なし\)) \|", spec, re.M)
+def funcs(src):
+    out = {}
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.FunctionDef) and n.name.startswith("test_"):
+            out[n.name] = n
+    return out
+ok = 0
+for kind in ("parse", "pipeline"):
+    old = funcs(subprocess.run(["git", "show", f"main:tests/test_money_forward_{kind}.py"], capture_output=True, text=True, check=True).stdout)
+    new = funcs(Path(f"tests/ingestion/test_money_forward_{kind}.py").read_text())
+    for k, cls, o, n in rows:
+        if k != kind: continue
+        n = n or o
+        same = [ast.dump(s) for s in old[o].body] == [ast.dump(s) for s in new[n].body]
+        print(("OK  " if same else "DIFF"), f"{cls}::{n}")
+        ok += same
+print(f"{ok}/{len(rows)} bodies identical")
+sys.exit(0 if ok == len(rows) == 27 else 1)
+```
+
 - [ ] `bash init.sh` が exit 0 で終わることを確かめる。
