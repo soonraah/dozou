@@ -69,3 +69,50 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - permission: duckdb-skills を claude.ai から導入した。
   - permission: `brew install duckdb` を実行した。
   - permission: 新しい session で `/mcp` の接続を目視で確認した。
+
+### 2026-12-03 — feat/mf-csv-ingest
+
+- Feature: mf-csv-ingest
+- Goal: MoneyForward の CSV 2 種類 (家計簿、資産推移) を dlt で local の DuckLake の bronze に取り込む。
+- What was done:
+  - spec を壁打ちして書き、承認を得た。plan を書いた。
+  - dlt を `dlt[ducklake]` に切り替え、merge (`delete-insert`) の挙動を scratchpad の spike で確かめた。
+  - `ingestion/money_forward.py` に、CSV の検証と変換、dlt の source、DuckLake (sqlite catalog) への load、実行用の `main` を実装した。
+  - 架空の値の fixture (cp932) と pytest 30 件を書いた。
+  - README に本人向けの実行手順を、AGENTS.md の構成表に `ingestion/` と `tests/` を書いた。
+  - 本人が実データで実行し、行数が CSV と一致することを確かめた。その過程で見つかった不備 (存在しない directory で成功してしまう、table がないと行数表示で落ちる) を直した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 30 passed)
+  - `uv tree --frozen | grep -ci pandas` → 0
+  - 本人の実行: `uv run python ingestion/money_forward.py` → transactions 263 rows、asset_snapshots 170 rows。`wc -l` からヘッダーを引いた行数も 263 と 170 で一致した。
+- Commits: f6a8049, b0faff6, 9696c2d, d443e4a, da8ae34, 717061b, 97aa604, a757f3d, d2de4ca, および本 entry を含む commit
+- Decisions:
+  - bronze で止め、dataset は source ごとに `brz_money_forward` とした。table は `transactions` と `asset_snapshots`。
+  - 家計簿は pk `id`、merge_key `source_month` で月ごとに入れ替え、MoneyForward で消えた明細を bronze からも消す。資産推移は pk `date` の merge で、MoneyForward が落とした日次の行を残す。
+  - 列は位置ではなくヘッダー名で対応づけ、型を固定した。以前の repo の位置による対応は、資産推移の列が 9 列に増えたため使えない。
+  - `_loaded_at` 列は作らず、`_dlt_load_id` と `_dlt_loads` で代える。
+  - DuckLake の credentials は object で渡す。dict だと `storage` が黙って無視され、作業 directory に data が書かれた。regression test で防いでいる。
+  - DuckLake は 10 行以下の insert を Parquet にせず catalog に入れる。Parquet の経路でも削除が伝わる test を足した。
+  - file 名の NFC 正規化は入れなかった。file 名に NFD で分解される文字がないため。
+  - directory は `pipelines/` ではなく `ingestion/` にした。dbt も pipeline なので区別がつかず、`dlt/` は pytest の下で `dlt` package を隠すため。
+  - 読み先に CSV が 1 つもない場合は失敗させる。`filesystem` source は存在しない directory を空として扱うため。
+- Issues:
+  - ヘッダー行だけの月の file では、その月の行が消えない (その月の `source_month` を持つ行がなく、merge_key による削除が走らない)。めったに起きない。
+  - pytest が一度だけ 5 分以上止まった (Parquet の test を足した直後)。その後は再現せず、原因は不明。
+  - MoneyForward の support page は 403 で読めなかった。
+  - dlt-mcp の `search_docs` の index は 1.18.1 で、DuckLake の細部は llms.txt と source で確かめた。
+  - 実データの load は 1 か月分 (2026-10) だけで確かめた。
+- Next: S3 + GitHub Actions からの取り込み、または dbt project の追加の spec を書く。
+- Interventions:
+  - decision: 範囲を bronze までにした。
+  - decision: test は repo の架空の fixture で行い、実データは将来 S3 + GitHub Actions から読む方針にした (まずは local から)。
+  - decision: 対象の CSV 2 種類、PK、cp932、列の英語 snake_case への対応づけを指示した。
+  - decision: pipeline、dataset、table、DuckDB の database の名前 (`dozou`) を決めた。
+  - decision: `.gitignore` の entry は `/tmp/` ではなく `tmp/` だと指摘した。
+  - decision: DuckLake の sqlite catalog を採用し、置き場所を repo の外 (`~/.local/share/dozou/`) にした。
+  - decision: MoneyForward で消えた明細は bronze からも消し、資産推移の日次の行は残す (merge) と決めた。
+  - decision: spec を承認し、plan と実装の開始を指示した。
+  - decision: top-level の directory 名の変更を提起し、`ingestion/` を採用した。
+  - permission: 完了基準 4 として、実データでの load と行数の確認を本人が行った。
+  - rework: 本人が fixture で本番の lake に load したため、`~/.local/share/dozou` と `~/.dlt/pipelines/dozou_money_forward` を本人が消した。
+  - rework: 実データの実行で path を打ち間違えた際に、pipeline が失敗しない不備が見つかり、修正した。
