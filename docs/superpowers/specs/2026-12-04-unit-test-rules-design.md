@@ -168,7 +168,7 @@ tests/
 ### rename と marker
 
 各 test の名前を次の表のとおりに変え、marker 列の完了基準 (feature は `mf-csv-ingest`) の marker を付ける。
-`def` の行は、class の中の字下げを含めて 88 字以内に収まることを確かめた。
+`def` の行は、class の中の字下げと `self` を含めて 88 字以内に収まる (実装時に、`self` を数えていなかった 2 つの名前を短くした)。
 
 | file | class | 旧名 | 新名 | marker |
 |---|---|---|---|---|
@@ -188,7 +188,7 @@ tests/
 | pipeline | `TestRun` | `test_2_2_reloading_the_same_files_changes_nothing` | `test_changes_nothing_when_the_same_files_are_reloaded` | 2.2 |
 | pipeline | `TestRun` | `test_2_3_reloading_a_month_propagates_deletes_and_updates` | `test_propagates_deletes_and_updates_when_a_month_is_reloaded` | 2.3 |
 | pipeline | `TestRun` | `test_2_3_deletes_propagate_when_rows_are_stored_as_parquet` | `test_propagates_deletes_when_rows_are_stored_as_parquet` | 2.3 |
-| pipeline | `TestRun` | `test_2_4_asset_snapshots_keep_daily_rows_and_take_new_values` | `test_keeps_daily_rows_and_takes_new_values_when_assets_are_reloaded` | 2.4 |
+| pipeline | `TestRun` | `test_2_4_asset_snapshots_keep_daily_rows_and_take_new_values` | `test_keeps_daily_rows_and_takes_new_values_when_reloaded` | 2.4 |
 | pipeline | `TestRun` | `test_2_5_unexpected_header_fails_without_loading` | `test_fails_without_loading_when_a_header_column_is_missing` | 2.5 |
 | pipeline | `TestRun` | `test_2_5_extra_column_fails_without_loading` | `test_fails_without_loading_when_there_is_an_extra_column` | 2.5 |
 | pipeline | `TestRun` | `test_2_6_date_outside_the_month_fails_without_loading` | `test_fails_without_loading_when_a_date_is_outside_the_month` | 2.6 |
@@ -196,7 +196,7 @@ tests/
 | pipeline | `TestRun` | `test_2_7_same_month_twice_fails_without_loading` | `test_fails_without_loading_when_a_month_comes_twice` | 2.7 |
 | pipeline | `TestRun` | `test_3_plain_duckdb_can_attach_the_lake` | `test_lets_plain_duckdb_attach_the_lake` | 3 |
 | pipeline | `TestRun` | `test_lake_files_stay_in_lake_dir` | `test_writes_lake_files_only_under_the_lake_dir` | |
-| pipeline | `TestRun` | `test_missing_directory_fails_without_creating_the_lake` | `test_fails_without_creating_the_lake_when_the_directory_is_missing` | |
+| pipeline | `TestRun` | `test_missing_directory_fails_without_creating_the_lake` | `test_fails_without_creating_the_lake_when_the_inbox_is_missing` | |
 | pipeline | `TestTableCounts` | `test_counts_report_a_table_without_rows_as_missing` | `test_reports_the_count_as_missing_when_a_table_has_no_rows` | |
 | pipeline | `TestNoDltTelemetry` | `test_dlt_telemetry_is_off_in_the_tests` | `test_turns_dlt_telemetry_off` | |
 
