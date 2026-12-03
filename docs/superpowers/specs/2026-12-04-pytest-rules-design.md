@@ -94,6 +94,7 @@ pytest の test の書き方を rules として決め、agent が test を書く
 - 準備がない test では `# Given` を省く。
 - 実行と確認が 1 つの文にまとまる場合 (`assert f(x) == y`、`with pytest.raises(...): f(x)`) は、その文の前に `# When / Then` と書く。
 - 前提を作るための load (例: 取り込み直しの test の最初の `load`) は Given に含める。
+- 区切りの comment の前には空行を入れる (本体の先頭を除く)。実装時に足し、本人が承認した (2026-12-04)。
 
 ### 失敗の確かめ方
 

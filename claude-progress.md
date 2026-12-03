@@ -162,3 +162,4 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: spec を承認した。
   - decision: 承認後に名前を短くしたことについて 88 字の根拠を質問し、black と flake8 の行長を 120 字に広げることと、この PR に入れることを決めた (範囲の外の `ingestion/money_forward.py` の整形を含む)。
   - decision: rules の file 名を pytest のものと分かる `pytest.md` にし、feature id と spec、plan の名前も `pytest-rules` にそろえると決めた (dbt の unit test と区別するため)。
+  - decision: 実装時に rules へ足した「区切りの comment の前には空行を入れる」を承認し、spec に足した。
