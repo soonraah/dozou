@@ -164,3 +164,30 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: rules の file 名を pytest のものと分かる `pytest.md` にし、feature id と spec、plan の名前も `pytest-rules` にそろえると決めた (dbt の unit test と区別するため)。
   - decision: 実装時に rules へ足した「区切りの comment の前には空行を入れる」を承認し、spec に足した。
   - permission: 完了基準 8 として、新しい session の `/memory` に `.claude/rules/pytest.md` が出ることを本人が確認した。
+
+### 2026-12-04 — docs/data-modeling-policy
+
+- Feature: none (docs のみ。本人の判断で feature_list には載せない)
+- Goal: MoneyForward を dbt でモデリングする前に、データモデリングの方針を文書にする。
+- What was done:
+  - 03-refinement と mf-csv-ingest の spec を読み、方針の論点を本人に質問した。
+  - `docs/references/data-modeling.md` を書いた (3 層の責務、schema の prefix、層をまたぐ参照、bronze で許す変換、silver と gold の model 名、materialization と test の既定、未確定のこと)。
+  - AGENTS.md の構成表に `docs/references/` を足した。
+- Verification:
+  - `bash init.sh` → exit 0
+  - `uv run --frozen pymarkdown scan docs/references/data-modeling.md AGENTS.md claude-progress.md` → 指摘なし
+- Commits: (この entry と同じ commit)
+- Decisions:
+  - bronze は「意味を変えない」変換 (列名、型、空文字の NULL 化、出所の列) を許す。mf-csv-ingest の実装と整合させるため。
+  - 振替の除外と資産推移の月末への絞り込みは、mf-csv-ingest の spec の「silver で行う」から gold の fact に移し、silver は判断用の列を残す。分析の目的で変わる行の選別を silver に入れないため。agent の提案で、PR で本人が確認する。
+  - MoneyForward の domain 名を `finance` にした (agent の提案)。
+  - silver の model 名は `<source>__<entity>`、統合は 2 つ目の source が来たときに作る。gold は `dim_` と `fct_`。
+  - silver は view、gold は table を既定にした。
+- Issues:
+  - dbt-duckdb が DuckLake に model を書けるかは未確認。dbt project の feature の最初に確かめる。
+- Next: dbt project の spec を書く (DuckLake への書き込みの spike を含む)。
+- Interventions:
+  - decision: bronze の変換は「意味を変えない」範囲で許すと決めた。
+  - decision: silver を domain ごとにすると決めた。
+  - decision: dim / fact を採用し、silver と gold のどちらに置くかの検討を求め、gold に置くと決めた。gold は domain ごと + `gld_common` と決めた。
+  - decision: 置き場所を `docs/references/` の新設とした。
