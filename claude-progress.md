@@ -139,7 +139,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - 綴りを誤った marker の test → collection error (`'critreion' not found in markers`)
   - 重複した定義 → 0、`# Then` か `# When / Then` のある test → 27/27
   - 行長を 120 字にした後に上を再実行し、同じ結果。整形の前後で `ingestion/money_forward.py` の `ast.dump` が一致
-- Commits: 2654dc2、2641d11、3b1d309、d738c21、および名前を pytest-rules にそろえる commit
+- Commits: 2654dc2、2641d11、3b1d309、d738c21、fcb257b、321354b、および `pass` にする commit
 - Decisions:
   - 命名は `test_<BEHAVIOR>[_when_<CONDITION>]`。`it_should` は付けない。
   - 完了基準の番号は名前に入れず、`criterion("<feature id>", "<番号>")` marker で表す。番号は spec ごとにしか意味がなく、test と完了基準は多対多で、振る舞いが変わるたびに名前と evidence の参照が切れるため。
@@ -149,9 +149,9 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - test の directory に `__init__.py` を置かない。共通の helper は `from money_forward_helpers import ...` で import する (pytest の `prepend` import mode)。
   - spec の行長の見積もりで `self` を数えておらず、2 つの名前が 88 字を超えた。一度は名前を短くしたが、本人の判断で行長を 120 字に広げ、承認された名前に戻した。rules には行長の数字を書かず、`pyproject.toml` の設定を指す。
 - Issues:
-  - 完了基準 8 (新しい session の `/memory` に rules が出る) は人間の確認待ちで、`status` は `in-progress` のまま。
+  - 完了基準 8 (新しい session の `/memory` に rules が出る) は、本人が確認した。`status` を `pass` にした。
   - spec の編集 script の置換で、「## 完了基準」が「### 完了基準との対応」に先に一致し、後半が一度消えた。書き直して lint を通した。
-- Next: 新しい session で `/memory` を確かめ、`pytest-rules` を `pass` にする。その後、完了基準と marker の対応を自動で検査する仕組みを検討する。
+- Next: 完了基準と `criterion` marker の対応を自動で検査する仕組みを検討する。または、S3 + GitHub Actions からの取り込みか dbt project の spec を書く。
 - Interventions:
   - decision: 規約を AGENTS.md ではなく rules に置くと決めた (起点の session)。
   - decision: 命名を `test_<BEHAVIOR>[_when_<CONDITION>]` に、作業を feature として扱うと決めた。
@@ -163,3 +163,4 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: 承認後に名前を短くしたことについて 88 字の根拠を質問し、black と flake8 の行長を 120 字に広げることと、この PR に入れることを決めた (範囲の外の `ingestion/money_forward.py` の整形を含む)。
   - decision: rules の file 名を pytest のものと分かる `pytest.md` にし、feature id と spec、plan の名前も `pytest-rules` にそろえると決めた (dbt の unit test と区別するため)。
   - decision: 実装時に rules へ足した「区切りの comment の前には空行を入れる」を承認し、spec に足した。
+  - permission: 完了基準 8 として、新しい session の `/memory` に `.claude/rules/pytest.md` が出ることを本人が確認した。
