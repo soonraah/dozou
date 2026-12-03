@@ -32,6 +32,7 @@ from typing import Any
 
 import dlt
 from dlt.destinations import ducklake
+from dlt.destinations.exceptions import DatabaseUndefinedRelation
 from dlt.destinations.impl.ducklake.configuration import DuckLakeCredentials
 from dlt.sources.filesystem import filesystem
 
@@ -202,7 +203,14 @@ def _read_files(bucket_url: str) -> Iterator[tuple[str, bytes]]:
 def money_forward(bucket_url: str = dlt.config.value) -> Any:
     # Parse everything before yielding resources: a bad file raises here, before
     # dlt extracts or loads anything.
-    tables = parse_files(_read_files(bucket_url))
+    files = list(_read_files(bucket_url))
+    if not files:
+        # The filesystem source lists a missing directory as empty; a typo in the
+        # path would otherwise "succeed" with nothing loaded.
+        raise MoneyForwardFormatError(
+            f"{bucket_url}: no CSV files found; check that the directory exists"
+        )
+    tables = parse_files(files)
     yield dlt.resource(
         tables["transactions"],
         name="transactions",
@@ -254,6 +262,23 @@ def run(
     return pipeline
 
 
+def table_counts(pipeline: dlt.Pipeline) -> dict[str, int | None]:
+    """Row count of each table, or None for a table not created yet.
+
+    A table is only created once it gets rows, e.g. transactions stays missing when
+    the directory holds only the asset file.
+    """
+    counts: dict[str, int | None] = {}
+    with pipeline.sql_client() as client:
+        for table in ("transactions", "asset_snapshots"):
+            try:
+                (n,) = client.execute_sql(f"SELECT count(*) FROM {table}")[0]
+            except DatabaseUndefinedRelation:
+                n = None
+            counts[table] = n
+    return counts
+
+
 def default_lake_dir() -> Path:
     return Path(os.environ.get(LAKE_DIR_ENV) or Path.home() / ".local/share/dozou")
 
@@ -272,10 +297,9 @@ def main() -> int:
         return 2
     lake_dir = default_lake_dir()
     pipeline = run(bucket_url, lake_dir)
-    with pipeline.sql_client() as client:
-        for table in ("transactions", "asset_snapshots"):
-            (n,) = client.execute_sql(f"SELECT count(*) FROM {table}")[0]
-            print(f"{DATASET_NAME}.{table}: {n} rows")
+    for table, n in table_counts(pipeline).items():
+        shown = "no table yet" if n is None else f"{n} rows"
+        print(f"{DATASET_NAME}.{table}: {shown}")
     print(f"lake: {lake_dir}")
     return 0
 

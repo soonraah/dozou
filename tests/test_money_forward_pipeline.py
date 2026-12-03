@@ -14,6 +14,7 @@ from ingestion.money_forward import (
     ASSET_FILE_NAME,
     MoneyForwardFormatError,
     run,
+    table_counts,
 )
 
 JAN = "収入・支出詳細_2026-01-01_2026-01-31.csv"
@@ -222,6 +223,23 @@ def test_2_7_same_month_twice_fails_without_loading(lake_env):
     second.write_bytes((lake_env.inbox / JAN).read_bytes())
 
     assert_run_fails_and_lake_is_unchanged(lake_env, "unknown")
+
+
+def test_missing_directory_fails_without_creating_the_lake(lake_env):
+    missing = lake_env.inbox.parent / "no-such-dir"
+    with pytest.raises(MoneyForwardFormatError, match="no CSV files"):
+        run(missing.as_uri(), lake_env.lake_dir, pipelines_dir=lake_env.pipelines_dir)
+    assert not lake_env.lake_dir.exists()
+
+
+def test_counts_report_a_table_without_rows_as_missing(lake_env):
+    for path in lake_env.inbox.iterdir():
+        if path.name != ASSET_FILE_NAME:
+            path.unlink()
+
+    counts = table_counts(load(lake_env))
+
+    assert counts == {"transactions": None, "asset_snapshots": 6}
 
 
 def test_3_plain_duckdb_can_attach_the_lake(lake_env):
