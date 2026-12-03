@@ -17,6 +17,27 @@ sandbox の外で、人間が 1 回だけ行う作業である。
    sandbox は `.git/hooks` への書き込みを拒否するため、hook の install は agent にはできない。
 3. `bash init.sh` が exit 0 で終わることを確かめる。
 
+## MoneyForward の取り込み
+
+人間が自分の terminal で行う作業である。agent は実データと取り込み先を読まない。
+
+1. MoneyForward ME から、家計簿 (`収入・支出詳細_YYYY-MM-01_YYYY-MM-DD.csv`) と資産推移 (`資産推移月次.csv`) の CSV を download し、1 つの directory に置く。
+   - この directory には、この 2 種類の CSV 以外の `.csv` を置かない。知らない名前の file があると、run は何も load せずに失敗する。
+   - 家計簿は 1 か月につき 1 file にする。同じ月を download し直すと、browser が `... (1).csv` という名前で保存し、run が失敗する。古い file を消し、新しい file を元の名前に変える。
+2. repo の root で、その directory を `SOURCES__MONEY_FORWARD__BUCKET_URL` に `file://` の URL で指定して、pipeline を実行する。root 以外で実行すると、`.dlt/config.toml` (telemetry の停止) が読まれない。
+
+   ```bash
+   SOURCES__MONEY_FORWARD__BUCKET_URL="file://$HOME/path/to/exports" uv run python ingestion/money_forward.py
+   ```
+
+   毎回、directory の全 file を読み直す。取り込みは冪等なので、古い月の file を残したままでよい。
+3. 取り込み先は `~/.local/share/dozou/` (`dozou.sqlite` と `dozou.files/`) である。`DOZOU_LAKE_DIR` で変えられる。素の DuckDB からは次のように開ける。
+
+   ```sql
+   ATTACH 'ducklake:sqlite:<home>/.local/share/dozou/dozou.sqlite' AS dozou;
+   SELECT count(*) FROM dozou.brz_money_forward.transactions;
+   ```
+
 ## 進め方
 
 - feature の状態と完了の証拠は [feature_list.json](feature_list.json) にある。

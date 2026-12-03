@@ -5,7 +5,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "dbt-core>=1.12.7",
     "dbt-duckdb>=1.11.1",
-    "dlt[duckdb]>=1.32.0",
+    "dlt[ducklake]>=1.32.0",
     "duckdb>=1.5.6",
 ]
 
@@ -39,3 +39,7 @@ plugins.md013.enabled = false
 plugins.md034.enabled = false
 # Bold-only list items are used as labels, not as headings.
 plugins.md036.enabled = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
