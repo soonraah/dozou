@@ -39,7 +39,7 @@ class の中では、`criterion` marker を付けた test を先に、spec ご�
 - `_when_<CONDITION>` は、前提の条件があるときだけ付ける。
 - `it_should` は付けない。
 - 完了基準の番号を名前に入れない。spec との対応は `criterion` marker で表す。
-- `def` の行 (字下げと `self` を含む) が 88 字を超えない長さにする。
+- `def` の行 (字下げと `self` を含む) が black の行長 (`pyproject.toml` の `[tool.black]` の `line-length`) を超えない長さにする。
 
 例: `TestRun::test_fails_without_loading_when_a_date_is_outside_the_month`
 

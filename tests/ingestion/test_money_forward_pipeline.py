@@ -36,22 +36,12 @@ def connect(env) -> duckdb.DuckDBPyConnection:
 
 def rows(env, table: str, order_by: str) -> list[tuple]:
     con = connect(env)
-    cols = [
-        r[0]
-        for r in con.execute(f"DESCRIBE dozou.{DATASET}.{table}").fetchall()
-        if not r[0].startswith("_dlt")
-    ]
-    return con.execute(
-        f"SELECT {', '.join(cols)} FROM dozou.{DATASET}.{table} ORDER BY {order_by}"
-    ).fetchall()
+    cols = [r[0] for r in con.execute(f"DESCRIBE dozou.{DATASET}.{table}").fetchall() if not r[0].startswith("_dlt")]
+    return con.execute(f"SELECT {', '.join(cols)} FROM dozou.{DATASET}.{table} ORDER BY {order_by}").fetchall()
 
 
 def count(env, table: str) -> int:
-    return (
-        connect(env)
-        .execute(f"SELECT count(*) FROM dozou.{DATASET}.{table}")
-        .fetchone()[0]
-    )
+    return connect(env).execute(f"SELECT count(*) FROM dozou.{DATASET}.{table}").fetchone()[0]
 
 
 def assert_run_fails_and_lake_is_unchanged(env, match: str) -> None:
@@ -76,9 +66,7 @@ class TestRun:
         types = {
             table: {
                 name: dtype
-                for name, dtype, *_ in con.execute(
-                    f"DESCRIBE dozou.{DATASET}.{table}"
-                ).fetchall()
+                for name, dtype, *_ in con.execute(f"DESCRIBE dozou.{DATASET}.{table}").fetchall()
                 if not name.startswith("_dlt")
             }
             for table in ("transactions", "asset_snapshots")
@@ -176,16 +164,14 @@ class TestRun:
         assert len(ids) == 7 + 24
 
     @pytest.mark.criterion("mf-csv-ingest", "2.4")
-    def test_keeps_daily_rows_and_takes_new_values_when_reloaded(self, lake_env):
+    def test_keeps_daily_rows_and_takes_new_values_when_assets_are_reloaded(self, lake_env):
         # Given
         load(lake_env)
 
         assets = lake_env.inbox / ASSET_FILE_NAME
         drop_line(assets, '"2026/03/02"')
         drop_line(assets, '"2026/03/03"')
-        rewrite(
-            assets, '"2025/12/31","1000000","450000"', '"2025/12/31","1001000","451000"'
-        )
+        rewrite(assets, '"2025/12/31","1000000","450000"', '"2025/12/31","1001000","451000"')
 
         # When
         load(lake_env)
@@ -213,9 +199,7 @@ class TestRun:
         load(lake_env)
         path = lake_env.inbox / ASSET_FILE_NAME
         lines = path.read_bytes().decode("cp932").splitlines()
-        path.write_bytes(
-            ("\n".join(line + ',"0"' for line in lines) + "\n").encode("cp932")
-        )
+        path.write_bytes(("\n".join(line + ',"0"' for line in lines) + "\n").encode("cp932"))
 
         # When / Then
         assert_run_fails_and_lake_is_unchanged(lake_env, "header")
@@ -258,9 +242,7 @@ class TestRun:
 
         # When
         con = connect(lake_env)
-        got = con.execute(
-            f"SELECT count(*) FROM dozou.{DATASET}.transactions"
-        ).fetchone()
+        got = con.execute(f"SELECT count(*) FROM dozou.{DATASET}.transactions").fetchone()
 
         # Then
         assert got == (7,)
@@ -278,7 +260,7 @@ class TestRun:
         assert (data / "asset_snapshots").is_dir()
         assert os.listdir(".") == []  # nothing written to the working directory
 
-    def test_fails_without_creating_the_lake_when_the_inbox_is_missing(self, lake_env):
+    def test_fails_without_creating_the_lake_when_the_directory_is_missing(self, lake_env):
         # Given
         missing = lake_env.inbox.parent / "no-such-dir"
 

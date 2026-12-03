@@ -130,6 +130,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - pipeline の test を `TestRun`、`TestTableCounts`、`TestNoDltTelemetry` に入れ、27 関数を rename し、完了基準の test 11 件に `criterion` marker を付け、全 test に Given/When/Then の comment を足した。変換は ast で test の source を切り出す script で行った。
   - `pyproject.toml` に `--strict-markers` と `criterion` marker を登録した。
   - `.claude/rules/unit-tests.md` を書き、AGENTS.md の構成表に `.claude/rules/` と新しい `tests/` を書いた。
+  - black と flake8 の行長を 88 字から 120 字に広げ、`ingestion/money_forward.py` と test を整形し直した。black が 1 行に並べた暗黙の f-string の連結 2 か所は、1 つの f-string にまとめた (AST は同じ)。
 - Verification:
   - `bash init.sh` → exit 0 (pytest 31 passed)
   - `uv run --frozen pytest --collect-only -q` → 31 tests、`-m criterion` → 11/31
@@ -137,14 +138,15 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - plan の Task 4 の script (本体の `ast.dump` の比較) → 27/27 一致
   - 綴りを誤った marker の test → collection error (`'critreion' not found in markers`)
   - 重複した定義 → 0、`# Then` か `# When / Then` のある test → 27/27
-- Commits: 2654dc2、および本 entry を含む実装の commit
+  - 行長を 120 字にした後に上を再実行し、同じ結果。整形の前後で `ingestion/money_forward.py` の `ast.dump` が一致
+- Commits: 2654dc2、2641d11、3b1d309、および行長を広げる commit
 - Decisions:
   - 命名は `test_<BEHAVIOR>[_when_<CONDITION>]`。`it_should` は付けない。
   - 完了基準の番号は名前に入れず、`criterion("<feature id>", "<番号>")` marker で表す。番号は spec ごとにしか意味がなく、test と完了基準は多対多で、振る舞いが変わるたびに名前と evidence の参照が切れるため。
   - rules は `paths` の frontmatter を付けず常に読み込む。path-scoped だと新しい test file の最初の Write で読まれず、frontmatter が pymarkdown に引っかかるため。
   - mf-csv-ingest の evidence は旧名のまま書き換えない。spec の rename 表を対応表にする。
   - test の directory に `__init__.py` を置かない。共通の helper は `from money_forward_helpers import ...` で import する (pytest の `prepend` import mode)。
-  - spec の行長の見積もりで `self` を数えておらず、2 つの名前が 88 字を超えた。`..._when_reloaded`、`..._when_the_inbox_is_missing` に短くし、spec の表を直した。
+  - spec の行長の見積もりで `self` を数えておらず、2 つの名前が 88 字を超えた。一度は名前を短くしたが、本人の判断で行長を 120 字に広げ、承認された名前に戻した。rules には行長の数字を書かず、`pyproject.toml` の設定を指す。
 - Issues:
   - 完了基準 8 (新しい session の `/memory` に rules が出る) は人間の確認待ちで、`status` は `in-progress` のまま。
   - spec の編集 script の置換で、「## 完了基準」が「### 完了基準との対応」に先に一致し、後半が一度消えた。書き直して lint を通した。
@@ -157,3 +159,4 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: source の階層を写す、常に class でまとめる、helper を今回共通化する、と決めた。
   - rework: 完了基準の番号を名前に入れることの得失を質問し、marker 方式に spec を直させた。
   - decision: spec を承認した。
+  - decision: 承認後に名前を短くしたことについて 88 字の根拠を質問し、black と flake8 の行長を 120 字に広げることと、この PR に入れることを決めた (範囲の外の `ingestion/money_forward.py` の整形を含む)。
