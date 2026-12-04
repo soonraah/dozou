@@ -2,8 +2,9 @@
 
 | 項目 | 内容 |
 |---|---|
-| ステータス | ドラフト (review 中) |
+| ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-04 |
+| 最終更新日 | 2026-12-04 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
 | 関連文書 | [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -15,6 +16,12 @@ dbt で model を書く agent と人間は、この文書に従う。
 [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) では、model を「raw + 軽い medallion」と仮置きしている。
 この文書は、その仮置きを戦略テストの期間に使える具体的な規則にしたものである。
 方針として確定するのは step 4 (方針策定) であり、テストの結果によって変わりうる。
+
+冒頭のステータスは、規則がどこまで固まっているかを示す。
+「暫定 (戦略テストの期間)」は、本人が承認したが、テストの結果によって変わりうることを示す。
+「確定」は、step 4 で方針として確定したことを示す。
+この文書は本人が PR で承認してから `main` に入れるので、承認の有無はステータスに書かない。
+規則を変える PR では、merge の前に最終更新日を更新する。
 
 前回の基盤では、Data Vault から medallion への切り替えで開発が止まった。
 同じ失敗を避けるため、ここでは最初の可視化に要ることだけを決め、それ以外は「未確定のこと」に残す。
