@@ -39,10 +39,24 @@ DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示
 - `<単位>` は snake_case で書く。bronze は source の名前 (`money_forward`)、silver と gold は domain の名前 (`finance`) である。
 - domain をまたいで共有する gold の table (日付の dim など) は、`gld_common` に置く。
 
-table は `dozou.<schema>.<table>` で参照する (`dozou.slv_finance.money_forward__transactions`)。
+table は `dozou.<schema>.<table>` で参照する (`dozou.slv_finance.transactions`)。
 
 dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_finance` など) を作る。
 上の名前にそろえるため、dbt project では `generate_schema_name` macro を上書きする。
+
+### model 名と table 名
+
+silver と gold の dbt の model 名は `<domain>__<table 名>` とする (`finance__transactions`、`finance__fct_transactions`)。
+DuckDB の table 名は、model 名から先頭の `<domain>__` を落としたものにする (`slv_finance.transactions`、`gld_finance.fct_transactions`)。
+
+model 名に domain を入れるのは、dbt の model 名が project 全体で一意でなければならないためである。
+domain が違えば同じ table 名 (`dim_category` など) を使える。
+table 名から domain を落とすのは、schema 名にすでに domain が入っており、完全な名前 (`dozou.slv_finance.finance__transactions`) で domain が二重になるためである。
+
+この変換は、dbt project で `generate_alias_name` macro を上書きして行う。
+model ごとに `alias` を書く方法は、書き忘れた model だけ名前の規則から外れるので採らない。
+そのため、model の file 名と DuckDB の table 名は一致しない。
+table から model の file を探すときは、`<domain>__<table 名>.sql` を探す。
 
 ### 層をまたぐ参照
 
@@ -97,10 +111,13 @@ silver では、それらの判断に要る列 (`is_transfer`、`is_calculation_
 
 ### silver の model 名
 
-silver の model 名 (DuckDB の table 名) は次のとおりにする。
+silver の table 名は、source ではなく domain の entity の名前 (`<entity>`) にする (`slv_finance.transactions`、`slv_finance.asset_snapshots`)。
+model 名は `finance__transactions` のように、前に `<domain>__` を付ける。
 
-- 1 つの source から作る model は `<source>__<entity>` とする (`money_forward__transactions`、`money_forward__asset_snapshots`)。
-- 複数の source を統合した model は `<entity>` とする。統合は、同じ entity を表す 2 つ目の source を取り込んだときに初めて作る。source が 1 つのうちに統合用の model を先に作ると、まだ見ていない source に合わせた設計を推測で決めることになるためである。
+source が 1 つのうちは、その source だけから model を作る。
+同じ entity を表す 2 つ目の source を取り込んだら、同じ model の中で union や名寄せを足す。
+table 名に source を入れると、2 つ目の source を取り込んだときに統合用の model を新しく作り、gold の参照をすべて付け替えることになるためである。
+source ごとの前処理を別の model に分けるか (分けるならその名前) は、2 つ目の source を取り込むときに決める。
 
 ## gold
 
@@ -115,8 +132,8 @@ dim と fact を silver ではなく gold に置くのは、次の 2 つの理�
 
 ### gold の model 名
 
-- dim は `dim_<entity>` とする (`dim_date`、`dim_category`)。
-- fact は `fct_<業務の出来事>` とする (`fct_transactions`、`fct_asset_snapshots`)。
+- dim の table 名は `dim_<entity>` とする (`gld_finance.dim_category`、`gld_common.dim_date`)。model 名は `finance__dim_category`、`common__dim_date` になる。
+- fact の table 名は `fct_<業務の出来事>` とする (`gld_finance.fct_transactions`、`gld_finance.fct_asset_snapshots`)。model 名は `finance__fct_transactions` になる。
 - fact の粒度 (1 行が何を表すか) は、model の description に書く。
 
 dim と fact の join を毎回書くのが負担になったら、可視化 1 枚に対応する集計の table を gold に足してよい。

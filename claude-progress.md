@@ -181,7 +181,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - bronze は「意味を変えない」変換 (列名、型、空文字の NULL 化、出所の列) を許す。mf-csv-ingest の実装と整合させるため。
   - 振替の除外と資産推移の月末への絞り込みは、mf-csv-ingest の spec の「silver で行う」から gold の fact に移し、silver は判断用の列を残す。分析の目的で変わる行の選別を silver に入れないため。agent の提案で、PR で本人が確認する。
   - MoneyForward の domain 名を `finance` にした (agent の提案)。
-  - silver の model 名は `<source>__<entity>`、統合は 2 つ目の source が来たときに作る。gold は `dim_` と `fct_`。
+  - silver と gold の dbt の model 名は `<domain>__<table 名>` とし、`generate_alias_name` の上書きで `<domain>__` を落とした名前を table 名にする。silver の table 名は source ではなく entity の名前、gold は `dim_<entity>` と `fct_<出来事>`。2 つ目の source は同じ model の中で統合し、gold の参照を付け替えずに済ませるため。
   - silver は view、gold は table を既定にした。
 - Issues:
   - dbt-duckdb が DuckLake に model を書けるかは未確認。dbt project の feature の最初に確かめる。
@@ -191,3 +191,5 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: silver を domain ごとにすると決めた。
   - decision: dim / fact を採用し、silver と gold のどちらに置くかの検討を求め、gold に置くと決めた。gold は domain ごと + `gld_common` と決めた。
   - decision: 置き場所を `docs/references/` の新設とした。
+  - rework: silver の model 名を `<source>__<entity>` から `<domain>__<entity>` に直させた。
+  - decision: domain の二重は alias で落とすこと、gold も同じ規則 (`<domain>__dim_` / `<domain>__fct_`) にすることを決めた。
