@@ -42,7 +42,15 @@ DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示
 
 table は `dozou.<schema>.<table>` で参照する (`dozou.slv_finance.transactions`)。
 
+silver 以降の table も、bronze と同じ DuckLake (`dozou`) に置く。
+すべての層を 1 つの catalog から `ATTACH` 1 回で読め、backup の対象も 1 つで済むためである。
+ただし、dbt-duckdb が DuckLake に model を書けるかはまだ確かめていない。
+dbt project を作る feature の最初に確かめる。
+
 dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_finance` など) を作る。
+dbt project は top-level の `transformation/` に置く。
+`ingestion/` と同じく、tool の名前ではなく役割で名付ける。
+
 上の名前にそろえるため、dbt project では `generate_schema_name` macro を上書きする。
 
 ### model 名と table 名
@@ -178,7 +186,5 @@ test の既定は次のとおりである。
 
 ## 未確定のこと
 
-- silver 以降を、bronze と同じ DuckLake (`dozou`) に置くか、別の DuckDB file に置くか。dbt-duckdb が DuckLake に model を書けるかは確かめていない。dbt project を作る feature の最初に確かめる。
-- dbt project を置く top-level の directory の名前。
 - domain の分け方の一覧。今は `finance` (MoneyForward) だけを決め、Todoist などは取り込むときに決める。
 - 可視化の手段 (仮置きは DuckDB UI)。
