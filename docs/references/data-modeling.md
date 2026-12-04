@@ -20,9 +20,9 @@ dbt で model を書く agent と人間は、この文書に従う。
 同じ失敗を避けるため、ここでは最初の可視化に要ることだけを決め、それ以外は「未確定のこと」に残す。
 model を作り直した回数は、戦略テストの指標 E として記録する。
 
-## 3 つの層
+## 4 つの層
 
-medallion architecture にもとづき、bronze、silver、gold の 3 層に分ける。
+medallion architecture の bronze、silver、gold の 3 層に、用途別の table を置く platinum を足した 4 層に分ける。
 各層の責務は次のとおりである。
 
 | 層 | 責務 | 書き込む tool | 単位 | schema 名の例 |
@@ -30,14 +30,15 @@ medallion architecture にもとづき、bronze、silver、gold の 3 層に分�
 | bronze | 元データを、意味を変えずに取り込む | dlt | source | `brz_money_forward` |
 | silver | 1 つの domain の entity を、きれいで整合した形にする | dbt | domain | `slv_finance` |
 | gold | 分析と可視化のための dimensional model (dim / fact) を作る | dbt | domain + 共通 | `gld_finance`、`gld_common` |
+| platinum | 可視化や分析の用途 1 つに合わせた、denormalize した table を作る | dbt | domain + 共通 | `plt_finance`、`plt_common` |
 
 ### schema の命名
 
 DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示す。
 
-- prefix は `brz_` (bronze)、`slv_` (silver)、`gld_` (gold) の 3 つに限る。
-- `<単位>` は snake_case で書く。bronze は source の名前 (`money_forward`)、silver と gold は domain の名前 (`finance`) である。
-- domain をまたいで共有する gold の table (日付の dim など) は、`gld_common` に置く。
+- prefix は `brz_` (bronze)、`slv_` (silver)、`gld_` (gold)、`plt_` (platinum) の 4 つに限る。
+- `<単位>` は snake_case で書く。bronze は source の名前 (`money_forward`)、silver、gold、platinum は domain の名前 (`finance`) である。
+- domain をまたぐ gold と platinum の table は、`gld_common` と `plt_common` に置く (日付の dim、複数の domain を組み合わせた wide table など)。
 
 table は `dozou.<schema>.<table>` で参照する (`dozou.slv_finance.transactions`)。
 
@@ -46,7 +47,7 @@ dbt は、既定では profile の schema と model の schema を連結した�
 
 ### model 名と table 名
 
-silver と gold の dbt の model 名は `<domain>__<table 名>` とする (`finance__transactions`、`finance__fct_transactions`)。
+silver、gold、platinum の dbt の model 名は `<domain>__<table 名>` とする (`finance__transactions`、`finance__fct_transactions`)。
 DuckDB の table 名は、model 名から先頭の `<domain>__` を落としたものにする (`slv_finance.transactions`、`gld_finance.fct_transactions`)。
 
 model 名に domain を入れるのは、dbt の model 名が project 全体で一意でなければならないためである。
@@ -60,13 +61,15 @@ table から model の file を探すときは、`<domain>__<table 名>.sql` を
 
 ### 層をまたぐ参照
 
-データは bronze → silver → gold の一方向に流れる。
+データは bronze → silver → gold → platinum の一方向に流れる。
 
 - silver は bronze だけを読む。bronze は dbt の `source()` で参照し、bronze の schema と dbt の `sources:` を 1 対 1 に対応させる。
 - gold は silver と gold だけを読む。bronze を直接読まない。
-- 可視化と分析の query は gold だけを読む。
+- platinum は gold と platinum だけを読む。silver と bronze を直接読まない。
+- 可視化と分析の query は gold か platinum を読む。
 
-層を飛ばした参照を許すと、同じ整形の規則が silver と gold の両方に書かれ、片方だけが直されるおそれがあるためである。
+層を飛ばした参照を許すと、同じ整形の規則が 2 つの層に書かれ、片方だけが直されるおそれがあるためである。
+可視化に gold を直接読むことを許すのは、dim と fact の join 1 つで済む可視化のために、gold の fact を写しただけの platinum の table を作らずに済ませるためである。
 
 ## bronze
 
@@ -136,8 +139,26 @@ dim と fact を silver ではなく gold に置くのは、次の 2 つの理�
 - fact の table 名は `fct_<業務の出来事>` とする (`gld_finance.fct_transactions`、`gld_finance.fct_asset_snapshots`)。model 名は `finance__fct_transactions` になる。
 - fact の粒度 (1 行が何を表すか) は、model の description に書く。
 
-dim と fact の join を毎回書くのが負担になったら、可視化 1 枚に対応する集計の table を gold に足してよい。
-その命名は、最初に必要になったときに決める。
+gold には、dim と fact 以外の table (wide table や集計) を置かない。
+それらは platinum に置く。
+
+## platinum
+
+platinum は、可視化や分析の用途 1 つに合わせた table を置く層である。
+gold の dim と fact を join して denormalize した wide table や、可視化 1 枚に対応する集計の table を置く。
+
+platinum は medallion architecture の標準の層ではなく、拡張として使われる名前である。
+用途 (wide table、集計、ML の feature など) は使う人によって違うので、dozou では上の意味に限る。
+
+gold と platinum を分けるのは、使い回す形と 1 つの用途に合わせた形を別の層に置くためである。
+同じ schema に混ぜると、ある用途の都合で dim や fact の形を変えてよいかの判断が、table ごとにあいまいになる。
+
+platinum の table は、dim と fact の join を可視化のたびに書くのが負担になったときに初めて作る。
+最初の可視化の程度 (月ごと、分類ごとの支出) なら、gold の join 1 つで済む見込みであり、platinum を先に作り込むと model の設計に時間が流れるためである。
+
+platinum の table 名は、用途を表す snake_case の名詞句にする (`plt_finance.monthly_expenses_by_category`)。
+model 名は、ほかの層と同じく `finance__monthly_expenses_by_category` のように `<domain>__` を付ける。
+table の用途 (どの可視化や分析のためか) と粒度は、model の description に書く。
 
 ## materialization と test
 
@@ -145,19 +166,19 @@ dim と fact の join を毎回書くのが負担になったら、可視化 1 �
 |---|---|---|
 | silver | view | データが小さく、bronze が変われば常に最新の値が見える |
 | gold | table | 可視化から繰り返し読まれる |
+| platinum | table | 同上 |
 
 データ量や速度に問題が出るまでは、incremental にしない。
 
 test の既定は次のとおりである。
 
-- silver と gold の各 model の primary key に、dbt の `unique` と `not_null` を付ける。
+- silver、gold、platinum の各 model の primary key に、dbt の `unique` と `not_null` を付ける。
 - fact から dim への key には `relationships` を付ける。
 - 条件分岐や計算を含む変換 (振替の判定、月末の判定) は、dbt の unit test で確かめる。dbt の test の書き方の rules は、dbt project を作るときに別に決める。`.claude/rules/pytest.md` は dbt の test には適用しない。
 
 ## 未確定のこと
 
-- silver と gold を、bronze と同じ DuckLake (`dozou`) に置くか、別の DuckDB file に置くか。dbt-duckdb が DuckLake に model を書けるかは確かめていない。dbt project を作る feature の最初に確かめる。
+- silver 以降を、bronze と同じ DuckLake (`dozou`) に置くか、別の DuckDB file に置くか。dbt-duckdb が DuckLake に model を書けるかは確かめていない。dbt project を作る feature の最初に確かめる。
 - dbt project を置く top-level の directory の名前。
 - domain の分け方の一覧。今は `finance` (MoneyForward) だけを決め、Todoist などは取り込むときに決める。
-- gold の集計の table の命名。
 - 可視化の手段 (仮置きは DuckDB UI)。
