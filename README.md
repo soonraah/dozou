@@ -95,7 +95,7 @@ bash transformation/scripts/dbt_yaml.sh apply
 
 pre-commit の hook (`dbt-yaml`) は、同じ script を `check` で実行する。
 YAML の column と `data_type` が model と食い違うとき、silver と gold の description が空のときに commit を止める。
-hook は `transformation/`、`ingestion/`、`tests/fixtures/`、`tests/transformation/load_fixture_bronze.py` が変わった commit だけで動く。
+hook は `transformation/`、`ingestion/`、`tests/fixtures/`、fixture を取り込む code (`tests/transformation/load_fixture_bronze.py`、`tests/ingestion/money_forward_helpers.py`)、依存 (`pyproject.toml`、`uv.lock`) が変わった commit だけで動く。依存を含めるのは、dbt や dbt-osmosis の version で `data_type` の表記や書式が変わり得るためである。
 dbt-osmosis は column を lake から読むので、script は `tmp/` の下に使い捨ての lake を作り、fixture の bronze を取り込み、model を 0 行で作ってから実行し、終わったら lake を消す。
 実データの lake は開かない。
 source の column は fixture から取り込んだ bronze で決まる。
