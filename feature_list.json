@@ -7,9 +7,9 @@
       "name": "Fixture bronze loader",
       "description": "使い捨ての lake に fixture の bronze を取り込む code を tests/transformation/load_fixture_bronze.py にまとめ、repo の .dlt/ を読ませない",
       "spec": "docs/superpowers/specs/2026-12-05-fixture-bronze-loader-design.md",
-      "status": "in-progress",
-      "evidence": "",
-      "testedAt": ""
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 (pytest 57 passed); step 6 `Done. PASS=2` for the unit tests; `ls tmp | grep -c dbt-unit-lake` = 0. 2: tests/transformation/test_load_fixture_bronze_script.py (TestMain) runs the script as a subprocess with HOME in tmp_path: test_loads_the_fixtures_into_the_bronze_of_the_lake (relative lake path; bronze_rows equal to a load_bronze lake), test_keeps_the_pipeline_state_in_the_lake (<lake>/pipelines/dozou_money_forward exists, no <HOME>/.dlt/pipelines); 4 passed. 3: test_ignores_the_dlt_settings_of_the_working_directory: a cwd with a syntactically broken .dlt/secrets.toml, script exit 0 and bronze transactions loaded. Control: with a broken .dlt/secrets.toml in the worktree (the worktree had none; removed afterwards, the real one in the main checkout was never read), the old `python -c` from the repo root exited 1 with TomlProviderReadException while README's block passed. 4 (wording narrowed to tests/transformation/ with human approval, 2026-12-05): `grep -rn \"money_forward import run\" init.sh README.md tests/transformation` and a grep for `run(` hit only tests/transformation/load_fixture_bronze.py; `git diff main --name-status -- tests` = M dbt_helpers.py, A load_fixture_bronze.py, A test_load_fixture_bronze_script.py (no existing test file changed). 5: README.md `### unit test` block run as written from the repo root (with the broken worktree secrets.toml in place): dbt run PASS=4, unit test PASS=2, block exit 0, no lake left, DOZOU_LAKE_DIR empty afterwards. Also: the script sets RUNTIME__DLTHUB_TELEMETRY=false and drops DLT_PROJECT_DIR before chdir (checked by reading; the tests inherit telemetry=false from tests/conftest.py so they cannot observe it); running the script twice on the same lake exited 0 both times.",
+      "testedAt": "2026-12-05T23:17:58+09:00"
     },
     {
       "id": "mf-silver",

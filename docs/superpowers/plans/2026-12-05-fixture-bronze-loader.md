@@ -40,7 +40,7 @@
 
 - Produces: `load_fixture_bronze(lake_dir: Path, work_dir: Path) -> None`、`main(argv: list[str]) -> int`、`SCRIPT = Path(__file__)` 相当の path を test が使う。
 
-- [ ] **Step 1: test を書く** (class `TestScript`、subprocess は `sys.executable <script> <args>`、`cwd` は `tmp_path / "cwd"`、env は `os.environ` に `HOME=tmp_path/"home"` を上書きし `DOZOU_LAKE_DIR` を除く)
+- [ ] **Step 1: test を書く** (class `TestMain`、subprocess は `sys.executable <script> <args>`、`cwd` は `tmp_path / "cwd"`、env は `os.environ` に `HOME=tmp_path/"home"` を上書きし `DOZOU_LAKE_DIR` を除く)
   - `test_loads_the_fixtures_into_the_bronze_of_the_lake` (criterion 2): 相対 path `lake` を渡し、exit 0。`bronze_rows(connect_lake(cwd/"lake"))` が、`load_bronze(tmp_path/"expected", tmp_path/"work")` の lake の `bronze_rows` と等しい。
   - `test_keeps_the_pipeline_state_in_the_lake` (criterion 2): `<lake>/pipelines/dozou_money_forward` が directory。`tmp_path/"home"/".dlt"` がない。
   - `test_ignores_the_dlt_settings_of_the_working_directory` (criterion 3): `cwd/.dlt/secrets.toml` に `this is [ not toml` を書く。exit 0、bronze の transactions が 0 行より多い。

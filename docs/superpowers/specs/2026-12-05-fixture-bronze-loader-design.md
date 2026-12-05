@@ -77,5 +77,5 @@ script を `sys.executable` の subprocess で実行し、作業 directory は `
 1. `bash init.sh` が exit 0 で終わり、step 6 の出力に unit test の `PASS=2` がある。`tmp/` の下に lake が残らない。
 2. script を実行すると、`<lake_dir>` の bronze に `load_bronze` と同じ行が入り、dlt の pipeline の state が `<lake_dir>/pipelines/` にできる (pytest)。
 3. 構文の壊れた `.dlt/secrets.toml` がある directory を作業 directory にしても、script は exit 0 で終わり、bronze に行が入る (pytest)。比較として、今の `python -c` は同じ条件で exit 1 になる (調べたことに記録済み)。
-4. fixture を取り込む code (`ingestion.money_forward` の `run` の呼び出し) が、`init.sh`、README.md、`tests/` の中で `tests/transformation/load_fixture_bronze.py` だけにある。既存の test file (`tests/**/test_*.py`) は変わっていない。
+4. fixture を dbt の lake の bronze に取り込む code (`ingestion.money_forward` の `run` の呼び出し) が、`init.sh`、README.md、`tests/transformation/` の中で `tests/transformation/load_fixture_bronze.py` だけにある。ingestion 自体の test (`tests/ingestion/`) の `run` の呼び出しは対象にしない (本人の承認、2026-12-05)。既存の test file (`tests/**/test_*.py`) は変わっていない。
 5. README.md の `### unit test` の block をそのまま実行すると、unit test が PASS し、lake と `DOZOU_LAKE_DIR` が残らない。
