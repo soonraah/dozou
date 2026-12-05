@@ -81,6 +81,7 @@ class TestMoneyForwardSilver:
             assert columns(con, "slv_money_forward", "asset_snapshots") == ASSET_SNAPSHOT_COLUMNS
 
     @pytest.mark.criterion("mf-silver", "2.2")
+    @pytest.mark.criterion("silver-by-source", "2")
     def test_keeps_every_bronze_transaction_with_its_values(self, dbt_env, tmp_path):
         # Given
         load_bronze(dbt_env.lake_dir, tmp_path)
@@ -103,6 +104,7 @@ class TestMoneyForwardSilver:
         assert any(row[3] < 0 for row in silver)
 
     @pytest.mark.criterion("mf-silver", "2.2")
+    @pytest.mark.criterion("silver-by-source", "2")
     def test_keeps_every_bronze_asset_snapshot_with_its_values(self, dbt_env, tmp_path):
         # Given
         load_bronze(dbt_env.lake_dir, tmp_path)

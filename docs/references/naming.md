@@ -30,6 +30,7 @@ DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示
 
 - prefix は `brz_` (bronze)、`slv_` (silver)、`gld_` (gold)、`plt_` (platinum) の 4 つに限る。
 - `<単位>` は、bronze と silver では source の名前 (`money_forward`)、gold と platinum では domain の名前 (`finance`) である。silver の `<単位>` は、bronze の schema と dbt の `source()` の名前にそろえる。
+- 例外として、dbt project を作ったときの sample の model (`slv_sample`、`gld_sample`) は bronze の source を持たない。最初の本番の gold の model を作る feature で消す。
 - domain をまたぐ table を置く schema の `<単位>` は `common` とする (`gld_common`、`plt_common`)。
 
 dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_money_forward` など) を作る。
