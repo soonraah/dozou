@@ -374,3 +374,41 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: unit test を directory ごとの専用 file に置く案 (A) を選んだ。
   - decision: spec を承認し、Native の実行を選んだ。
   - decision: 既存の pytest の build の期待値に `unit_test` を足すと決めた (test の変更の承認)。
+
+### 2026-12-05 — feat/mf-silver
+
+- Feature: mf-silver
+- Goal: `brz_money_forward` の 2 つの table を、dbt で `slv_finance` の view (`transactions`、`asset_snapshots`) にする。
+- What was done:
+  - spec (`docs/superpowers/specs/2026-12-05-mf-silver-design.md`) と plan (`docs/superpowers/plans/2026-12-05-mf-silver.md`) を書いた。
+  - `models/bronze/money_forward/_money_forward__sources.yml` に bronze の source を定義し、`models/silver/finance/` に 2 つの model、data test、unit test を置いた。
+  - `asset_snapshots` に `is_latest_in_month` (同じ暦の月で `snapshot_date` が最大の行) を足した。
+  - test の helper (`load_bronze`、`connect_lake`、`columns`、`bronze_rows`) を `tests/transformation/dbt_helpers.py` にまとめ、既存の build の test が bronze を取り込んでから build するようにした。
+  - `init.sh` の step 6 で、使い捨ての lake に fixture の bronze を取り込んでから unit test を実行するようにした。
+  - README.md の dbt の節に、実データの lake で silver を build する command を書いた。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 53 passed、step 6 で unit test PASS=2)
+  - 期待値を壊すと step 6 は exit 1 (`FAIL 1`)。lake は残らない。
+  - 実データの lake で `dbt build --select silver.finance` → PASS=7、行数は bronze と silver で transactions 263 = 263、asset_snapshots 170 = 170 (人間)
+  - branch 全体の review (fresh reviewer) → Critical なし。Important 2 件 (年をまたぐ同じ月の test の欠落を修正、spec の例の修正の承認)。Minor 4 件のうち 2 件を、人間の指示で修正した。
+- Commits: c333666、584c7c9、c9817c7、1f04758、1f2dd3b、5b01f0c、a74f8e0、82d4f7e、5f421c2、この entry の更新の commit
+- Decisions:
+  - test の lake の bronze は、fixture の CSV を ingestion の `run()` で取り込んで作る。bronze の列の定義を 1 か所に保つため。
+  - `asset_snapshots` は wide の形のままにし、`total_yen` は `total_jpy` にする (同じ行の内訳の和なので `sum_` を付けない)。`source_month` は silver に持ち込まない。
+  - sample の model は消さない。gold の table の parquet の test と sample の unit test の代わりになる model がまだないため。最初の本番の gold の feature で消す。
+  - 実データの lake では `--select silver.finance` で build し、unit test は除外しない。
+  - dbt の YAML の `description` (source、model、column、unit test) は日本語で書き、technical term は英語にする。規則は `docs/references/data-modeling.md` の「description の言語」に書いた。YAML と SQL の comment は対象にしない (agent の判断)。
+  - dbt-project の 2.2 の test は、dbt が作る schema (`brz_` 以外) だけを確かめる。dlt の merge が作る `brz_money_forward_staging` に依存しないため。bronze の schema は 2.5 と mf-silver 2.4 で確かめる。
+- Issues:
+  - review の Minor を 2 件残した: step 6 は repo の root で dlt を実行するので `.dlt/secrets.toml` を読む。取り込みの `python -c` が init.sh と README に重複する。対策案 (`tests/transformation/load_fixture_bronze.py` に取り込みをまとめ、`DLT_PROJECT_DIR` で `.dlt/` から切り離す) は別の feature で行う。
+  - `dbt_project.yml` の `models.dozou.platinum` は対象の model がなく、dbt が warning を出す (前の feature から)。
+- Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く。その feature で sample の model と unit test を消し、dbt-project 2.3 の test を本番の gold の table に付け替える。
+- Interventions:
+  - decision: dbt で silver layer に MoneyForward の model を追加するよう指示した。
+  - decision: 資産推移の「月末の行」を、その月の最新の行とする案 (B) を選んだ。
+  - decision: test の lake の bronze を、fixture を取り込んで用意する案 (A) を選んだ。
+  - decision: spec を承認し、Native の実行を選んだ (既存の test の変更の承認を含む)。
+  - decision: 実データの lake で `dbt build --select silver.finance` と行数の比較を実行し、一致を確かめた (完了基準 5)。
+  - decision: agent が行った完了基準 2.3 の例の修正 (fixture の 2025-12-31 を足す) を承認した。
+  - decision: dbt の model の description と unit test の description を日本語 (technical term は英語) で書き、その規則を文書に残すよう指示した。
+  - decision: review の Minor のうち、test の並び順と dbt-project 2.2 の schema の絞り込みを直すよう指示した (2.2 の期待値の変更の承認を含む)。残り 2 件は別の feature にした。

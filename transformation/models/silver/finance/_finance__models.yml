@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: finance__transactions
+    description: >
+      1 行 = MoneyForward の家計簿の明細 1 件。bronze の行をすべて残す。
+      振替や計算対象外の行は、ここではなく gold で除く。
+    columns:
+      - name: transaction_id
+        description: MoneyForward が明細に振った ID。
+        data_tests:
+          - unique
+          - not_null
+      - name: amount_jpy
+        description: MoneyForward が示す金額 (円)。支出は負、収入は正である。
+
+  - name: finance__asset_snapshots
+    description: >
+      1 行 = MoneyForward の 1 日の資産の残高。export と同じく、資産の種類ごとに column を持つ wide の形である。
+      直近の月の日次の行も含め、bronze の行をすべて残す。gold は `is_latest_in_month` で要る行を選ぶ。
+    columns:
+      - name: snapshot_date
+        data_tests:
+          - unique
+          - not_null
+      - name: total_jpy
+        description: 同じ行の資産の種類ごとの column の和。MoneyForward が export した値のままである。
+      - name: is_latest_in_month
+        description: >
+          同じ暦の月の中で `snapshot_date` が最大の行なら true。過去の月では月末の行になる。
+          当月ではそれまでに export した中で最新の行になり、新しい export を取り込むと true の行が移る。

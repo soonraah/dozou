@@ -1,0 +1,13 @@
+version: 2
+
+# The bronze layer that ingestion/money_forward.py writes with dlt. dbt only reads it.
+sources:
+  - name: money_forward
+    description: MoneyForward から export した CSV を、`ingestion/money_forward.py` がそのまま取り込んだ bronze の table。
+    database: dozou
+    schema: brz_money_forward
+    tables:
+      - name: transactions
+        description: 1 行 = 家計簿 (収入・支出詳細) の明細 1 件。
+      - name: asset_snapshots
+        description: 1 行 = 1 日の資産 (資産推移月次) の残高。

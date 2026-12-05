@@ -61,13 +61,15 @@ else
 fi
 
 step 6 "dbt unit tests"
-# Unit tests need the parent models in a lake: build them with 0 rows in a throwaway lake,
-# never the real one, and remove it however this step ends.
+# Unit tests need the parent models in a lake: in a throwaway lake, never the real one,
+# load the fixture bronze that the silver models read, build the models with 0 rows,
+# and remove the lake however this step ends. dlt's pipeline state stays in the lake too.
 mkdir -p tmp
 dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
 trap 'rm -rf "$dbt_lake"' EXIT
 export DOZOU_LAKE_DIR="$dbt_lake"
 dbt_args=(--project-dir transformation --profiles-dir transformation)
+uv run --frozen python -c 'import sys; from pathlib import Path; from ingestion.money_forward import run; lake = Path(sys.argv[1]); run(Path(sys.argv[2]).resolve().as_uri(), lake, lake / "pipelines")' "$dbt_lake" tests/fixtures/money_forward
 uv run --frozen dbt run --empty "${dbt_args[@]}"
 uv run --frozen dbt test --select test_type:unit "${dbt_args[@]}"
 
