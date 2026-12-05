@@ -203,3 +203,30 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: 既存の pipeline が方針に違反しないかの確認を求め、検証で失敗させる規則の追記を決めた。
   - rework: silver の model 名を `<source>__<entity>` から `<domain>__<entity>` に直させた。
   - decision: domain の二重は alias で落とすこと、gold も同じ規則 (`<domain>__dim_` / `<domain>__fct_`) にすることを決めた。
+
+### 2026-12-05 — docs/data-pipeline-idempotency
+
+- Feature: none (docs のみ)
+- Goal: dlt と dbt の処理を冪等に実行できることを、方針として文書にする。
+- What was done:
+  - `docs/references/data-pipeline.md` を書いた (冪等性の定義、結果が同じとみなす範囲、冪等性と再現性の違い、dlt と dbt での実現方法、spec の完了基準での確かめ方、未確定のこと)。
+  - `docs/references/data-modeling.md` に、冪等性のための model の制約 (実行ごとに変わる値を出力しない、surrogate key は内容から決める) を足し、data-pipeline.md を参照した。
+  - AGENTS.md の構成表の `docs/references/` の説明に data-pipeline.md を足した。
+- Verification:
+  - `bash init.sh` → exit 0
+  - `uv run --frozen pymarkdown scan docs/references/ AGENTS.md claude-progress.md` → 指摘なし
+- Commits: (この entry と同じ commit)
+- Decisions:
+  - 冪等性は data-modeling.md ではなく、パイプラインの実行を扱う data-pipeline.md に書く。dlt、dbt、今後の定期実行にまたがる性質で、データの形の規則ではないため。data-modeling.md には model 側の制約だけを置く。
+  - dlt では `append` を使わず、`merge` か `replace` にする。
+  - 検証は load の前に済ませ、失敗した run が bronze を変えないようにする。
+  - gold の surrogate key は、silver でそろえた domain の key の hash にする (SCD type 2 では有効開始日を含める)。gold 以降を毎回作り直すので、business key からの独立 (source の key の変化への強さ) は surrogate key の決め方によらず silver で吸収する。連番とランダムな UUID は、run をまたいで値が変わるので採らない。
+  - 冪等性と、最新の入力だけからの再現性を分けて書いた。資産推移の bronze は export の履歴に依存し、作り直せないので backup の対象にする。
+- Issues:
+  - dlt の ducklake destination と dbt-duckdb で、途中で失敗したときに table が中途半端に残るかは未確認。文書の「未確定のこと」に入れた。
+- Next: dbt project の spec を書く (DuckLake への書き込みの spike を含む)。
+- Interventions:
+  - decision: 冪等性を文書にすることを提起し、data-modeling.md に書くのが適切かの検討を求めた。
+  - decision: 別の文書 (data-pipeline.md) に書き、#9 の merge 後に別 PR にすると決めた。
+  - rework: business key に依存しない surrogate key との両立を質問し、連番を避ける理由の記述が不正確だと分かった。
+  - decision: ランダムな UUID の案を出し、検討の結果、hash を採用すると決めた。

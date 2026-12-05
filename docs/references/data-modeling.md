@@ -6,7 +6,7 @@
 | 作成日 | 2026-12-04 |
 | 最終更新日 | 2026-12-05 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
-| 関連文書 | [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
+| 関連文書 | [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
 ## この文書の位置づけ
 
@@ -189,6 +189,34 @@ table の用途 (どの可視化や分析のためか) と粒度は、model の 
 | platinum | table | 同上 |
 
 データ量や速度に問題が出るまでは、incremental にしない。
+
+## 冪等性のための model の制約
+
+パイプラインは冪等にする ([data-pipeline.md](data-pipeline.md))。
+model の側では、次を守る。
+
+- model の出力に、実行のたびに変わる値 (`current_timestamp`、乱数、`_dlt_load_id`) を入れない。
+- surrogate key の決め方は、次の「surrogate key」の節に従う。
+- incremental にするときは、[data-pipeline.md](data-pipeline.md) の条件を満たす。
+
+## surrogate key
+
+gold の dim の surrogate key は、silver でそろえた domain の key の hash にする。
+SCD type 2 のように 1 つの key に複数の版があるときは、有効開始日も hash の入力に含める。
+fact は、silver の key から同じ式で hash を計算して dim を参照する。
+
+dimensional modeling では、surrogate key を business key から切り離す利点として、source の key が採番し直されたり再利用されたりしても fact と dim の対応を保てることが挙げられる。
+この利点は、surrogate key が run をまたいで残る場合に得られる。
+dozou では gold 以降を毎回作り直すので、fact と dim の対応は run ごとに silver の key で決め直される。
+そのため、source の key の変化は、surrogate key の決め方によらず silver で吸収する。
+
+この前提のもとで、次の方法は採らない。
+
+- 作り直すたびに振る連番 (`row_number()` など)。処理の順序で値が変わり、run の前後で比べられない。
+- ランダムな UUID。run ごとに値が変わるので、dim を参照する fact を incremental にできず、run の前後を比べるときに business key に戻す手間が要る。hash と比べて、source の key の変化に強くなるわけでもない。
+
+source の key の変化を silver で吸収できないと分かったら、business key と surrogate key の対応表を、作り直さない table として持つことを検討する。
+この対応表は入力の履歴で決まるので、作り直せず、backup の対象になる。
 
 test の既定は次のとおりである。
 
