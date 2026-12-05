@@ -4,12 +4,13 @@ unit_tests:
   - name: finance__asset_snapshots__marks_the_latest_snapshot_of_each_month
     description: >
       is_latest_in_month is true only on the row with the latest snapshot_date in its
-      calendar month: one of several rows, the only row, and December and the next
-      January as separate months.
+      calendar month: one of several rows, the only row, December and the next January
+      as separate months, and the same month in two years as separate months.
     model: finance__asset_snapshots
     given:
       - input: source('money_forward', 'asset_snapshots')
         rows:
+          - {date: 2025-01-31}
           - {date: 2025-12-15}
           - {date: 2025-12-31}
           - {date: 2026-01-31}
@@ -17,6 +18,7 @@ unit_tests:
           - {date: 2026-02-03}
     expect:
       rows:
+        - {snapshot_date: 2025-01-31, is_latest_in_month: true}
         - {snapshot_date: 2025-12-15, is_latest_in_month: false}
         - {snapshot_date: 2025-12-31, is_latest_in_month: true}
         - {snapshot_date: 2026-01-31, is_latest_in_month: true}
