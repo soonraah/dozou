@@ -30,6 +30,7 @@ ASSET_SNAPSHOT_COLUMNS = [
     ("points_jpy", "BIGINT"),
     ("is_latest_in_month", "BOOLEAN"),
 ]
+
 SILVER_VIEWS = {"transactions": "transaction_id", "asset_snapshots": "snapshot_date"}
 
 
@@ -63,6 +64,20 @@ class TestFinanceSilver:
             assert table_type(con, "slv_finance", "transactions") == "VIEW"
             assert columns(con, "slv_finance", "transactions") == TRANSACTION_COLUMNS
 
+    @pytest.mark.criterion("mf-silver", "2.1")
+    def test_writes_asset_snapshots_as_a_view_with_the_renamed_columns(self, dbt_env, tmp_path):
+        # Given
+        load_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert table_type(con, "slv_finance", "asset_snapshots") == "VIEW"
+            assert columns(con, "slv_finance", "asset_snapshots") == ASSET_SNAPSHOT_COLUMNS
+
     @pytest.mark.criterion("mf-silver", "2.2")
     def test_keeps_every_bronze_transaction_with_its_values(self, dbt_env, tmp_path):
         # Given
@@ -84,20 +99,6 @@ class TestFinanceSilver:
         assert silver == bronze
         assert len(silver) == 7
         assert any(row[3] < 0 for row in silver)
-
-    @pytest.mark.criterion("mf-silver", "2.1")
-    def test_writes_asset_snapshots_as_a_view_with_the_renamed_columns(self, dbt_env, tmp_path):
-        # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
-
-        # When
-        result = dbt_env.dbt("build")
-
-        # Then
-        assert result.success
-        with connect_lake(dbt_env.lake_dir) as con:
-            assert table_type(con, "slv_finance", "asset_snapshots") == "VIEW"
-            assert columns(con, "slv_finance", "asset_snapshots") == ASSET_SNAPSHOT_COLUMNS
 
     @pytest.mark.criterion("mf-silver", "2.2")
     def test_keeps_every_bronze_asset_snapshot_with_its_values(self, dbt_env, tmp_path):

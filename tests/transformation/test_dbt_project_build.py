@@ -44,7 +44,9 @@ class TestDbtProject:
             schemas = [
                 name
                 for (name,) in con.sql(
-                    "SELECT schema_name FROM duckdb_schemas() WHERE database_name = 'dozou' ORDER BY ALL"
+                    "SELECT schema_name FROM duckdb_schemas() WHERE database_name = 'dozou' "
+                    # bronze and its dlt staging schema are dlt's; 2.5 covers them
+                    "AND schema_name NOT LIKE 'brz_%' ORDER BY ALL"
                 ).fetchall()
             ]
             tables = con.sql(
@@ -53,14 +55,7 @@ class TestDbtProject:
                 "ORDER BY ALL"
             ).fetchall()
             rows = sample_rows(con)
-        assert schemas == [
-            "brz_money_forward",
-            "brz_money_forward_staging",
-            "gld_sample",
-            "main",
-            "slv_finance",
-            "slv_sample",
-        ]
+        assert schemas == ["gld_sample", "main", "slv_finance", "slv_sample"]
         assert tables == [
             ("gld_sample", "fct_examples", "BASE TABLE"),
             ("slv_finance", "asset_snapshots", "VIEW"),
