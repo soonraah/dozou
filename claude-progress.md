@@ -475,3 +475,23 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: spec を承認し、Native の実行を選んだ (既存の test の名前と期待値の変更の承認を含む)。
   - decision: 実データの lake で移行を実行し、結果を伝えた (完了基準 5)。
   - rework: 1 回限りの移行の手順を README から外すよう指示した (spec の目標と完了基準 3、5 の変更の承認を含む)。
+
+### 2026-12-06 — fix/silver-by-source-minors
+
+- Feature: silver-by-source
+- Goal: PR #21 の merge 後に、review で残した Minor 3 件を直す。
+- What was done:
+  - `test_dbt_project_build.py` の 2.6 の parametrize の comment の「domain」を「unit」にした。
+  - `test_money_forward_silver_build.py` の行の一致の test 2 件に `silver-by-source` の 2 の marker を足した。
+  - `naming.md` に、sample の model が silver = source の規則の例外であることを書いた。
+- Verification:
+  - `uv run --frozen pytest tests/transformation -q -m criterion` → 21 passed
+  - pre-commit (black、flake8、pymarkdown) → Passed
+- Commits: b5b9cc6、この entry の commit
+- Decisions:
+  - feature は新しく足さず、silver-by-source の続きとして記録した。assert は変えていない。
+- Issues:
+  - none
+- Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く。
+- Interventions:
+  - decision: PR #21 の merge 後に、Minor 3 件も直すよう指示した。
