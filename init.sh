@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-step() { printf '\n[%s/5] %s\n' "$1" "$2"; }
+step() { printf '\n[%s/6] %s\n' "$1" "$2"; }
 
 check_writable() {
   local dir="$1"
@@ -59,6 +59,17 @@ if [ -d tests ] && [ -n "$(find tests \( -name 'test_*.py' -o -name '*_test.py' 
 else
   echo "skip (no tests)"
 fi
+
+step 6 "dbt unit tests"
+# Unit tests need the parent models in a lake: build them with 0 rows in a throwaway lake,
+# never the real one, and remove it however this step ends.
+mkdir -p tmp
+dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
+trap 'rm -rf "$dbt_lake"' EXIT
+export DOZOU_LAKE_DIR="$dbt_lake"
+dbt_args=(--project-dir transformation --profiles-dir transformation)
+uv run --frozen dbt run --empty "${dbt_args[@]}"
+uv run --frozen dbt test --select test_type:unit "${dbt_args[@]}"
 
 echo
 echo "Next: read claude-progress.md (latest session) and feature_list.json"

@@ -342,3 +342,35 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: 骨組みを `dbt init` で作るよう指示した。
   - decision: spec を承認し、Native の実行を選んだ。
   - decision: 実データの lake で `dbt debug` を実行し、成功を確かめた (完了基準 3)。
+
+### 2026-12-05 — feat/dbt-unit-tests
+
+- Feature: dbt-unit-tests
+- Goal: sample の gold model に dbt の unit test を置いて置き方の型を決め、`init.sh` で実行する。
+- What was done:
+  - dbt docs (v1.12) で unit test の置き場と前提を調べ、scratchpad の spike で、親の model が lake にないと失敗し、`dbt run --empty` の後なら通ることを確かめた。
+  - spec (`docs/superpowers/specs/2026-12-05-dbt-unit-tests-design.md`) と plan (`docs/superpowers/plans/2026-12-05-dbt-unit-tests.md`) を書いた。
+  - `transformation/models/gold/sample/_sample__unit_tests.yml` に unit test `sample__fct_examples__keeps_every_example` を置いた。
+  - `init.sh` に step 6 を足した。`tmp/` の下に `mktemp -d` で lake を作り、`dbt run --empty` の後に `dbt test --select test_type:unit` を実行し、`trap` で lake を消す。
+  - `dbt build` が unit test も実行するので、`test_dbt_project_build.py` の build の node の種類に `unit_test` を足した。
+  - README.md の dbt の節に、unit test の置き方と、subshell で実行する command を書いた。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 46 passed、step 6 で unit test PASS=1)
+  - 期待値を壊すと step 6 は exit 1 (`FAIL 1`)。成功時と失敗時のどちらでも `tmp/` に lake は残らない。
+  - branch 全体の review (fresh reviewer) → Critical なし。Important 1 件 (記録の未更新) を対応し、README の command の Minor を Important に上げて修正した。
+- Commits: 1c964ea、9e4ec8a、6e57925、cf310e6、この entry の commit
+- Decisions:
+  - unit test は directory ごとの `_<domain>__unit_tests.yml` に置き、名前は `<model>__<振る舞い>` にする。入力と期待値は inline の dict で、要る列だけを書く。
+  - silver の sample は `ref` がなく `range()` だけなので、unit test の対象にしない。
+  - README の command は subshell にする。`DOZOU_LAKE_DIR` が手元の shell に残ると、後で実データの lake に向けたつもりの command が tmp の lake を見るため。また、一部だけを貼ったときに実データの lake に書き込むおそれを減らすため。
+- Issues:
+  - sample の model と unit test を消すと、step 6 は unit test 0 件のまま exit 0 で通る。
+  - model が bronze の `source()` を読むようになると、使い捨ての lake に bronze の table がないので step 6 は失敗する。最初の本番の model の feature で、lake に bronze を用意する必要がある。
+  - 実データの lake で `dbt build` するときに unit test を除外する設定は、まだない。
+- Next: 最初の本番の model (MoneyForward の silver) の spec を書く。上の Issues の 3 点を含める。
+- Interventions:
+  - decision: sample の dbt model に unit test を追加し、置き方を調べて提案し、`init.sh` で実行するよう指示した。
+  - decision: model を変えずに今の gold の model で unit test を書くと決めた。
+  - decision: unit test を directory ごとの専用 file に置く案 (A) を選んだ。
+  - decision: spec を承認し、Native の実行を選んだ。
+  - decision: 既存の pytest の build の期待値に `unit_test` を足すと決めた (test の変更の承認)。

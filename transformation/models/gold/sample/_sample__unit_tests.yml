@@ -1,0 +1,17 @@
+version: 2
+
+unit_tests:
+  - name: sample__fct_examples__keeps_every_example
+    description: >
+      Sample unit test. The gold table keeps every silver row with its columns unchanged.
+      Remove it with the sample models.
+    model: sample__fct_examples
+    given:
+      - input: ref('sample__examples')
+        rows:
+          - {example_id: 1, label: "example 1"}
+          - {example_id: 2, label: "example 2"}
+    expect:
+      rows:
+        - {example_id: 1, label: "example 1"}
+        - {example_id: 2, label: "example 2"}

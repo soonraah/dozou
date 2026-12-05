@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "dbt-unit-tests",
+      "name": "dbt unit tests",
+      "description": "sample の gold model に dbt の unit test を置き、置き方の型を決め、init.sh で実行する",
+      "spec": "docs/superpowers/specs/2026-12-05-dbt-unit-tests-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 (pytest 46 passed); step 6 printed `PASS sample__fct_examples::sample__fct_examples__keeps_every_example` and `Done. PASS=1`. 2: transformation/models/gold/sample/_sample__unit_tests.yml holds 1 unit test named <model>__<behavior> with inline dict rows (example_id, label). 3: with expect row 2 changed to \"example 3\", step 6 run alone exited 1 with `FAIL 1 ...keeps_every_example` (bash init.sh also exited 1, at pytest first, since dbt build runs the unit test); restored afterwards. 4: after both the passing and the failing runs, `ls tmp | grep -c dbt-unit-lake` = 0. 5: README.md has a `### unit test` section; its command block run as written gave run PASS=2, unit test PASS=1, and left no lake and no DOZOU_LAKE_DIR in the shell. Also: tests/transformation/test_dbt_project_build.py:66 now expects unit_test among build node types (human decision, 2026-12-05).",
+      "testedAt": "2026-12-05T15:10:02+09:00"
+    },
+    {
       "id": "dbt-project",
       "name": "dbt project",
       "description": "transformation/ に dbt project を置き、sample の model で dbt-duckdb が DuckLake に書き込めることを確かめる",
