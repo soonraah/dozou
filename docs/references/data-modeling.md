@@ -174,9 +174,11 @@ model の側では、次を守る。
 
 ## surrogate key
 
-gold の dim の surrogate key は、silver でそろえた key の hash にする。
+gold の dim の surrogate key は、entity の key の hash にする。
+source が 1 つの entity では、silver の key (`<entity>_id`) を hash の入力にする。
+複数の source を gold で統合する entity では、gold で統合した key を入力にする。source ごとの key が同じ値になりうるときは、source の名前も入力に含める。
 SCD type 2 のように 1 つの key に複数の版があるときは、有効開始日も hash の入力に含める。
-fact は、silver の key から同じ式で hash を計算して dim を参照する。
+fact は、dim と同じ入力と式で hash を計算して dim を参照する。
 
 dimensional modeling では、surrogate key を business key から切り離す利点として、source の key が採番し直されたり再利用されたりしても fact と dim の対応を保てることが挙げられる。
 この利点は、surrogate key が run をまたいで残る場合に得られる。
