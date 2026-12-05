@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: sample__examples
+    description: >
+      Sample silver model that checks dbt writes views to the DuckLake.
+      One row per example. Remove it with the first real model.
+    columns:
+      - name: example_id
+        data_tests:
+          - unique
+          - not_null

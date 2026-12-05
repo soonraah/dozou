@@ -1,0 +1,40 @@
+
+# Name your project! Project names should contain only lowercase characters
+# and underscores. A good package name should reflect your organization's
+# name or the intended use of these models
+name: 'dozou'
+version: '1.0.0'
+
+# This setting configures which "profile" dbt uses for this project.
+profile: 'dozou'
+
+# These configurations specify where dbt should look for different types of files.
+# The `model-paths` config, for example, states that models in this project can be
+# found in the "models/" directory. You probably won't need to change these!
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:         # directories to be removed by `dbt clean`
+  - "target"
+  - "dbt_packages"
+
+
+flags:
+  # Keep usage stats off, as dlt telemetry is off in .dlt/config.toml.
+  send_anonymous_usage_stats: false
+
+# Default materialization per layer, from docs/references/data-modeling.md.
+# Schema and table names come from macros/generate_schema_name.sql and
+# macros/generate_alias_name.sql, following docs/references/naming.md.
+models:
+  dozou:
+    silver:
+      +materialized: view
+    gold:
+      +materialized: table
+    platinum:
+      +materialized: table

@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "dbt-project",
+      "name": "dbt project",
+      "description": "transformation/ に dbt project を置き、sample の model で dbt-duckdb が DuckLake に書き込めることを確かめる",
+      "spec": "docs/superpowers/specs/2026-12-05-dbt-project-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 (pytest 46 passed). 2: `uv run --frozen pytest tests/transformation -m criterion` = 11 passed in tests/transformation/test_dbt_project_build.py (TestDbtProject): 2.1 test_passes_debug; 2.2 test_writes_the_sample_models_with_the_naming_rules (schemas in dozou = [gld_sample, main, slv_sample], slv_sample.examples VIEW, gld_sample.fct_examples BASE TABLE, 100 rows each, 4 pk tests pass); 2.3 test_writes_the_gold_table_as_parquet_files (ducklake_list_files returns .parquet files under dozou.files/); 2.4 test_changes_nothing_when_built_twice; 2.5 test_leaves_bronze_unchanged_when_the_lake_holds_dlt_tables; 2.6 test_fails_when_a_model_breaks_the_naming_rules (6 cases: outside a layer dir, bronze dir, no <domain>__ prefix, other domain, config(schema), config(alias); message starts with `dozou naming rule:`, lake stays empty). Each dbt call closes dbt-duckdb's cached DuckDB so every build reopens the catalog as a new process would (test_releases_the_lake_after_each_call). 3 (human, 2026-12-05): `uv run dbt debug --project-dir transformation --profiles-dir transformation` on the real lake printed `All checks passed!`. 4: AGENTS.md lists transformation/ and tests/transformation/; README.md has a dbt section with the debug command.",
+      "testedAt": "2026-12-05T14:13:51+09:00"
+    },
+    {
       "id": "pytest-rules",
       "name": "pytest rules",
       "description": "pytest の rules を .claude/rules/ に置き、既存の test をその rules に合わせる",
