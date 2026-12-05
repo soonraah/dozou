@@ -412,3 +412,33 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: agent が行った完了基準 2.3 の例の修正 (fixture の 2025-12-31 を足す) を承認した。
   - decision: dbt の model の description と unit test の description を日本語 (technical term は英語) で書き、その規則を文書に残すよう指示した。
   - decision: review の Minor のうち、test の並び順と dbt-project 2.2 の schema の絞り込みを直すよう指示した (2.2 の期待値の変更の承認を含む)。残り 2 件は別の feature にした。
+
+### 2026-12-05 — feat/fixture-bronze-loader
+
+- Feature: fixture-bronze-loader
+- Goal: 使い捨ての lake に fixture の bronze を取り込む code を 1 か所にまとめ、`init.sh` の step 6 と README の block で dlt に repo の `.dlt/` を読ませない (mf-silver の review の Minor 2 件)。
+- What was done:
+  - dlt の docs (`search_docs`、llms.txt から辿ったページ) に `DLT_PROJECT_DIR` の記述がないことと、dlt 1.32.0 の source では効くことを調べた。
+  - spec (`docs/superpowers/specs/2026-12-05-fixture-bronze-loader-design.md`) と plan (`docs/superpowers/plans/2026-12-05-fixture-bronze-loader.md`) を書いた。
+  - `tests/transformation/load_fixture_bronze.py` を置いた。関数 `load_fixture_bronze(lake_dir, work_dir)` が取り込みの唯一の code で、script として実行すると telemetry を止め、`DLT_PROJECT_DIR` を消し、作業 directory を lake に移してから取り込む。
+  - `dbt_helpers.load_bronze` を、signature を変えずに `load_fixture_bronze` に任せた。`init.sh` の step 6 と README の block は script を呼ぶ。
+  - test `tests/transformation/test_load_fixture_bronze_script.py` (TestMain、4 件) を足した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 57 passed、step 6 で unit test PASS=2、lake は残らない)
+  - worktree に壊れた `.dlt/secrets.toml` を一時的に置き、元の `python -c` は exit 1 (`TomlProviderReadException`)、README の block はそのまま実行して PASS=2、lake と `DOZOU_LAKE_DIR` は残らない。置いた file は消した。
+  - 同じ lake に script を 2 回実行して、どちらも exit 0。
+  - branch 全体の review (fresh reviewer) → Critical なし。Important 2 件 (完了基準 4 の文言、記録の未更新) に対応した。Minor のうち 3 件 (`DLT_PROJECT_DIR` を消す、inbox の再利用、class 名) を直した。
+- Commits: 4b6c938、2068cde、ae03f0e、5d94464、e3664b0、この entry の commit
+- Decisions:
+  - `.dlt/` の切り離しは、作業 directory を lake に移す方法にした。`DLT_PROJECT_DIR` は docs にないため (本人が選択)。
+  - 環境変数と作業 directory は script の process の中だけで変える。pytest では `dbt_env` がすでに作業 directory を移している。
+  - `ingestion` と fixture の import は関数の中で行う。作業 directory を移す前に dlt が設定を読まないようにするため。
+- Issues:
+  - dlt は `~/.dlt/` の `config.toml` と `secrets.toml` を読み続ける。壊れていれば step 6 は失敗する (spec で範囲外にした)。
+  - telemetry を止める処理は test では確かめられない。subprocess が `tests/conftest.py` の設定を引き継ぐため。
+  - review の Minor のうち、`dbt_helpers` の import の流儀の混在 (`from dbt_helpers` と `from tests.transformation...`) は残した。
+- Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く (mf-silver の Next のまま)。
+- Interventions:
+  - decision: mf-silver の review の Minor 2 件を別の feature にすると決めた (2026-12-05、前の session)。
+  - decision: `.dlt/` の切り離しを、作業 directory を lake に移す案 (A) にし、短い設計を承認した。
+  - decision: 完了基準 4 の範囲を `tests/transformation/` に絞ることを承認した (完了基準の変更の承認)。

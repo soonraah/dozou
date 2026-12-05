@@ -69,7 +69,7 @@ dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
 trap 'rm -rf "$dbt_lake"' EXIT
 export DOZOU_LAKE_DIR="$dbt_lake"
 dbt_args=(--project-dir transformation --profiles-dir transformation)
-uv run --frozen python -c 'import sys; from pathlib import Path; from ingestion.money_forward import run; lake = Path(sys.argv[1]); run(Path(sys.argv[2]).resolve().as_uri(), lake, lake / "pipelines")' "$dbt_lake" tests/fixtures/money_forward
+uv run --frozen python tests/transformation/load_fixture_bronze.py "$dbt_lake"
 uv run --frozen dbt run --empty "${dbt_args[@]}"
 uv run --frozen dbt test --select test_type:unit "${dbt_args[@]}"
 

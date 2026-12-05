@@ -1,12 +1,10 @@
 """Constants and helpers shared by the dbt tests and their conftest."""
 
-import shutil
 from pathlib import Path
 
 import duckdb
 
-from ingestion.money_forward import run
-from tests.ingestion.money_forward_helpers import FIXTURES
+from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 PROJECT_DIR = Path(__file__).resolve().parents[2] / "transformation"
 
@@ -21,12 +19,9 @@ def connect_lake(lake_dir: Path) -> duckdb.DuckDBPyConnection:
 def load_bronze(lake_dir: Path, work_dir: Path) -> None:
     """Load the fictional MoneyForward fixtures into the bronze layer of the lake in lake_dir.
 
-    The silver models read bronze through source(), so a lake without it cannot be built.
     The inbox and dlt's pipeline state go under work_dir, never the shared ~/.dlt/.
     """
-    inbox = work_dir / "inbox"
-    shutil.copytree(FIXTURES, inbox)
-    run(inbox.as_uri(), lake_dir, work_dir / "pipelines")
+    load_fixture_bronze(lake_dir, work_dir)
 
 
 def columns(con: duckdb.DuckDBPyConnection, schema: str, table: str) -> list[tuple[str, str]]:
