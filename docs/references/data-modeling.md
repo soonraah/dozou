@@ -6,7 +6,7 @@
 | 作成日 | 2026-12-04 |
 | 最終更新日 | 2026-12-05 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
-| 関連文書 | [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
+| 関連文書 | [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
 ## この文書の位置づけ
 
@@ -189,6 +189,15 @@ table の用途 (どの可視化や分析のためか) と粒度は、model の 
 | platinum | table | 同上 |
 
 データ量や速度に問題が出るまでは、incremental にしない。
+
+## 冪等性のための model の制約
+
+パイプラインは冪等にする ([data-pipeline.md](data-pipeline.md))。
+model の側では、次を守る。
+
+- model の出力に、実行のたびに変わる値 (`current_timestamp`、乱数、`_dlt_load_id`) を入れない。
+- surrogate key を作るときは、行の内容から決まる値 (業務の key の hash など) にする。連番は使わない。連番は行の並びや実行の順序で変わり、作り直すたびに fact と dim の対応がずれるおそれがあるためである。
+- incremental にするときは、[data-pipeline.md](data-pipeline.md) の条件を満たす。
 
 test の既定は次のとおりである。
 
