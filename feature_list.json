@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "dbt-unit-tests",
+      "name": "dbt unit tests",
+      "description": "sample の gold model に dbt の unit test を置き、置き方の型を決め、init.sh で実行する",
+      "spec": "docs/superpowers/specs/2026-12-05-dbt-unit-tests-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "dbt-project",
       "name": "dbt project",
       "description": "transformation/ に dbt project を置き、sample の model で dbt-duckdb が DuckLake に書き込めることを確かめる",
