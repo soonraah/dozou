@@ -397,6 +397,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - `asset_snapshots` は wide の形のままにし、`total_yen` は `total_jpy` にする (同じ行の内訳の和なので `sum_` を付けない)。`source_month` は silver に持ち込まない。
   - sample の model は消さない。gold の table の parquet の test と sample の unit test の代わりになる model がまだないため。最初の本番の gold の feature で消す。
   - 実データの lake では `--select silver.finance` で build し、unit test は除外しない。
+  - dbt の YAML の `description` (source、model、column、unit test) は日本語で書き、technical term は英語にする。規則は `docs/references/data-modeling.md` の「description の言語」に書いた。YAML と SQL の comment は対象にしない (agent の判断)。
   - dbt-project の 2.2 の test は、dbt が作る schema (`brz_` 以外) だけを確かめる。dlt の merge が作る `brz_money_forward_staging` に依存しないため。bronze の schema は 2.5 と mf-silver 2.4 で確かめる。
 - Issues:
   - review の Minor を 2 件残した: step 6 は repo の root で dlt を実行するので `.dlt/secrets.toml` を読む。取り込みの `python -c` が init.sh と README に重複する。対策案 (`tests/transformation/load_fixture_bronze.py` に取り込みをまとめ、`DLT_PROJECT_DIR` で `.dlt/` から切り離す) は別の feature で行う。
@@ -409,4 +410,5 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: spec を承認し、Native の実行を選んだ (既存の test の変更の承認を含む)。
   - decision: 実データの lake で `dbt build --select silver.finance` と行数の比較を実行し、一致を確かめた (完了基準 5)。
   - decision: agent が行った完了基準 2.3 の例の修正 (fixture の 2025-12-31 を足す) を承認した。
+  - decision: dbt の model の description と unit test の description を日本語 (technical term は英語) で書き、その規則を文書に残すよう指示した。
   - decision: review の Minor のうち、test の並び順と dbt-project 2.2 の schema の絞り込みを直すよう指示した (2.2 の期待値の変更の承認を含む)。残り 2 件は別の feature にした。
