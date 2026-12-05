@@ -33,7 +33,8 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `.mcp.json` | project の MCP server (`dlt`: dlt-mcp) の登録 |
 | `.dlt/` | dlt の設定。`secrets.toml` は commit せず、読まない |
 | `ingestion/` | dlt の pipeline。外部のデータを bronze に取り込む。実データでの実行は人間が行う (README.md) |
-| `tests/` | pytest の test。source の階層を写して置く (`tests/ingestion/`)。架空の値の fixture は `tests/fixtures/` |
+| `transformation/` | dbt project。bronze から silver 以降の層を作る。lake は `DOZOU_LAKE_DIR` で選び、agent は必ず `tmp/` か scratchpad の下に向ける。実データの lake での実行は人間が行う (README.md) |
+| `tests/` | pytest の test。source の階層を写して置く (`tests/ingestion/`、`tests/transformation/`)。架空の値の fixture は `tests/fixtures/` |
 
 top-level の directory を追加・変更したら、この表も更新する。
 

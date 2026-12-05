@@ -38,6 +38,20 @@ sandbox の外で、人間が 1 回だけ行う作業である。
    SELECT count(*) FROM dozou.brz_money_forward.transactions;
    ```
 
+## dbt
+
+dbt project は `transformation/` にある。
+取り込みと同じく、lake は `DOZOU_LAKE_DIR` で選び、未設定なら `~/.local/share/dozou/` を使う。
+実データの lake に対しては、人間が repo の root で次を実行する。
+
+```bash
+uv run dbt debug --project-dir transformation --profiles-dir transformation
+```
+
+今は sample の model (`slv_sample`、`gld_sample`) しかないので、実データの lake では `dbt debug` だけを行い、`dbt build` は行わない。
+`build` すると sample の schema が実データの lake に残るためである。
+`build` は、最初の本番の model を作る feature で行う。
+
 ## 進め方
 
 - feature の状態と完了の証拠は [feature_list.json](feature_list.json) にある。
