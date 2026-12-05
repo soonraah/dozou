@@ -390,16 +390,16 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - `bash init.sh` → exit 0 (pytest 53 passed、step 6 で unit test PASS=2)
   - 期待値を壊すと step 6 は exit 1 (`FAIL 1`)。lake は残らない。
   - 実データの lake で `dbt build --select silver.finance` → PASS=7、行数は bronze と silver で transactions 263 = 263、asset_snapshots 170 = 170 (人間)
-  - branch 全体の review (fresh reviewer) → Critical なし。Important 2 件 (年をまたぐ同じ月の test の欠落を修正、spec の例の修正の承認)
-- Commits: c333666、584c7c9、c9817c7、1f04758、1f2dd3b、5b01f0c、a74f8e0、この entry の commit
+  - branch 全体の review (fresh reviewer) → Critical なし。Important 2 件 (年をまたぐ同じ月の test の欠落を修正、spec の例の修正の承認)。Minor 4 件のうち 2 件を、人間の指示で修正した。
+- Commits: c333666、584c7c9、c9817c7、1f04758、1f2dd3b、5b01f0c、a74f8e0、82d4f7e、5f421c2、この entry の更新の commit
 - Decisions:
   - test の lake の bronze は、fixture の CSV を ingestion の `run()` で取り込んで作る。bronze の列の定義を 1 か所に保つため。
   - `asset_snapshots` は wide の形のままにし、`total_yen` は `total_jpy` にする (同じ行の内訳の和なので `sum_` を付けない)。`source_month` は silver に持ち込まない。
   - sample の model は消さない。gold の table の parquet の test と sample の unit test の代わりになる model がまだないため。最初の本番の gold の feature で消す。
   - 実データの lake では `--select silver.finance` で build し、unit test は除外しない。
-  - dbt-project の 2.2 の test は、dlt の merge が作る `brz_money_forward_staging` schema も期待する。
+  - dbt-project の 2.2 の test は、dbt が作る schema (`brz_` 以外) だけを確かめる。dlt の merge が作る `brz_money_forward_staging` に依存しないため。bronze の schema は 2.5 と mf-silver 2.4 で確かめる。
 - Issues:
-  - review の Minor を残した: `test_finance_silver_build.py` の test が完了基準の順に並んでいない (pytest の rules に反する)。dbt-project 2.2 が dlt の staging schema に依存する。step 6 は repo の root で dlt を実行するので `.dlt/secrets.toml` を読む。取り込みの `python -c` が init.sh と README に重複する。
+  - review の Minor を 2 件残した: step 6 は repo の root で dlt を実行するので `.dlt/secrets.toml` を読む。取り込みの `python -c` が init.sh と README に重複する。対策案 (`tests/transformation/load_fixture_bronze.py` に取り込みをまとめ、`DLT_PROJECT_DIR` で `.dlt/` から切り離す) は別の feature で行う。
   - `dbt_project.yml` の `models.dozou.platinum` は対象の model がなく、dbt が warning を出す (前の feature から)。
 - Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く。その feature で sample の model と unit test を消し、dbt-project 2.3 の test を本番の gold の table に付け替える。
 - Interventions:
@@ -408,3 +408,5 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: test の lake の bronze を、fixture を取り込んで用意する案 (A) を選んだ。
   - decision: spec を承認し、Native の実行を選んだ (既存の test の変更の承認を含む)。
   - decision: 実データの lake で `dbt build --select silver.finance` と行数の比較を実行し、一致を確かめた (完了基準 5)。
+  - decision: agent が行った完了基準 2.3 の例の修正 (fixture の 2025-12-31 を足す) を承認した。
+  - decision: review の Minor のうち、test の並び順と dbt-project 2.2 の schema の絞り込みを直すよう指示した (2.2 の期待値の変更の承認を含む)。残り 2 件は別の feature にした。
