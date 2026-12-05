@@ -33,7 +33,8 @@ def load_fixture_bronze(lake_dir: Path, work_dir: Path) -> None:
     from tests.ingestion.money_forward_helpers import FIXTURES
 
     inbox = work_dir / "inbox"
-    shutil.copytree(FIXTURES, inbox)
+    # A lake left by a killed run may already hold the inbox.
+    shutil.copytree(FIXTURES, inbox, dirs_exist_ok=True)
     run(inbox.as_uri(), lake_dir, work_dir / "pipelines")
 
 
@@ -44,6 +45,8 @@ def main(argv: list[str]) -> int:
     lake_dir = Path(argv[1]).resolve()
     lake_dir.mkdir(parents=True, exist_ok=True)
     os.environ["RUNTIME__DLTHUB_TELEMETRY"] = "false"
+    # DLT_PROJECT_DIR would make dlt read the .dlt/ there instead of the working directory's.
+    os.environ.pop("DLT_PROJECT_DIR", None)
     os.chdir(lake_dir)
     # Run by its path, Python puts only this file's directory on sys.path.
     sys.path.insert(0, str(REPO_ROOT))

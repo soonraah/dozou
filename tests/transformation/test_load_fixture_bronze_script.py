@@ -22,7 +22,7 @@ def run_script(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd, env=env, capture_output=True, text=True)
 
 
-class TestScript:
+class TestMain:
     @pytest.mark.criterion("fixture-bronze-loader", "2")
     def test_loads_the_fixtures_into_the_bronze_of_the_lake(self, tmp_path, monkeypatch):
         # Given
