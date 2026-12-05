@@ -4,7 +4,7 @@
 |---|---|
 | ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-04 |
-| 最終更新日 | 2026-12-05 |
+| 最終更新日 | 2026-12-06 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
 | 関連文書 | [naming.md](naming.md) / [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -35,17 +35,17 @@ medallion architecture の bronze、silver、gold の 3 層に、用途別の ta
 | 層 | 責務 | 書き込む tool | 単位 | schema 名の例 |
 |---|---|---|---|---|
 | bronze | 元データを、意味を変えずに取り込む | dlt | source | `brz_money_forward` |
-| silver | 1 つの domain の entity を、きれいで整合した形にする | dbt | domain | `slv_finance` |
+| silver | 1 つの source の entity を、きれいで整合した形にする | dbt | source | `slv_money_forward` |
 | gold | 分析と可視化のための dimensional model (dim / fact) を作る | dbt | domain + 共通 | `gld_finance`、`gld_common` |
 | platinum | 可視化や分析の用途 1 つに合わせた、denormalize した table を作る | dbt | domain + 共通 | `plt_finance`、`plt_common` |
 
 ### schema と table の置き場所
 
-schema は、層と単位 (bronze は source、silver 以降は domain) の組ごとに分ける。
+schema は、層と単位 (bronze と silver は source、gold 以降は domain) の組ごとに分ける。
 domain をまたぐ gold と platinum の table は、`gld_common` と `plt_common` に置く (日付の dim、複数の domain を組み合わせた wide table など)。
 schema、table、column と dbt の model の名前は、[naming.md](naming.md) に従う。
 
-table は `dozou.<schema>.<table>` で参照する (`dozou.slv_finance.transactions`)。
+table は `dozou.<schema>.<table>` で参照する (`dozou.slv_money_forward.transactions`)。
 
 silver 以降の table も、bronze と同じ DuckLake (`dozou`) に置く。
 すべての層を 1 つの catalog から `ATTACH` 1 回で読め、backup の対象も 1 つで済むためである。
@@ -98,14 +98,17 @@ MoneyForward では、家計簿の明細は MoneyForward で消えたら bronze 
 
 ## silver
 
-silver は、domain ごとに entity をきれいで整合した形にする層である。
-schema は domain ごとに分け、MoneyForward の table は `slv_finance` に置く。
+silver は、source ごとに entity をきれいで整合した形にする層である。
+schema は bronze と同じく source ごとに分け、MoneyForward の table は `slv_money_forward` に置く。
+1 つの silver の model は 1 つの source だけを読む。
+
+silver を source で分けるのは、bronze から silver への変換 (列名の変更、型、意味の解釈に要る列) が source ごとの整形だからである。
+同じ entity を表す複数の source の統合は、silver ではなく gold で行う。
 
 silver で行うことは次のとおりである。
 
 - bronze の行を、entity の粒度 (1 行が何を表すか) をそろえて並べる。粒度は原則として source の粒度に近いままにし、集計しない。
 - 意味の解釈に要る列を足す。例えば、資産推移の行が月末かどうかを示す列を足す。
-- 同じ domain の複数の source を、共通の列名と型にそろえる。
 - dlt の管理列 (`_dlt_load_id`、`_dlt_id`) と出所の列 (`_source_file_name`) は silver に持ち込まない。行の出所を追うときは bronze を見る。
 
 silver では、分析の目的に合わせて行を捨てない。
@@ -118,11 +121,12 @@ silver では、それらの判断に要る列 (`is_transfer`、`is_calculation_
 gold は、分析と可視化のための dimensional model を置く層である。
 Kimball 型の dim と fact を、domain ごとの schema (`gld_finance`) に作る。
 日付のように domain をまたぐ dim は `gld_common` に置き、各 domain の fact から共有する。
+同じ entity を表す source が複数あるときは、dim と fact がそれぞれの `slv_<source>` を読み、union や名寄せをして共通の列名と型にそろえる。
 
 dim と fact を silver ではなく gold に置くのは、次の 2 つの理由による。
 
 - silver の責務 (entity を整合させる) と、分析の形を決める責務を、別の層に分けるためである。1 つの層に両方を載せると、分析の都合で silver の粒度が変わり、他の gold の model に波及しうる。
-- silver は domain ごとに分けたので、domain をまたぐ dim の置き場が silver にはない。
+- silver は source ごとに分けたので、source をまたぐ統合と、domain をまたぐ dim の置き場が silver にはない。
 
 ### gold の dim と fact
 
@@ -170,7 +174,7 @@ model の側では、次を守る。
 
 ## surrogate key
 
-gold の dim の surrogate key は、silver でそろえた domain の key の hash にする。
+gold の dim の surrogate key は、silver でそろえた key の hash にする。
 SCD type 2 のように 1 つの key に複数の版があるときは、有効開始日も hash の入力に含める。
 fact は、silver の key から同じ式で hash を計算して dim を参照する。
 
