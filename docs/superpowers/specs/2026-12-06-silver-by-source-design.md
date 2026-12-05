@@ -20,7 +20,7 @@ MoneyForward の silver は `slv_finance` から `slv_money_forward` に移る�
 
 - [data-modeling.md](../../references/data-modeling.md) と [naming.md](../../references/naming.md) で、silver の単位を source にし、同じ entity を複数の source から集める統合を gold で行う規則にする。
 - MoneyForward の silver の model を `models/silver/money_forward/` に移し、`slv_money_forward.transactions` と `slv_money_forward.asset_snapshots` にする。
-- 実データの lake に残る `slv_finance` を消す手順を README に書く。
+- 実データの lake に残る `slv_finance` を消す。手順は 1 回限りなので README には残さず、PR と `claude-progress.md` に記録する (本人の判断、2026-12-06)。
 
 次のものは対象にしない。
 
@@ -73,13 +73,13 @@ MoneyForward の silver は `slv_finance` から `slv_money_forward` に移る�
 ### README と init.sh
 
 - README の `## dbt` の節の `slv_finance` と `--select silver.finance` を `slv_money_forward` と `--select silver.money_forward` にする。unit test の置き場所の説明の `_<domain>__unit_tests.yml` を、silver では source の名前になることが分かる表現にする。
-- README に、移行の後に人間が一度だけ実行する手順を書く: 実データの lake で `slv_money_forward` を build し、`slv_finance` の 2 つの view と schema を消す。dbt は名前の変わった model の古い view を消さないためである。
+- 移行の手順 (実データの lake で `slv_money_forward` を build し、行数を bronze と比べ、`slv_finance` の 2 つの view と schema を消す) は README に書かず、PR の本文と `claude-progress.md` に残す。dbt は名前の変わった model の古い view を消さないので、人間が一度だけ実行する。当初は README に書く設計だったが、1 回限りの作業なので本人の判断で外した (2026-12-06)。
 - `init.sh` は `silver.finance` を参照していないので変えない (確かめ済み)。
 
 ## 完了基準
 
 1. `bash init.sh` が exit 0 で終わり、step 6 で unit test が PASS する。
 2. fixture の bronze から build すると、`slv_money_forward` に `transactions` と `asset_snapshots` の view ができ、行と column は変更前の `slv_finance` と同じである。`slv_finance` は作られない (pytest)。
-3. `transformation/`、`tests/`、`README.md`、`docs/references/` に、`slv_finance` と silver の旧 model 名 (`finance__transactions`、`finance__asset_snapshots`) が残っていない (`grep`)。README の移行の手順で `slv_finance` を消す行は除く。gold 以降の例 (`gld_finance`、`finance__fct_transactions`) は domain の名前なので残ってよい。
+3. `transformation/`、`tests/`、`README.md`、`docs/references/` に、`slv_finance` と silver の旧 model 名 (`finance__transactions`、`finance__asset_snapshots`) が残っていない (`grep`)。gold 以降の例 (`gld_finance`、`finance__fct_transactions`) は domain の名前なので残ってよい。
 4. data-modeling.md と naming.md が、silver の単位を source、統合を gold とし、最終更新日が 2026-12-06 になっている。
-5. 実データの lake で、README の手順で `slv_money_forward` を build でき、行数が bronze と一致し、`slv_finance` が消えている (人間が実行する)。
+5. 実データの lake で、移行の手順で `slv_money_forward` を build でき、行数が bronze と一致し、`slv_finance` が消えている (人間が実行する)。
