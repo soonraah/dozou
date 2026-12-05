@@ -1,0 +1,55 @@
+"""Load the fictional MoneyForward fixtures into the bronze layer of a throwaway lake.
+
+The silver models read bronze through source(), so a lake without it cannot be built.
+This is the only code that loads the fixture bronze: init.sh (step 6) and README.md run
+it as a script from the repo root, and the dbt tests call load_fixture_bronze().
+
+Usage::
+
+    uv run python tests/transformation/load_fixture_bronze.py <lake_dir>
+
+Run as a script, it works in <lake_dir> so that dlt does not read the repo's .dlt/
+(dlt looks for .dlt/ in the working directory), and it turns dlt's telemetry off as
+the repo's .dlt/config.toml would. dlt's pipeline state goes to <lake_dir>/pipelines.
+See docs/superpowers/specs/2026-12-05-fixture-bronze-loader-design.md.
+"""
+
+import os
+import shutil
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_fixture_bronze(lake_dir: Path, work_dir: Path) -> None:
+    """Load the fixtures into the bronze layer of the lake in lake_dir.
+
+    The inbox and dlt's pipeline state go under work_dir, never the shared ~/.dlt/.
+    """
+    # Imported here, not at the top: main() must move the working directory before
+    # dlt first reads its settings.
+    from ingestion.money_forward import run
+    from tests.ingestion.money_forward_helpers import FIXTURES
+
+    inbox = work_dir / "inbox"
+    shutil.copytree(FIXTURES, inbox)
+    run(inbox.as_uri(), lake_dir, work_dir / "pipelines")
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(f"usage: {argv[0]} <lake_dir>", file=sys.stderr)
+        return 2
+    lake_dir = Path(argv[1]).resolve()
+    lake_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["RUNTIME__DLTHUB_TELEMETRY"] = "false"
+    os.chdir(lake_dir)
+    # Run by its path, Python puts only this file's directory on sys.path.
+    sys.path.insert(0, str(REPO_ROOT))
+    load_fixture_bronze(lake_dir, lake_dir)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
