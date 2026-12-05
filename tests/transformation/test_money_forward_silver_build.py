@@ -1,4 +1,4 @@
-"""Building the finance silver models in transformation/ from the fixture bronze in tmp_path."""
+"""Building the MoneyForward silver models in transformation/ from the fixture bronze in tmp_path."""
 
 import datetime as dt
 
@@ -44,13 +44,14 @@ def table_type(con, schema: str, table: str) -> str | None:
 
 def silver_rows(con) -> dict[str, list[tuple]]:
     return {
-        view: con.sql(f"SELECT * FROM dozou.slv_finance.{view} ORDER BY {key}").fetchall()
+        view: con.sql(f"SELECT * FROM dozou.slv_money_forward.{view} ORDER BY {key}").fetchall()
         for view, key in SILVER_VIEWS.items()
     }
 
 
-class TestFinanceSilver:
+class TestMoneyForwardSilver:
     @pytest.mark.criterion("mf-silver", "2.1")
+    @pytest.mark.criterion("silver-by-source", "2")
     def test_writes_transactions_as_a_view_with_the_renamed_columns(self, dbt_env, tmp_path):
         # Given
         load_bronze(dbt_env.lake_dir, tmp_path)
@@ -61,10 +62,11 @@ class TestFinanceSilver:
         # Then
         assert result.success
         with connect_lake(dbt_env.lake_dir) as con:
-            assert table_type(con, "slv_finance", "transactions") == "VIEW"
-            assert columns(con, "slv_finance", "transactions") == TRANSACTION_COLUMNS
+            assert table_type(con, "slv_money_forward", "transactions") == "VIEW"
+            assert columns(con, "slv_money_forward", "transactions") == TRANSACTION_COLUMNS
 
     @pytest.mark.criterion("mf-silver", "2.1")
+    @pytest.mark.criterion("silver-by-source", "2")
     def test_writes_asset_snapshots_as_a_view_with_the_renamed_columns(self, dbt_env, tmp_path):
         # Given
         load_bronze(dbt_env.lake_dir, tmp_path)
@@ -75,8 +77,8 @@ class TestFinanceSilver:
         # Then
         assert result.success
         with connect_lake(dbt_env.lake_dir) as con:
-            assert table_type(con, "slv_finance", "asset_snapshots") == "VIEW"
-            assert columns(con, "slv_finance", "asset_snapshots") == ASSET_SNAPSHOT_COLUMNS
+            assert table_type(con, "slv_money_forward", "asset_snapshots") == "VIEW"
+            assert columns(con, "slv_money_forward", "asset_snapshots") == ASSET_SNAPSHOT_COLUMNS
 
     @pytest.mark.criterion("mf-silver", "2.2")
     def test_keeps_every_bronze_transaction_with_its_values(self, dbt_env, tmp_path):
@@ -90,7 +92,7 @@ class TestFinanceSilver:
         with connect_lake(dbt_env.lake_dir) as con:
             silver = con.sql(
                 f"SELECT {', '.join(name for name, _ in TRANSACTION_COLUMNS)} "
-                "FROM dozou.slv_finance.transactions ORDER BY 1"
+                "FROM dozou.slv_money_forward.transactions ORDER BY 1"
             ).fetchall()
             bronze = con.sql(
                 "SELECT id, date, description, amount_yen, financial_institution, major_category, minor_category, "
@@ -112,7 +114,7 @@ class TestFinanceSilver:
         with connect_lake(dbt_env.lake_dir) as con:
             silver = con.sql(
                 f"SELECT {', '.join(name for name, _ in ASSET_SNAPSHOT_COLUMNS[:-1])} "
-                "FROM dozou.slv_finance.asset_snapshots ORDER BY 1"
+                "FROM dozou.slv_money_forward.asset_snapshots ORDER BY 1"
             ).fetchall()
             bronze = con.sql(
                 "SELECT date, total_yen, cash_and_deposits_yen, stocks_yen, investment_trusts_yen, bonds_yen, "
@@ -132,7 +134,7 @@ class TestFinanceSilver:
         # Then
         with connect_lake(dbt_env.lake_dir) as con:
             latest = con.sql(
-                "SELECT snapshot_date FROM dozou.slv_finance.asset_snapshots WHERE is_latest_in_month ORDER BY 1"
+                "SELECT snapshot_date FROM dozou.slv_money_forward.asset_snapshots WHERE is_latest_in_month ORDER BY 1"
             ).fetchall()
         assert latest == [
             (dt.date(2025, 12, 31),),
@@ -172,12 +174,12 @@ class TestFinanceSilver:
         key_tests = [
             r
             for r in result.result.results
-            if r.node.resource_type == "test" and r.node.attached_node.startswith("model.dozou.finance__")
+            if r.node.resource_type == "test" and r.node.attached_node.startswith("model.dozou.money_forward__")
         ]
         assert sorted(r.node.name for r in key_tests) == [
-            "not_null_finance__asset_snapshots_snapshot_date",
-            "not_null_finance__transactions_transaction_id",
-            "unique_finance__asset_snapshots_snapshot_date",
-            "unique_finance__transactions_transaction_id",
+            "not_null_money_forward__asset_snapshots_snapshot_date",
+            "not_null_money_forward__transactions_transaction_id",
+            "unique_money_forward__asset_snapshots_snapshot_date",
+            "unique_money_forward__transactions_transaction_id",
         ]
         assert all(r.status == "pass" for r in key_tests)

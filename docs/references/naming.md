@@ -4,7 +4,7 @@
 |---|---|
 | ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-05 |
-| 最終更新日 | 2026-12-05 |
+| 最終更新日 | 2026-12-06 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての schema、table、column と dbt の model |
 | 関連文書 | [data-modeling.md](data-modeling.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -29,45 +29,45 @@ dlt の pipeline や dbt の model を書く agent と人間は、この文書�
 DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示す。
 
 - prefix は `brz_` (bronze)、`slv_` (silver)、`gld_` (gold)、`plt_` (platinum) の 4 つに限る。
-- `<単位>` は、bronze では source の名前 (`money_forward`)、silver、gold、platinum では domain の名前 (`finance`) である。
+- `<単位>` は、bronze と silver では source の名前 (`money_forward`)、gold と platinum では domain の名前 (`finance`) である。silver の `<単位>` は、bronze の schema と dbt の `source()` の名前にそろえる。
 - domain をまたぐ table を置く schema の `<単位>` は `common` とする (`gld_common`、`plt_common`)。
 
-dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_finance` など) を作る。
+dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_money_forward` など) を作る。
 上の名前にそろえるため、dbt project では `generate_schema_name` macro を上書きする。
 
 ## model 名と table 名
 
-silver、gold、platinum の dbt の model 名は `<domain>__<table 名>` とする (`finance__transactions`、`finance__fct_transactions`)。
-DuckDB の table 名は、model 名から先頭の `<domain>__` を落としたものにする (`slv_finance.transactions`、`gld_finance.fct_transactions`)。
+silver、gold、platinum の dbt の model 名は `<単位>__<table 名>` とする。
+`<単位>` は schema と同じく、silver では source、gold と platinum では domain である (`money_forward__transactions`、`finance__fct_transactions`)。
+DuckDB の table 名は、model 名から先頭の `<単位>__` を落としたものにする (`slv_money_forward.transactions`、`gld_finance.fct_transactions`)。
 
-model 名に domain を入れるのは、dbt の model 名が project 全体で一意でなければならないためである。
-domain が違えば同じ table 名 (`dim_category` など) を使える。
-table 名から domain を落とすのは、schema 名にすでに domain が入っており、完全な名前 (`dozou.slv_finance.finance__transactions`) で domain が二重になるためである。
+model 名に単位を入れるのは、dbt の model 名が project 全体で一意でなければならないためである。
+単位が違えば同じ table 名 (`transactions`、`dim_category` など) を使える。
+table 名から単位を落とすのは、schema 名にすでに単位が入っており、完全な名前 (`dozou.slv_money_forward.money_forward__transactions`) で単位が二重になるためである。
 
 この変換は、dbt project で `generate_alias_name` macro を上書きして行う。
 model ごとに `alias` を書く方法は、書き忘れた model だけ名前の規則から外れるので採らない。
 そのため、model の file 名と DuckDB の table 名は一致しない。
-table から model の file を探すときは、`<domain>__<table 名>.sql` を探す。
+table から model の file を探すときは、`<単位>__<table 名>.sql` を探す。
 
 層ごとの table 名は次のとおりである。
 
 | 層 | table 名 | 例 |
 |---|---|---|
 | bronze | source の中の種類の名前 | `brz_money_forward.transactions` |
-| silver | domain の entity の名前 (複数形) | `slv_finance.transactions`、`slv_finance.asset_snapshots` |
+| silver | source の entity の名前 (複数形) | `slv_money_forward.transactions`、`slv_money_forward.asset_snapshots` |
 | gold の dim | `dim_<entity>` (単数形) | `gld_finance.dim_category`、`gld_common.dim_date` |
 | gold の fact | `fct_<業務の出来事>` (複数形) | `gld_finance.fct_transactions`、`gld_finance.fct_asset_snapshots` |
 | platinum | 用途を表す名詞句 | `plt_finance.monthly_expenses_by_category` |
 
 bronze の table 名は、dlt の pipeline の spec で決める。
 
-### silver の table 名に source を入れない
+### silver は source ごとに分け、統合は gold で行う
 
-silver の table 名は、source ではなく domain の entity の名前にする。
-source が 1 つのうちは、その source だけから model を作る。
-同じ entity を表す 2 つ目の source を取り込んだら、同じ model の中で union や名寄せを足す。
-table 名に source を入れると、2 つ目の source を取り込んだときに統合用の model を新しく作り、gold の参照をすべて付け替えることになるためである。
-source ごとの前処理を別の model に分けるか (分けるならその名前) は、2 つ目の source を取り込むときに決める。
+silver の model は 1 つの source だけを読み、schema `slv_<source>` に置く。
+同じ entity を表す 2 つ目の source を取り込んだら、その source の `slv_<source>` を足し、gold の dim と fact で union や名寄せをする ([data-modeling.md](data-modeling.md))。
+silver の table 名は entity の名前にし、source を入れない。schema 名にすでに source が入っているためである。
+2 つの source の同じ entity は、同じ table 名 (`slv_<source_a>.transactions`、`slv_<source_b>.transactions`) になる。
 
 ## column の命名
 
@@ -83,13 +83,13 @@ bronze は元データの意味を変えずに取り込む層なので、下の 
 
 ### key の column
 
-- silver の domain の key は `<entity>_id` とする (`transaction_id`)。bronze の `id` は silver でこの名前に変える。
+- silver の key は `<entity>_id` とする (`transaction_id`)。bronze の `id` は silver でこの名前に変える。
 - gold の dim の surrogate key は `<entity>_key` とする (`category_key`)。
 - fact から dim を参照する column は、参照先の dim の surrogate key と同じ名前にする (`fct_transactions.category_key` → `dim_category.category_key`)。
 
 `id` や `key` だけにしないのは、join した結果で同じ名前の column がぶつかり、毎回 alias が要るためである。
 fact と dim で同じ名前にすると、join の条件と dbt の `relationships` test の対応が、column 名だけで分かる。
-silver の key (`_id`) と gold の surrogate key (`_key`) で suffix を分けるのは、hash で作った key と domain の key を取り違えないためである。
+silver の key (`_id`) と gold の surrogate key (`_key`) で suffix を分けるのは、hash で作った key と source の key を取り違えないためである。
 
 ### 日付と日時の column
 

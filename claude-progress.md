@@ -442,3 +442,36 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: mf-silver の review の Minor 2 件を別の feature にすると決めた (2026-12-05、前の session)。
   - decision: `.dlt/` の切り離しを、作業 directory を lake に移す案 (A) にし、短い設計を承認した。
   - decision: 完了基準 4 の範囲を `tests/transformation/` に絞ることを承認した (完了基準の変更の承認)。
+
+### 2026-12-06 — feat/silver-by-source
+
+- Feature: silver-by-source
+- Goal: silver の schema の単位を domain から source にし、MoneyForward の silver を `slv_finance` から `slv_money_forward` に移す (Issue #17)。
+- What was done:
+  - spec (`docs/superpowers/specs/2026-12-06-silver-by-source-design.md`) と plan (`docs/superpowers/plans/2026-12-06-silver-by-source.md`) を書いた。
+  - `models/silver/finance/` を `models/silver/money_forward/` に移し、model 名と unit test の名前を `money_forward__` にした。macro は comment、error message、変数名だけを `unit` にした。
+  - test を `test_money_forward_silver_build.py` (`TestMoneyForwardSilver`) にし、schema の期待値を `slv_money_forward` にした。`silver-by-source` の marker を足した。
+  - `docs/references/data-modeling.md` と `naming.md` を、silver = source、複数の source の統合 = gold に書き直した (surrogate key の入力を含む)。
+  - README の build の command を `--select silver.money_forward` にした。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 57 passed、step 6 で unit test PASS=2)
+  - `uv run --frozen pytest tests/transformation -q` → 26 passed (test を先に変えて 8 failed を確かめてから model を移した)
+  - 古い名前の grep (`slv_finance`、`finance__transactions`、`finance__asset_snapshots`) → 出力なし
+  - 移行の SQL を `tmp/` の使い捨ての lake で実行 → 行数 7 = 7、6 = 6、`slv_finance` が消えた。lake は消した。
+  - 実データの lake で移行 (人間): `dbt build --select silver.money_forward` PASS=7、transactions 263 = 263、asset_snapshots 170 = 170、`slv_finance` を drop した。
+  - branch 全体の review (fresh reviewer、opus) → Critical なし。Important 1 件 (surrogate key の節が「統合は gold」と食い違う) を直した。
+- Commits: 105a1a3、f2af2d2、9b25d77、3be391a、b87ab37、26018bb、159a6ed、2aa6b68、この entry の commit
+- Decisions:
+  - 同じ entity を複数の source から集める統合は gold で行う (本人が案 A を選択)。
+  - silver の単位の名前は、bronze の schema と dbt の `source()` の名前にそろえる (`money_forward`)。
+  - `slv_finance` からの移行は 1 回限りなので README に残さず、PR の本文とこの entry に記録する (本人の判断)。手順: `slv_money_forward` を build し、行数を bronze と比べ、`DROP VIEW dozou.slv_finance.transactions; DROP VIEW dozou.slv_finance.asset_snapshots; DROP SCHEMA dozou.slv_finance;`。
+- Issues:
+  - review の Minor 3 件を残した: `test_dbt_project_build.py` の parametrize の comment に「domain」が残る、naming.md に `slv_sample` が例外であることが書かれていない、行の一致の test に `silver-by-source` の marker がない。
+  - `dbt_project.yml` の `models.dozou.platinum` の warning は前の feature から残っている。
+- Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く。gold は `slv_money_forward` を読む。
+- Interventions:
+  - decision: Issue #17 に対応するよう指示した。
+  - decision: 複数の source の統合を gold で行う案 (A) を選んだ。
+  - decision: spec を承認し、Native の実行を選んだ (既存の test の名前と期待値の変更の承認を含む)。
+  - decision: 実データの lake で移行を実行し、結果を伝えた (完了基準 5)。
+  - rework: 1 回限りの移行の手順を README から外すよう指示した (spec の目標と完了基準 3、5 の変更の承認を含む)。

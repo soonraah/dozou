@@ -48,19 +48,19 @@ dbt project は `transformation/` にある。
 uv run dbt debug --project-dir transformation --profiles-dir transformation
 ```
 
-取り込み (`uv run python ingestion/money_forward.py`) の後に、silver の MoneyForward の model (`slv_finance`) を次で build する。
+取り込み (`uv run python ingestion/money_forward.py`) の後に、silver の MoneyForward の model (`slv_money_forward`) を次で build する。
 
 ```bash
-uv run dbt build --select silver.finance --project-dir transformation --profiles-dir transformation
+uv run dbt build --select silver.money_forward --project-dir transformation --profiles-dir transformation
 ```
 
-`--select silver.finance` で、sample の model (`slv_sample`、`gld_sample`) を選ばない。
+`--select silver.money_forward` で、sample の model (`slv_sample`、`gld_sample`) を選ばない。
 sample を build すると、sample の schema が実データの lake に残るためである。
 この command は unit test も実行する。unit test は mock の行で動き、親の bronze が lake にあれば足りる。
 
 ### unit test
 
-dbt の unit test は、model と同じ directory の `_<domain>__unit_tests.yml` に置く (例: `models/gold/sample/_sample__unit_tests.yml`)。
+dbt の unit test は、model と同じ directory の `_<単位>__unit_tests.yml` に置く。`<単位>` は silver では source、gold 以降では domain である (例: `models/silver/money_forward/_money_forward__unit_tests.yml`、`models/gold/sample/_sample__unit_tests.yml`)。
 名前は `<model>__<振る舞い>` とし、入力と期待値は inline の `dict` 形式で、確かめる列だけを書く。
 
 unit test は、対象の model の親が lake にあることを求める。

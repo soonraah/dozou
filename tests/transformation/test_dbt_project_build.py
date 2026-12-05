@@ -28,6 +28,7 @@ class TestDbtProject:
         assert result.success
 
     @pytest.mark.criterion("dbt-project", "2.2")
+    @pytest.mark.criterion("silver-by-source", "2")
     def test_writes_the_sample_models_with_the_naming_rules(self, dbt_env, tmp_path):
         # Given
         load_bronze(dbt_env.lake_dir, tmp_path)
@@ -51,15 +52,15 @@ class TestDbtProject:
             ]
             tables = con.sql(
                 "SELECT table_schema, table_name, table_type FROM information_schema.tables "
-                "WHERE table_catalog = 'dozou' AND table_schema IN ('gld_sample', 'slv_finance', 'slv_sample') "
+                "WHERE table_catalog = 'dozou' AND table_schema IN ('gld_sample', 'slv_money_forward', 'slv_sample') "
                 "ORDER BY ALL"
             ).fetchall()
             rows = sample_rows(con)
-        assert schemas == ["gld_sample", "main", "slv_finance", "slv_sample"]
+        assert schemas == ["gld_sample", "main", "slv_money_forward", "slv_sample"]
         assert tables == [
             ("gld_sample", "fct_examples", "BASE TABLE"),
-            ("slv_finance", "asset_snapshots", "VIEW"),
-            ("slv_finance", "transactions", "VIEW"),
+            ("slv_money_forward", "asset_snapshots", "VIEW"),
+            ("slv_money_forward", "transactions", "VIEW"),
             ("slv_sample", "examples", "VIEW"),
         ]
         assert rows["fct_examples"] == rows["examples"]

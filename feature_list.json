@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "silver-by-source",
+      "name": "Silver by source",
+      "description": "silver の schema の単位を domain から source にし、MoneyForward の silver を slv_money_forward に移す (Issue #17)",
+      "spec": "docs/superpowers/specs/2026-12-06-silver-by-source-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 (pytest 57 passed); step 6 `Done. PASS=2` for the unit tests; `ls tmp | grep -c dbt-unit-lake` = 0. 2: `uv run --frozen pytest tests/transformation -q` = 26 passed; tests/transformation/test_money_forward_silver_build.py (TestMoneyForwardSilver) checks slv_money_forward.transactions and asset_snapshots are VIEWs with the spec columns (marked silver-by-source 2) and that their rows equal bronze (mf-silver 2.2); test_dbt_project_build.py::test_writes_the_sample_models_with_the_naming_rules (marked silver-by-source 2) asserts the non-bronze schemas are exactly [gld_sample, main, slv_money_forward, slv_sample], so slv_finance is not created. Model .sql files moved with 100% similarity. 3: `grep -rn \"slv_finance\\|finance__transactions\\|finance__asset_snapshots\" transformation tests README.md docs/references --exclude-dir=target --exclude-dir=logs` prints nothing (the README migration section was removed by the human's decision, 2026-12-06). 4: docs/references/data-modeling.md and naming.md say silver is per source (slv_money_forward), integration of several sources happens in gold (incl. the surrogate key input), 最終更新日 2026-12-06; pymarkdown passed. 5 (human, 2026-12-06): on the real lake `dbt build --select silver.money_forward` Done. PASS=7; row counts bronze vs silver: transactions 263 = 263, asset_snapshots 170 = 170; slv_finance views and schema dropped. The same migration SQL was first run on a throwaway lake under tmp/ (7=7, 6=6, slv_finance gone, lake removed). Also: dbt ls --select silver.money_forward lists 2 models, 4 data tests, 1 unit test; whole-branch review (opus): Critical 0, Important 1 (fixed), Minor 3 (deferred).",
+      "testedAt": "2026-12-06T00:40:20+09:00"
+    },
+    {
       "id": "fixture-bronze-loader",
       "name": "Fixture bronze loader",
       "description": "使い捨ての lake に fixture の bronze を取り込む code を tests/transformation/load_fixture_bronze.py にまとめ、repo の .dlt/ を読ませない",
