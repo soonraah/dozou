@@ -220,6 +220,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - 冪等性は data-modeling.md ではなく、パイプラインの実行を扱う data-pipeline.md に書く。dlt、dbt、今後の定期実行にまたがる性質で、データの形の規則ではないため。data-modeling.md には model 側の制約だけを置く。
   - dlt では `append` を使わず、`merge` か `replace` にする。
   - 検証は load の前に済ませ、失敗した run が bronze を変えないようにする。
+  - gold の surrogate key は、silver でそろえた domain の key の hash にする (SCD type 2 では有効開始日を含める)。gold 以降を毎回作り直すので、business key からの独立 (source の key の変化への強さ) は surrogate key の決め方によらず silver で吸収する。連番とランダムな UUID は、run をまたいで値が変わるので採らない。
   - 冪等性と、最新の入力だけからの再現性を分けて書いた。資産推移の bronze は export の履歴に依存し、作り直せないので backup の対象にする。
 - Issues:
   - dlt の ducklake destination と dbt-duckdb で、途中で失敗したときに table が中途半端に残るかは未確認。文書の「未確定のこと」に入れた。
@@ -227,3 +228,5 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Interventions:
   - decision: 冪等性を文書にすることを提起し、data-modeling.md に書くのが適切かの検討を求めた。
   - decision: 別の文書 (data-pipeline.md) に書き、#9 の merge 後に別 PR にすると決めた。
+  - rework: business key に依存しない surrogate key との両立を質問し、連番を避ける理由の記述が不正確だと分かった。
+  - decision: ランダムな UUID の案を出し、検討の結果、hash を採用すると決めた。
