@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: finance__transactions
+    description: >
+      One row per MoneyForward household-account entry. Every bronze row is kept;
+      transfers and rows outside the calculation are filtered in gold, not here.
+    columns:
+      - name: transaction_id
+        description: MoneyForward's ID of the entry.
+        data_tests:
+          - unique
+          - not_null
+      - name: amount_jpy
+        description: Amount in yen as MoneyForward shows it. Expenses are negative, income is positive.

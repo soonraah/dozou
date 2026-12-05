@@ -7,43 +7,15 @@ from pathlib import Path
 import duckdb
 import pytest
 from dbt.adapters.duckdb.connections import DuckDBConnectionManager
-from dbt_helpers import PROJECT_DIR
-
-from ingestion.money_forward import run
-from tests.ingestion.money_forward_helpers import FIXTURES
+from dbt_helpers import PROJECT_DIR, bronze_rows, connect_lake, load_bronze
 
 SAMPLE_TABLES = {"examples": "dozou.slv_sample.examples", "fct_examples": "dozou.gld_sample.fct_examples"}
-
-
-def connect_lake(lake_dir: Path) -> duckdb.DuckDBPyConnection:
-    """Plain DuckDB, without dbt, attached to the lake in lake_dir as `dozou`."""
-    con = duckdb.connect()
-    con.execute(f"ATTACH 'ducklake:sqlite:{lake_dir / 'dozou.sqlite'}' AS dozou (READ_ONLY)")
-    return con
 
 
 def sample_rows(con: duckdb.DuckDBPyConnection) -> dict[str, list[tuple]]:
     return {
         name: con.sql(f"SELECT * FROM {table} ORDER BY example_id").fetchall() for name, table in SAMPLE_TABLES.items()
     }
-
-
-def bronze_rows(con: duckdb.DuckDBPyConnection) -> dict[str, list[tuple]]:
-    """Business columns of the bronze tables, without the _dlt_ columns dlt adds."""
-    rows = {}
-    for table, key in [("transactions", "id"), ("asset_snapshots", "date")]:
-        columns = [
-            c
-            for (c,) in con.sql(
-                "SELECT column_name FROM information_schema.columns WHERE table_catalog = 'dozou' "
-                f"AND table_schema = 'brz_money_forward' AND table_name = '{table}' AND column_name NOT LIKE '_dlt_%' "
-                "ORDER BY ordinal_position"
-            ).fetchall()
-        ]
-        rows[table] = con.sql(
-            f"SELECT {', '.join(columns)} FROM dozou.brz_money_forward.{table} ORDER BY {key}"
-        ).fetchall()
-    return rows
 
 
 class TestDbtProject:
@@ -56,7 +28,10 @@ class TestDbtProject:
         assert result.success
 
     @pytest.mark.criterion("dbt-project", "2.2")
-    def test_writes_the_sample_models_with_the_naming_rules(self, dbt_env):
+    def test_writes_the_sample_models_with_the_naming_rules(self, dbt_env, tmp_path):
+        # Given
+        load_bronze(dbt_env.lake_dir, tmp_path)
+
         # When
         result = dbt_env.dbt("build")
 
@@ -74,12 +49,21 @@ class TestDbtProject:
             ]
             tables = con.sql(
                 "SELECT table_schema, table_name, table_type FROM information_schema.tables "
-                "WHERE table_catalog = 'dozou' ORDER BY ALL"
+                "WHERE table_catalog = 'dozou' AND table_schema IN ('gld_sample', 'slv_finance', 'slv_sample') "
+                "ORDER BY ALL"
             ).fetchall()
             rows = sample_rows(con)
-        assert schemas == ["gld_sample", "main", "slv_sample"]
+        assert schemas == [
+            "brz_money_forward",
+            "brz_money_forward_staging",
+            "gld_sample",
+            "main",
+            "slv_finance",
+            "slv_sample",
+        ]
         assert tables == [
             ("gld_sample", "fct_examples", "BASE TABLE"),
+            ("slv_finance", "transactions", "VIEW"),
             ("slv_sample", "examples", "VIEW"),
         ]
         assert rows["fct_examples"] == rows["examples"]
@@ -87,7 +71,10 @@ class TestDbtProject:
         assert rows["examples"][0] == (1, "example 1")
 
     @pytest.mark.criterion("dbt-project", "2.3")
-    def test_writes_the_gold_table_as_parquet_files(self, dbt_env):
+    def test_writes_the_gold_table_as_parquet_files(self, dbt_env, tmp_path):
+        # Given
+        load_bronze(dbt_env.lake_dir, tmp_path)
+
         # When
         dbt_env.dbt("build")
 
@@ -104,8 +91,9 @@ class TestDbtProject:
         assert all(f.exists() for f in files)
 
     @pytest.mark.criterion("dbt-project", "2.4")
-    def test_changes_nothing_when_built_twice(self, dbt_env):
+    def test_changes_nothing_when_built_twice(self, dbt_env, tmp_path):
         # Given
+        load_bronze(dbt_env.lake_dir, tmp_path)
         dbt_env.dbt("build")
         with connect_lake(dbt_env.lake_dir) as con:
             before = sample_rows(con)
@@ -121,9 +109,7 @@ class TestDbtProject:
     @pytest.mark.criterion("dbt-project", "2.5")
     def test_leaves_bronze_unchanged_when_the_lake_holds_dlt_tables(self, dbt_env, tmp_path):
         # Given
-        inbox = tmp_path / "inbox"
-        shutil.copytree(FIXTURES, inbox)
-        run(inbox.as_uri(), dbt_env.lake_dir, tmp_path / "pipelines")
+        load_bronze(dbt_env.lake_dir, tmp_path)
         with connect_lake(dbt_env.lake_dir) as con:
             before = bronze_rows(con)
 
@@ -184,8 +170,9 @@ class TestDbtProject:
         assert not result.success
         assert not missing.exists()
 
-    def test_writes_nothing_under_the_project_dir(self, dbt_env):
+    def test_writes_nothing_under_the_project_dir(self, dbt_env, tmp_path):
         # Given
+        load_bronze(dbt_env.lake_dir, tmp_path)
         before = sorted(PROJECT_DIR.rglob("*"))
 
         # When
@@ -194,7 +181,10 @@ class TestDbtProject:
         # Then
         assert sorted(PROJECT_DIR.rglob("*")) == before
 
-    def test_releases_the_lake_after_each_call(self, dbt_env):
+    def test_releases_the_lake_after_each_call(self, dbt_env, tmp_path):
+        # Given
+        load_bronze(dbt_env.lake_dir, tmp_path)
+
         # When
         dbt_env.dbt("build")
 
@@ -205,9 +195,11 @@ class TestDbtProject:
 
     def test_writes_to_the_lake_named_by_the_env_on_each_call(self, dbt_env, monkeypatch, tmp_path):
         # Given
+        load_bronze(dbt_env.lake_dir, tmp_path / "bronze")
         dbt_env.dbt("build")
         other = tmp_path / "other_lake"
         other.mkdir()
+        load_bronze(other, tmp_path / "other_bronze")
         monkeypatch.setenv("DOZOU_LAKE_DIR", str(other))
 
         # When
