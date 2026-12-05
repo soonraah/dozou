@@ -199,6 +199,15 @@ test の既定は次のとおりである。
 - fact から dim への key には `relationships` を付ける。
 - 条件分岐や計算を含む変換 (振替の判定、月末の判定) は、dbt の unit test で確かめる。dbt の test の書き方の rules は、dbt project を作るときに別に決める。`.claude/rules/pytest.md` は dbt の test には適用しない。
 
+## YAML に載せる column
+
+dbt の YAML (source と model) には、source の table と model のすべての column を、`data_type` と一緒に載せる。
+YAML は、人と agent が読む data の辞書であり、data test を足すときの土台にもなるためである。
+
+- silver、gold、platinum の model は、model と column の両方に description を書く。
+- bronze (source) は、source と table に description を書く。column の description は任意とする。bronze の column は元データの列をそのまま写したもので、意味は silver の description に書くためである。
+- column と `data_type` は手で書かず、dbt-osmosis で model から写す。手順と check は README.md の「YAML」の節にある。
+
 ## description の言語
 
 dbt の YAML に書く `description` は、日本語で書く。

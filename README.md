@@ -81,6 +81,26 @@ block は subshell なので、`DOZOU_LAKE_DIR` は手元の shell に残らず�
 )
 ```
 
+### YAML
+
+dbt の YAML (`_<単位>__models.yml` と `_money_forward__sources.yml`) には、すべての column を `data_type` と一緒に載せる。
+silver と gold の model と column には、description が必須である (`docs/references/data-modeling.md`)。
+column と `data_type` は dbt-osmosis で model から写すので、手では書かない。
+
+model の column を変えたら、repo の root で次を実行し、YAML に column を足してから、新しい column の description を書く。
+
+```bash
+bash transformation/scripts/dbt_yaml.sh apply
+```
+
+pre-commit の hook (`dbt-yaml`) は、同じ script を `check` で実行する。
+YAML の column と `data_type` が model と食い違うとき、silver と gold の description が空のときに commit を止める。
+hook は `transformation/`、`ingestion/`、`tests/fixtures/`、`tests/transformation/load_fixture_bronze.py` が変わった commit だけで動く。
+dbt-osmosis は column を lake から読むので、script は `tmp/` の下に使い捨ての lake を作り、fixture の bronze を取り込み、model を 0 行で作ってから実行し、終わったら lake を消す。
+実データの lake は開かない。
+source の column は fixture から取り込んだ bronze で決まる。
+YAML の書式 (折り返し、key の並び) は dbt-osmosis が書き出したものを正とする。
+
 ## 進め方
 
 - feature の状態と完了の証拠は [feature_list.json](feature_list.json) にある。
