@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "dbt-osmosis",
+      "name": "dbt-osmosis",
+      "description": "dbt-osmosis で source と model の YAML に全 column を data_type 付きで載せ、pre-commit で check する (Issue #18)",
+      "spec": "docs/superpowers/specs/2026-12-06-dbt-osmosis-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "silver-by-source",
       "name": "Silver by source",
       "description": "silver の schema の単位を domain から source にし、MoneyForward の silver を slv_money_forward に移す (Issue #17)",
