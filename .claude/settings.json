@@ -11,7 +11,8 @@
     }
   },
   "enabledPlugins": {
-    "dbt@dbt-agent-marketplace": true
+    "dbt@dbt-agent-marketplace": true,
+    "superpowers@claude-plugins-official": true
   },
   "sandbox": {
     "filesystem": {

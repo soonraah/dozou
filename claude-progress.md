@@ -286,3 +286,24 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Interventions:
   - decision: dbt-labs/dbt-agent-skills を project に追加するよう指示した。
   - decision: push して PR を作成すると決めた。
+
+### 2026-12-05 — chore/superpowers-plugin
+
+- Feature: none (Claude Code の設定のみ)
+- Goal: AGENTS.md が前提にしている superpowers の plugin を、project で有効にする。
+- What was done:
+  - superpowers は 2026-11-23 に project scope で install されていた (`~/.claude/plugins/installed_plugins.json`) が、`.claude/settings.json` の `enabledPlugins` になく、session で skill が読み込まれていなかった。`git log -S superpowers` で、settings.json の履歴に一度も入っていないことを確かめた。
+  - `.claude/settings.json` の `enabledPlugins` に `superpowers@claude-plugins-official` を足した。公式の marketplace なので `extraKnownMarketplaces` は足していない。
+  - AGENTS.md の構成表の `.claude/settings.json` の説明に plugin を足した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 31 passed)
+  - `python3 -m json.tool .claude/settings.json` → 通った
+  - `git commit` の pre-commit → Passed
+- Commits: この entry と同じ commit
+- Decisions:
+  - user scope ではなく project の設定で有効にする。AGENTS.md が superpowers の flow を前提にしており、repository を clone した環境で同じ skill が読み込まれるようにするため。
+- Issues:
+  - skill の読み込みは、新しい session を開くまで確かめていない。
+- Next: 新しい session で superpowers の skill が読み込まれることを確かめ、dbt project の spec を書く (DuckLake への書き込みの spike を含む)。
+- Interventions:
+  - decision: superpowers が project にあるはずだと指摘し、有効にする PR の作成を指示した。
