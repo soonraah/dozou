@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "silver-by-source",
+      "name": "Silver by source",
+      "description": "silver の schema の単位を domain から source にし、MoneyForward の silver を slv_money_forward に移す (Issue #17)",
+      "spec": "docs/superpowers/specs/2026-12-06-silver-by-source-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "fixture-bronze-loader",
       "name": "Fixture bronze loader",
       "description": "使い捨ての lake に fixture の bronze を取り込む code を tests/transformation/load_fixture_bronze.py にまとめ、repo の .dlt/ を読ませない",
