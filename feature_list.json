@@ -7,9 +7,9 @@
       "name": "dbt-osmosis",
       "description": "dbt-osmosis で source と model の YAML に全 column を data_type 付きで載せ、pre-commit で check する (Issue #18)",
       "spec": "docs/superpowers/specs/2026-12-06-dbt-osmosis-design.md",
-      "status": "in-progress",
-      "evidence": "",
-      "testedAt": ""
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0; step 4 `dbt YAML (dbt-osmosis and descriptions)....Passed`; pytest 63 passed; step 6 unit tests PASS=2. 2: `bash transformation/scripts/dbt_yaml.sh check` exit 0: `dbt-osmosis yaml refactor --dry-run --check` writes nothing (every column with data_type in _money_forward__sources.yml incl. _dlt_load_id/_dlt_id, both silver and both gold/silver sample YAMLs) and transformation/scripts/check_descriptions.py reports no empty model/column description (it reported 20 before the descriptions were written). 3: `uv run --frozen pre-commit run dbt-yaml --all-files` exit 1 Failed for each, restored afterwards: 3.1 `1 as probe_column` added to money_forward__transactions.sql; 3.2 `memo` removed from _money_forward__models.yml (Would write); 3.3 `amount_jpy` description removed (`missing description: money_forward__transactions.amount_jpy`). 4: `ls tmp | grep -c dbt-yaml-lake` = 0 after every run above (passed and failed); the script exports DOZOU_LAKE_DIR to mktemp -d under tmp/ and removes it with trap EXIT. 5: with 3.1 in place `bash transformation/scripts/dbt_yaml.sh apply` exit 0 added `- name: probe_column / data_type: INTEGER`; git status showed only the SQL and _money_forward__models.yml (no unit test YAML). 6: `pre-commit run dbt-yaml --files README.md` Skipped (also docs/references/naming.md); uv.lock, pyproject.toml, tests/ingestion/money_forward_helpers.py run it (Passed) after the review fix. 7: README.md `### YAML` (apply command, what the hook checks and when it runs, throwaway lake) and docs/references/data-modeling.md `## YAML に載せる column`; pymarkdown passed. Also: tests/transformation/scripts/test_check_descriptions_parse.py 6 passed (RED: ModuleNotFoundError first); whole-branch review (opus): Critical 0, Important 0, Minor 5 (1 re-graded and fixed: hook files pattern; 2 deferred).",
+      "testedAt": "2026-12-06T08:20:44+09:00"
     },
     {
       "id": "silver-by-source",
