@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "fixture-bronze-loader",
+      "name": "Fixture bronze loader",
+      "description": "使い捨ての lake に fixture の bronze を取り込む code を tests/transformation/load_fixture_bronze.py にまとめ、repo の .dlt/ を読ませない",
+      "spec": "docs/superpowers/specs/2026-12-05-fixture-bronze-loader-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "mf-silver",
       "name": "MoneyForward silver models",
       "description": "brz_money_forward の 2 つの table を dbt で slv_finance の view (transactions、asset_snapshots) にする",
