@@ -7,9 +7,9 @@
       "name": "MoneyForward silver models",
       "description": "brz_money_forward の 2 つの table を dbt で slv_finance の view (transactions、asset_snapshots) にする",
       "spec": "docs/superpowers/specs/2026-12-05-mf-silver-design.md",
-      "status": "in-progress",
-      "evidence": "",
-      "testedAt": ""
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 (pytest 53 passed); step 6 printed `PASS finance__asset_snapshots::finance__asset_snapshots__marks_the_latest_snapshot_of_each_month`; `ls tmp | grep -c dbt-unit-lake` = 0; ~/.dlt/pipelines/dozou_money_forward mtime unchanged. 2: `uv run --frozen pytest tests/transformation -q` = 22 passed; tests/transformation/test_finance_silver_build.py (TestFinanceSilver): 2.1 both are VIEWs with the column names and types of the spec tables; 2.2 silver rows equal bronze rows column for column (7 transactions incl. negative amount_jpy, 6 asset snapshots); 2.3 is_latest_in_month true only on 2025-12-31, 2026-01-31, 2026-02-28, 2026-03-03; 2.4 second build leaves silver and bronze rows unchanged; 2.5 4 unique/not_null tests on the finance models pass. 3: with the 2025-12-15 expectation set to true, step 6 run alone exited 1 with `FAIL 1 ...marks_the_latest_snapshot_of_each_month` (bash init.sh also exited 1, at pytest first); no dbt-unit-lake left after either; restored. A row 2025-01-31 was added after review; with the model mutated to `partition by month(date)` step 6 failed (FAIL 1). 4: tests/transformation/test_dbt_project_build.py passes with only the Given (load_bronze) and 2.2's expected schemas/tables changed (brz_money_forward, brz_money_forward_staging, slv_finance; slv_finance.asset_snapshots and transactions VIEWs). 5 (human, 2026-12-05): `uv run dbt build --select silver.finance ...` on the real lake: PASS=7 (2 views, 4 data tests, 1 unit test); row counts bronze vs silver: transactions (263, 263), asset_snapshots (170, 170). 6: README.md `## dbt` has the silver build command; its `### unit test` block run as written: unit test PASS=2, no lake left, DOZOU_LAKE_DIR empty afterwards.",
+      "testedAt": "2026-12-05T16:46:04+09:00"
     },
     {
       "id": "dbt-unit-tests",
