@@ -3,31 +3,29 @@ version: 2
 models:
   - name: finance__transactions
     description: >
-      One row per MoneyForward household-account entry. Every bronze row is kept;
-      transfers and rows outside the calculation are filtered in gold, not here.
+      1 行 = MoneyForward の家計簿の明細 1 件。bronze の行をすべて残す。
+      振替や計算対象外の行は、ここではなく gold で除く。
     columns:
       - name: transaction_id
-        description: MoneyForward's ID of the entry.
+        description: MoneyForward が明細に振った ID。
         data_tests:
           - unique
           - not_null
       - name: amount_jpy
-        description: Amount in yen as MoneyForward shows it. Expenses are negative, income is positive.
+        description: MoneyForward が示す金額 (円)。支出は負、収入は正である。
 
   - name: finance__asset_snapshots
     description: >
-      One row per day of MoneyForward asset balances, one column per asset class as in
-      the export. Every bronze row is kept, including the daily rows of recent months;
-      gold picks the rows it needs with is_latest_in_month.
+      1 行 = MoneyForward の 1 日の資産の残高。export と同じく、資産の種類ごとに column を持つ wide の形である。
+      直近の月の日次の行も含め、bronze の行をすべて残す。gold は `is_latest_in_month` で要る行を選ぶ。
     columns:
       - name: snapshot_date
         data_tests:
           - unique
           - not_null
       - name: total_jpy
-        description: Sum of the asset-class columns on the same row, as MoneyForward exports it.
+        description: 同じ行の資産の種類ごとの column の和。MoneyForward が export した値のままである。
       - name: is_latest_in_month
         description: >
-          True on the row with the latest snapshot_date in its calendar month. For past
-          months that is the month-end row; for the current month it is the latest row
-          exported so far, and it moves when a newer export is loaded.
+          同じ暦の月の中で `snapshot_date` が最大の行なら true。過去の月では月末の行になる。
+          当月ではそれまでに export した中で最新の行になり、新しい export を取り込むと true の行が移る。

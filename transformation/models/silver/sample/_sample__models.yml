@@ -3,8 +3,8 @@ version: 2
 models:
   - name: sample__examples
     description: >
-      Sample silver model that checks dbt writes views to the DuckLake.
-      One row per example. Remove it with the first real model.
+      dbt が DuckLake に view を書けることを確かめる sample の silver の model。
+      1 行 = example 1 件。最初の本番の gold の model を作るときに消す。
     columns:
       - name: example_id
         data_tests:

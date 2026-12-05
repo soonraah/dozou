@@ -193,6 +193,29 @@ test の既定は次のとおりである。
 - fact から dim への key には `relationships` を付ける。
 - 条件分岐や計算を含む変換 (振替の判定、月末の判定) は、dbt の unit test で確かめる。dbt の test の書き方の rules は、dbt project を作るときに別に決める。`.claude/rules/pytest.md` は dbt の test には適用しない。
 
+## description の言語
+
+dbt の YAML に書く `description` は、日本語で書く。
+対象は、source と source の table、model、column、unit test の `description` である。
+model と unit test の名前、column 名などの識別子は、[naming.md](naming.md) のとおり英語のままにする。
+
+- technical term は英語で書く (view、column、export、unit test など)。
+- 文体は常体 (である調) にする。
+- column 名や model 名などの識別子は、`` ` `` で囲む (`` `snapshot_date` ``)。
+
+例:
+
+```yaml
+- name: is_latest_in_month
+  description: >
+    同じ暦の月の中で `snapshot_date` が最大の行なら true。過去の月では月末の行になる。
+```
+
+日本語にするのは、description を読むのが主に本人であり、日本語の方が速く正確に読めるためである。
+technical term を英語にするのは、dbt や DuckDB の docs、column 名と同じ語で書くと、対応が取りやすいためである。
+
+YAML と SQL の comment は、この規則の対象にしない。
+
 ## 未確定のこと
 
 - domain の分け方の一覧。今は `finance` (MoneyForward) だけを決め、Todoist などは取り込むときに決める。
