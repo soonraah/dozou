@@ -1,0 +1,15 @@
+# The lake is the same DuckLake that ingestion/ writes the bronze layer to.
+# DOZOU_LAKE_DIR picks the lake, as it does for ingestion; unset, it is the real one.
+# Agents and tests must always set it to a directory under tmp_path or the scratchpad.
+dozou:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: ":memory:"
+      database: dozou
+      attach:
+        - path: "ducklake:sqlite:{{ env_var('DOZOU_LAKE_DIR', env_var('HOME') ~ '/.local/share/dozou') }}/dozou.sqlite"
+          alias: dozou
+          options:
+            data_path: "{{ env_var('DOZOU_LAKE_DIR', env_var('HOME') ~ '/.local/share/dozou') }}/dozou.files/"
