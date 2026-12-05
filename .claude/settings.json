@@ -2,6 +2,17 @@
   "enabledMcpjsonServers": [
     "dlt"
   ],
+  "extraKnownMarketplaces": {
+    "dbt-agent-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "dbt-labs/dbt-agent-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dbt@dbt-agent-marketplace": true
+  },
   "sandbox": {
     "filesystem": {
       "allowWrite": [

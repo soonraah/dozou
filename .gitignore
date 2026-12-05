@@ -4,3 +4,4 @@ __pycache__/
 .claude/settings.local.json
 .dlt/secrets.toml
 tmp/
+prompts.md
