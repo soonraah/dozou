@@ -12,23 +12,31 @@ models:
           - not_null
         data_type: VARCHAR
       - name: transaction_date
+        description: 明細の日付。export の「日付」列 (bronze の `date`) である。
         data_type: DATE
       - name: description
+        description: 明細の内容。export の「内容」列のままである。
         data_type: VARCHAR
       - name: amount_jpy
         description: MoneyForward が示す金額 (円)。支出は負、収入は正である。
         data_type: BIGINT
       - name: financial_institution
+        description: 明細が属する金融機関や口座。export の「保有金融機関」列のままである。
         data_type: VARCHAR
       - name: major_category
+        description: MoneyForward の分類の大項目。export の「大項目」列のままである。
         data_type: VARCHAR
       - name: minor_category
+        description: MoneyForward の分類の中項目。export の「中項目」列のままである。
         data_type: VARCHAR
       - name: memo
+        description: 利用者が明細に付けたメモ。export の「メモ」列のままである。
         data_type: VARCHAR
       - name: is_transfer
+        description: 口座の間の振替なら true。export の「振替」列である。
         data_type: BOOLEAN
       - name: is_calculation_target
+        description: MoneyForward が収支の計算に含める明細なら true。export の「計算対象」列である。
         data_type: BOOLEAN
   - name: money_forward__asset_snapshots
     description: >
@@ -36,6 +44,7 @@ models:
       直近の月の日次の行も含め、bronze の行をすべて残す。gold は `is_latest_in_month` で要る行を選ぶ。
     columns:
       - name: snapshot_date
+        description: 残高の日付。export の「日付」列 (bronze の `date`) である。
         data_tests:
           - unique
           - not_null
@@ -44,21 +53,28 @@ models:
         description: 同じ行の資産の種類ごとの column の和。MoneyForward が export した値のままである。
         data_type: BIGINT
       - name: cash_and_deposits_jpy
+        description: 預金と現金の残高 (円)。export の「預金・現金（円）」列のままである。
         data_type: BIGINT
       - name: stocks_jpy
+        description: 株式 (現物) の評価額 (円)。export の「株式(現物)（円）」列のままである。
         data_type: BIGINT
       - name: investment_trusts_jpy
+        description: 投資信託の評価額 (円)。export の「投資信託（円）」列のままである。
         data_type: BIGINT
       - name: bonds_jpy
+        description: 債券の評価額 (円)。export の「債券（円）」列のままである。
         data_type: BIGINT
       - name: crypto_jpy
+        description: 暗号資産の評価額 (円)。export の「暗号資産（円）」列のままである。
         data_type: BIGINT
       - name: pension_jpy
+        description: 年金の評価額 (円)。export の「年金（円）」列のままである。
         data_type: BIGINT
       - name: points_jpy
+        description: ポイントの残高 (円)。export の「ポイント（円）」列のままである。
         data_type: BIGINT
       - name: is_latest_in_month
         description: >-
-          同じ暦の月の中で `snapshot_date` が最大の行なら true。過去の月では月末の行になる。 当月ではそれまでに export した中で最新の行になり、新しい export
+          同じ暦の月の中で `snapshot_date` が最大の行なら true。過去の月では月末の行になる。当月ではそれまでに export した中で最新の行になり、新しい export
           を取り込むと true の行が移る。
         data_type: BOOLEAN
