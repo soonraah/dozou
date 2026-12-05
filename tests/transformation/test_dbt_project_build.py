@@ -128,9 +128,9 @@ class TestDbtProject:
             ("models/sample__stray.sql", "select 1 as stray_id"),
             # a layer dbt does not write
             ("models/bronze/sample/sample__stray.sql", "select 1 as stray_id"),
-            # no <domain>__ prefix
+            # no <unit>__ prefix
             ("models/silver/sample/stray.sql", "select 1 as stray_id"),
-            # the prefix names another domain
+            # the prefix names another unit
             ("models/silver/sample/other__stray.sql", "select 1 as stray_id"),
             # sets its own schema
             ("models/silver/sample/sample__stray.sql", "{{ config(schema='elsewhere') }} select 1 as stray_id"),
