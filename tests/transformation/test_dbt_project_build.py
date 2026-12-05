@@ -8,6 +8,9 @@ import duckdb
 import pytest
 from dbt_helpers import PROJECT_DIR
 
+from ingestion.money_forward import run
+from tests.ingestion.money_forward_helpers import FIXTURES
+
 SAMPLE_TABLES = {"examples": "dozou.slv_sample.examples", "fct_examples": "dozou.gld_sample.fct_examples"}
 
 
@@ -22,6 +25,24 @@ def sample_rows(con: duckdb.DuckDBPyConnection) -> dict[str, list[tuple]]:
     return {
         name: con.sql(f"SELECT * FROM {table} ORDER BY example_id").fetchall() for name, table in SAMPLE_TABLES.items()
     }
+
+
+def bronze_rows(con: duckdb.DuckDBPyConnection) -> dict[str, list[tuple]]:
+    """Business columns of the bronze tables, without the _dlt_ columns dlt adds."""
+    rows = {}
+    for table, key in [("transactions", "id"), ("asset_snapshots", "date")]:
+        columns = [
+            c
+            for (c,) in con.sql(
+                "SELECT column_name FROM information_schema.columns WHERE table_catalog = 'dozou' "
+                f"AND table_schema = 'brz_money_forward' AND table_name = '{table}' AND column_name NOT LIKE '_dlt_%' "
+                "ORDER BY ordinal_position"
+            ).fetchall()
+        ]
+        rows[table] = con.sql(
+            f"SELECT {', '.join(columns)} FROM dozou.brz_money_forward.{table} ORDER BY {key}"
+        ).fetchall()
+    return rows
 
 
 class TestDbtProject:
@@ -88,6 +109,25 @@ class TestDbtProject:
         assert result.success
         with connect_lake(dbt_env.lake_dir) as con:
             assert sample_rows(con) == before
+
+    @pytest.mark.criterion("dbt-project", "2.5")
+    def test_leaves_bronze_unchanged_when_the_lake_holds_dlt_tables(self, dbt_env, tmp_path):
+        # Given
+        inbox = tmp_path / "inbox"
+        shutil.copytree(FIXTURES, inbox)
+        run(inbox.as_uri(), dbt_env.lake_dir, tmp_path / "pipelines")
+        with connect_lake(dbt_env.lake_dir) as con:
+            before = bronze_rows(con)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        assert all(before.values())
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert bronze_rows(con) == before
+            assert len(sample_rows(con)["fct_examples"]) == 100
 
     @pytest.mark.criterion("dbt-project", "2.6")
     @pytest.mark.parametrize(
