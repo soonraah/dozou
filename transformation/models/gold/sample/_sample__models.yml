@@ -1,5 +1,4 @@
 version: 2
-
 models:
   - name: sample__fct_examples
     description: >
@@ -10,3 +9,6 @@ models:
         data_tests:
           - unique
           - not_null
+        data_type: BIGINT
+      - name: label
+        data_type: VARCHAR
