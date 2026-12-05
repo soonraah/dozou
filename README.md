@@ -58,26 +58,6 @@ uv run dbt build --select silver.money_forward --project-dir transformation --pr
 sample を build すると、sample の schema が実データの lake に残るためである。
 この command は unit test も実行する。unit test は mock の行で動き、親の bronze が lake にあれば足りる。
 
-### `slv_finance` からの移行
-
-silver の schema は、以前は domain の `slv_finance` だった。今は source の `slv_money_forward` である。
-dbt は名前の変わった model の古い view を消さないので、実データの lake には `slv_finance` が残る。
-人間が一度だけ、repo の root で次を行う。
-
-1. 上の command で `slv_money_forward` を build する。
-2. 素の DuckDB で lake を開き、silver の行数が bronze と一致することを確かめてから、`slv_finance` を消す。
-
-   ```sql
-   ATTACH 'ducklake:sqlite:<home>/.local/share/dozou/dozou.sqlite' AS dozou;
-   SELECT (SELECT count(*) FROM dozou.brz_money_forward.transactions) AS bronze,
-          (SELECT count(*) FROM dozou.slv_money_forward.transactions) AS silver;
-   SELECT (SELECT count(*) FROM dozou.brz_money_forward.asset_snapshots) AS bronze,
-          (SELECT count(*) FROM dozou.slv_money_forward.asset_snapshots) AS silver;
-   DROP VIEW dozou.slv_finance.transactions;
-   DROP VIEW dozou.slv_finance.asset_snapshots;
-   DROP SCHEMA dozou.slv_finance;
-   ```
-
 ### unit test
 
 dbt の unit test は、model と同じ directory の `_<単位>__unit_tests.yml` に置く。`<単位>` は silver では source、gold 以降では domain である (例: `models/silver/money_forward/_money_forward__unit_tests.yml`、`models/gold/sample/_sample__unit_tests.yml`)。
