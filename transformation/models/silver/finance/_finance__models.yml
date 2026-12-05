@@ -13,3 +13,21 @@ models:
           - not_null
       - name: amount_jpy
         description: Amount in yen as MoneyForward shows it. Expenses are negative, income is positive.
+
+  - name: finance__asset_snapshots
+    description: >
+      One row per day of MoneyForward asset balances, one column per asset class as in
+      the export. Every bronze row is kept, including the daily rows of recent months;
+      gold picks the rows it needs with is_latest_in_month.
+    columns:
+      - name: snapshot_date
+        data_tests:
+          - unique
+          - not_null
+      - name: total_jpy
+        description: Sum of the asset-class columns on the same row, as MoneyForward exports it.
+      - name: is_latest_in_month
+        description: >
+          True on the row with the latest snapshot_date in its calendar month. For past
+          months that is the month-end row; for the current month it is the latest row
+          exported so far, and it moves when a newer export is loaded.

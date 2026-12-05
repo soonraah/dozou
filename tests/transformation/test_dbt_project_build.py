@@ -63,6 +63,7 @@ class TestDbtProject:
         ]
         assert tables == [
             ("gld_sample", "fct_examples", "BASE TABLE"),
+            ("slv_finance", "asset_snapshots", "VIEW"),
             ("slv_finance", "transactions", "VIEW"),
             ("slv_sample", "examples", "VIEW"),
         ]

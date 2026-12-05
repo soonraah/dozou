@@ -188,7 +188,7 @@ uv run dbt build --select silver.finance --project-dir transformation --profiles
 2. pytest で、fixture の bronze を取り込んだ lake に `dbt build` を実行し、次を確かめる。
    1. build が成功し、`slv_finance` に `transactions` と `asset_snapshots` が VIEW として作られる。列名と型が上の表のとおりで、`_dlt_load_id`、`_dlt_id`、`_source_file_name`、`source_month` を含まない。
    2. 2 つの view の行数が、bronze の対応する table の行数と一致する。bronze の各行の値が、列名を変えた silver の列にそのまま入っている (`amount_jpy` の符号を含む)。
-   3. `is_latest_in_month` が true の行は、fixture のある月ごとにちょうど 1 行で、その月の最大の `snapshot_date` の行である (fixture では 2026-01-31、2026-02-28、2026-03-03)。
+   3. `is_latest_in_month` が true の行は、fixture のある月ごとにちょうど 1 行で、その月の最大の `snapshot_date` の行である (fixture では 2025-12-31、2026-01-31、2026-02-28、2026-03-03)。
    4. 2 回 build しても、silver の行と値が変わらず、bronze の行と値も変わらない。
    5. primary key の `unique` と `not_null` の data test が実行され、pass する。
 3. unit test の期待値を 1 か所壊すと、step 6 が exit 1 で失敗する (確かめた後に戻す)。失敗した後も、`tmp/` に使い捨ての lake が残らない。
