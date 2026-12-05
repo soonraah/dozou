@@ -1,5 +1,7 @@
 """Running the dbt project in transformation/ against a DuckLake in tmp_path."""
 
+import dataclasses
+import shutil
 from pathlib import Path
 
 import duckdb
@@ -86,6 +88,40 @@ class TestDbtProject:
         assert result.success
         with connect_lake(dbt_env.lake_dir) as con:
             assert sample_rows(con) == before
+
+    @pytest.mark.criterion("dbt-project", "2.6")
+    @pytest.mark.parametrize(
+        ("model_path", "sql"),
+        [
+            # outside any layer directory
+            ("models/sample__stray.sql", "select 1 as stray_id"),
+            # a layer dbt does not write
+            ("models/bronze/sample/sample__stray.sql", "select 1 as stray_id"),
+            # no <domain>__ prefix
+            ("models/silver/sample/stray.sql", "select 1 as stray_id"),
+            # the prefix names another domain
+            ("models/silver/sample/other__stray.sql", "select 1 as stray_id"),
+            # sets its own schema
+            ("models/silver/sample/sample__stray.sql", "{{ config(schema='elsewhere') }} select 1 as stray_id"),
+            # sets its own table name
+            ("models/silver/sample/sample__stray.sql", "{{ config(alias='elsewhere') }} select 1 as stray_id"),
+        ],
+    )
+    def test_fails_when_a_model_breaks_the_naming_rules(self, dbt_env, tmp_path, model_path, sql):
+        # Given
+        project = tmp_path / "project"
+        shutil.copytree(PROJECT_DIR, project, ignore=shutil.ignore_patterns("target", "logs"))
+        (project / model_path).parent.mkdir(parents=True, exist_ok=True)
+        (project / model_path).write_text(sql + "\n")
+        env = dataclasses.replace(dbt_env, project_dir=project)
+
+        # When
+        result = env.dbt("build")
+
+        # Then
+        assert not result.success
+        assert "dozou naming rule:" in str(result.exception)
+        assert model_path in str(result.exception)
 
     def test_fails_when_the_lake_dir_is_missing(self, dbt_env, monkeypatch):
         # Given
