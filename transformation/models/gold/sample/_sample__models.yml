@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: sample__fct_examples
+    description: >
+      Sample gold model that checks dbt writes tables to the DuckLake as Parquet.
+      One row per example. Remove it with the first real model.
+    columns:
+      - name: example_id
+        data_tests:
+          - unique
+          - not_null
