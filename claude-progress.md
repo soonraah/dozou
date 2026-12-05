@@ -185,6 +185,7 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - silver は view、gold は table を既定にした。
   - silver 以降も bronze と同じ DuckLake (`dozou`) に置く。dbt-duckdb が DuckLake に書けるかは dbt project の feature の最初に確かめる。
   - 文書のステータスは承認の有無ではなく「暫定 (戦略テストの期間)」か「確定」で示し、最終更新日の行を足す。PR で承認してから `main` に入れるので、`main` に「ドラフト」を残さないため。
+  - bronze では、元データが期待した形でなければ run 全体を失敗させてよい、と明記した。行だけを捨てることは許さない。既存の pipeline の検証 (ヘッダー、期間、同じ月の file) が文書の範囲に入るようにするため。
   - dbt project の directory は `transformation/` にした。`ingestion/` と同じく役割で名付け、dbt の中の `models/` と紛れないため。
   - platinum layer (`plt_<domain>`、`plt_common`) を足し、gold は dim と fact だけ、wide table と集計は platinum に置く。可視化は gold か platinum を読む。platinum の table は join が負担になったときに初めて作る。
 - Issues:
@@ -199,5 +200,6 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: silver 以降を bronze と同じ DuckLake に置くと決めた。
   - decision: dbt project の directory 名を一緒に検討するよう求め、`transformation/` に決めた。
   - rework: merge すると「ドラフト」のまま `main` に入ることを指摘し、ステータスの運用を決めさせた。
+  - decision: 既存の pipeline が方針に違反しないかの確認を求め、検証で失敗させる規則の追記を決めた。
   - rework: silver の model 名を `<source>__<entity>` から `<domain>__<entity>` に直させた。
   - decision: domain の二重は alias で落とすこと、gold も同じ規則 (`<domain>__dim_` / `<domain>__fct_`) にすることを決めた。
