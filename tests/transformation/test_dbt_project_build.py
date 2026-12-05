@@ -63,7 +63,7 @@ class TestDbtProject:
         # Then
         assert result.success
         nodes = result.result.results
-        assert {r.node.resource_type for r in nodes} == {"model", "test"}
+        assert {r.node.resource_type for r in nodes} == {"model", "test", "unit_test"}
         assert all(r.status in ("success", "pass") for r in nodes)
         with connect_lake(dbt_env.lake_dir) as con:
             schemas = [
