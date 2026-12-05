@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "mf-silver",
+      "name": "MoneyForward silver models",
+      "description": "brz_money_forward の 2 つの table を dbt で slv_finance の view (transactions、asset_snapshots) にする",
+      "spec": "docs/superpowers/specs/2026-12-05-mf-silver-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "dbt-unit-tests",
       "name": "dbt unit tests",
       "description": "sample の gold model に dbt の unit test を置き、置き方の型を決め、init.sh で実行する",
