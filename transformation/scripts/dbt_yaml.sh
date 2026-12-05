@@ -6,7 +6,8 @@
 #
 # dbt-osmosis reads the columns from the lake, so this builds a throwaway lake under tmp/,
 # never the real one: it loads the fixture bronze, builds every model with 0 rows, and
-# removes the lake however it ends. The pre-commit hook dbt-yaml runs `check`.
+# removes the lake however it ends. `check` also fails on an empty silver or gold description
+# (check_descriptions.py). The pre-commit hook dbt-yaml runs `check`.
 # See docs/superpowers/specs/2026-12-06-dbt-osmosis-design.md.
 set -euo pipefail
 
@@ -38,7 +39,11 @@ uv run --frozen python tests/transformation/load_fixture_bronze.py "$lake"
 uv run --frozen dbt run --empty "${dbt_args[@]}"
 
 if [ "$mode" = check ]; then
-  uv run --frozen dbt-osmosis yaml refactor "${dbt_args[@]}" --dry-run --check </dev/null
+  # Run both checks every time, so one run shows every problem.
+  status=0
+  uv run --frozen dbt-osmosis yaml refactor "${dbt_args[@]}" --dry-run --check </dev/null || status=1
+  uv run --frozen python transformation/scripts/check_descriptions.py "$DBT_TARGET_PATH/manifest.json" || status=1
+  exit "$status"
 else
   uv run --frozen dbt-osmosis yaml refactor "${dbt_args[@]}" --auto-apply </dev/null
 fi
