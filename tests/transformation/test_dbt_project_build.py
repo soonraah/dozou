@@ -6,6 +6,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
+from dbt.adapters.duckdb.connections import DuckDBConnectionManager
 from dbt_helpers import PROJECT_DIR
 
 from ingestion.money_forward import run
@@ -65,11 +66,18 @@ class TestDbtProject:
         assert {r.node.resource_type for r in nodes} == {"model", "test"}
         assert all(r.status in ("success", "pass") for r in nodes)
         with connect_lake(dbt_env.lake_dir) as con:
+            schemas = [
+                name
+                for (name,) in con.sql(
+                    "SELECT schema_name FROM duckdb_schemas() WHERE database_name = 'dozou' ORDER BY ALL"
+                ).fetchall()
+            ]
             tables = con.sql(
                 "SELECT table_schema, table_name, table_type FROM information_schema.tables "
                 "WHERE table_catalog = 'dozou' ORDER BY ALL"
             ).fetchall()
             rows = sample_rows(con)
+        assert schemas == ["gld_sample", "main", "slv_sample"]
         assert tables == [
             ("gld_sample", "fct_examples", "BASE TABLE"),
             ("slv_sample", "examples", "VIEW"),
@@ -162,6 +170,7 @@ class TestDbtProject:
         assert not result.success
         assert "dozou naming rule:" in str(result.exception)
         assert model_path in str(result.exception)
+        assert list(dbt_env.lake_dir.iterdir()) == []
 
     def test_fails_when_the_lake_dir_is_missing(self, dbt_env, monkeypatch):
         # Given
@@ -184,6 +193,15 @@ class TestDbtProject:
 
         # Then
         assert sorted(PROJECT_DIR.rglob("*")) == before
+
+    def test_releases_the_lake_after_each_call(self, dbt_env):
+        # When
+        dbt_env.dbt("build")
+
+        # Then
+        # A real `dbt build` is a new process; keeping DuckDB open between calls would
+        # skip reopening the catalog and share state between tests.
+        assert DuckDBConnectionManager._ENV is None
 
     def test_writes_to_the_lake_named_by_the_env_on_each_call(self, dbt_env, monkeypatch, tmp_path):
         # Given
