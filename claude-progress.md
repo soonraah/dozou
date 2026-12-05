@@ -230,3 +230,37 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: 別の文書 (data-pipeline.md) に書き、#9 の merge 後に別 PR にすると決めた。
   - rework: business key に依存しない surrogate key との両立を質問し、連番を避ける理由の記述が不正確だと分かった。
   - decision: ランダムな UUID の案を出し、検討の結果、hash を採用すると決めた。
+
+### 2026-12-05 — docs/naming-rules
+
+- Feature: none (docs のみ)
+- Goal: table と column の命名の規則を文書にする。
+- What was done:
+  - `docs/references/naming.md` を書いた (共通の規則、schema の命名、model 名と table 名、column の命名、未確定のこと)。
+  - `docs/references/data-modeling.md` の命名の節 (schema の命名、model 名と table 名、silver / gold / platinum の model 名) を naming.md に移し、data-modeling.md からは naming.md を参照するようにした。
+  - AGENTS.md の構成表の `docs/references/` の説明に naming.md を足した。
+- Verification:
+  - `bash init.sh` → exit 0
+  - `uv run --frozen pre-commit run --files docs/references/naming.md docs/references/data-modeling.md AGENTS.md claude-progress.md` → pymarkdown Passed
+- Commits: (この entry と同じ commit)
+- Decisions:
+  - 命名の規則は `.claude/rules/` ではなく `docs/references/naming.md` に置く。人間も dbt の model を書くときに従う規則であり、data-modeling.md にある table の命名と 2 か所に分かれるのを避けるため。
+  - silver の domain の key は `<entity>_id`、gold の surrogate key は `<entity>_key` とし、fact の外部 key は dim の key と同じ名前にする。
+  - silver 以降の日付は `<出来事>_date`、日時は `<出来事>_at` とし、予約語の `date` だけの名前を使わない。
+  - bronze の column 名は ingestion の spec の対応に従い、silver 以降の規則で変えない。
+  - 既存の慣習 (`_` で始まる管理の列、silver と fct は複数形、dim は単数形) を規則として書いた。
+  - 真偽値の prefix は `is_`、`has_`、`can_`、`should_` を許す。
+  - 集計の column は `num_`、`sum_`、`avg_`、`min_`、`max_` の prefix で集計の種類を示し、元の column の単位の suffix を残す。
+  - 量の column は単位を suffix で付ける。通貨は ISO 4217 の code の小文字 (`_jpy`、`_usd`) とし、bronze の `_yen` は silver で `_jpy` に変える。時間と距離は略した表記に固定する (`_ms`、`_sec`、`_min`、`_hour`、`_day`、`_m`、`_km`)。複数の通貨が入る column は、`amount` と ISO 4217 の `currency_code` に分ける。
+  - 金額の符号は entity によって意味が違うので、column 名ではなく column の description に書く。
+- Issues:
+  - 挙げていない単位、集計と単位以外の略語、lint は「未確定のこと」に残した。
+- Next: dbt project の spec を書く (DuckLake への書き込みの spike を含む)。
+- Interventions:
+  - decision: 命名の規則の置き場所を相談し、`docs/references/` に新設すると決めた。
+  - decision: key の column を `<entity>_id` / `<entity>_key` にすると決めた。
+  - decision: 日付と日時の column を `<出来事>_date` / `_at` にすると決めた。
+  - rework: 真偽値の prefix に `has_` などを許すこと、集計の prefix と通貨以外の単位の suffix を決めること、複数の通貨を扱う table では通貨を別の column に持つことを指示した。
+  - decision: 通貨の suffix を ISO 4217 の code にし、金額の符号は entity 次第とすると決めた。
+  - decision: bronze の `_yen` の column 名は変えず、silver で `_jpy` に変えると決めた。
+  - rework: 単位を略さない規則では column 名が長くなるので、`_sec` などの略した表記にするよう指示した。

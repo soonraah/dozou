@@ -6,7 +6,7 @@
 | 作成日 | 2026-12-04 |
 | 最終更新日 | 2026-12-05 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
-| 関連文書 | [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
+| 関連文書 | [naming.md](naming.md) / [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
 ## この文書の位置づけ
 
@@ -39,13 +39,11 @@ medallion architecture の bronze、silver、gold の 3 層に、用途別の ta
 | gold | 分析と可視化のための dimensional model (dim / fact) を作る | dbt | domain + 共通 | `gld_finance`、`gld_common` |
 | platinum | 可視化や分析の用途 1 つに合わせた、denormalize した table を作る | dbt | domain + 共通 | `plt_finance`、`plt_common` |
 
-### schema の命名
+### schema と table の置き場所
 
-DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示す。
-
-- prefix は `brz_` (bronze)、`slv_` (silver)、`gld_` (gold)、`plt_` (platinum) の 4 つに限る。
-- `<単位>` は snake_case で書く。bronze は source の名前 (`money_forward`)、silver、gold、platinum は domain の名前 (`finance`) である。
-- domain をまたぐ gold と platinum の table は、`gld_common` と `plt_common` に置く (日付の dim、複数の domain を組み合わせた wide table など)。
+schema は、層と単位 (bronze は source、silver 以降は domain) の組ごとに分ける。
+domain をまたぐ gold と platinum の table は、`gld_common` と `plt_common` に置く (日付の dim、複数の domain を組み合わせた wide table など)。
+schema、table、column と dbt の model の名前は、[naming.md](naming.md) に従う。
 
 table は `dozou.<schema>.<table>` で参照する (`dozou.slv_finance.transactions`)。
 
@@ -54,25 +52,8 @@ silver 以降の table も、bronze と同じ DuckLake (`dozou`) に置く。
 ただし、dbt-duckdb が DuckLake に model を書けるかはまだ確かめていない。
 dbt project を作る feature の最初に確かめる。
 
-dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_finance` など) を作る。
 dbt project は top-level の `transformation/` に置く。
 `ingestion/` と同じく、tool の名前ではなく役割で名付ける。
-
-上の名前にそろえるため、dbt project では `generate_schema_name` macro を上書きする。
-
-### model 名と table 名
-
-silver、gold、platinum の dbt の model 名は `<domain>__<table 名>` とする (`finance__transactions`、`finance__fct_transactions`)。
-DuckDB の table 名は、model 名から先頭の `<domain>__` を落としたものにする (`slv_finance.transactions`、`gld_finance.fct_transactions`)。
-
-model 名に domain を入れるのは、dbt の model 名が project 全体で一意でなければならないためである。
-domain が違えば同じ table 名 (`dim_category` など) を使える。
-table 名から domain を落とすのは、schema 名にすでに domain が入っており、完全な名前 (`dozou.slv_finance.finance__transactions`) で domain が二重になるためである。
-
-この変換は、dbt project で `generate_alias_name` macro を上書きして行う。
-model ごとに `alias` を書く方法は、書き忘れた model だけ名前の規則から外れるので採らない。
-そのため、model の file 名と DuckDB の table 名は一致しない。
-table から model の file を探すときは、`<domain>__<table 名>.sql` を探す。
 
 ### 層をまたぐ参照
 
@@ -132,16 +113,6 @@ silver では、分析の目的に合わせて行を捨てない。
 silver では、それらの判断に要る列 (`is_transfer`、`is_calculation_target`、月末かどうか) を残す。
 [mf-csv-ingest の spec](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) ではこれらを「silver で行う」と書いたが、この文書で gold に移す。
 
-### silver の model 名
-
-silver の table 名は、source ではなく domain の entity の名前 (`<entity>`) にする (`slv_finance.transactions`、`slv_finance.asset_snapshots`)。
-model 名は `finance__transactions` のように、前に `<domain>__` を付ける。
-
-source が 1 つのうちは、その source だけから model を作る。
-同じ entity を表す 2 つ目の source を取り込んだら、同じ model の中で union や名寄せを足す。
-table 名に source を入れると、2 つ目の source を取り込んだときに統合用の model を新しく作り、gold の参照をすべて付け替えることになるためである。
-source ごとの前処理を別の model に分けるか (分けるならその名前) は、2 つ目の source を取り込むときに決める。
-
 ## gold
 
 gold は、分析と可視化のための dimensional model を置く層である。
@@ -153,11 +124,10 @@ dim と fact を silver ではなく gold に置くのは、次の 2 つの理�
 - silver の責務 (entity を整合させる) と、分析の形を決める責務を、別の層に分けるためである。1 つの層に両方を載せると、分析の都合で silver の粒度が変わり、他の gold の model に波及しうる。
 - silver は domain ごとに分けたので、domain をまたぐ dim の置き場が silver にはない。
 
-### gold の model 名
+### gold の dim と fact
 
-- dim の table 名は `dim_<entity>` とする (`gld_finance.dim_category`、`gld_common.dim_date`)。model 名は `finance__dim_category`、`common__dim_date` になる。
-- fact の table 名は `fct_<業務の出来事>` とする (`gld_finance.fct_transactions`、`gld_finance.fct_asset_snapshots`)。model 名は `finance__fct_transactions` になる。
-- fact の粒度 (1 行が何を表すか) は、model の description に書く。
+dim と fact の table 名は [naming.md](naming.md) に従う (`dim_<entity>`、`fct_<業務の出来事>`)。
+fact の粒度 (1 行が何を表すか) は、model の description に書く。
 
 gold には、dim と fact 以外の table (wide table や集計) を置かない。
 それらは platinum に置く。
@@ -176,8 +146,7 @@ gold と platinum を分けるのは、使い回す形と 1 つの用途に合�
 platinum の table は、dim と fact の join を可視化のたびに書くのが負担になったときに初めて作る。
 最初の可視化の程度 (月ごと、分類ごとの支出) なら、gold の join 1 つで済む見込みであり、platinum を先に作り込むと model の設計に時間が流れるためである。
 
-platinum の table 名は、用途を表す snake_case の名詞句にする (`plt_finance.monthly_expenses_by_category`)。
-model 名は、ほかの層と同じく `finance__monthly_expenses_by_category` のように `<domain>__` を付ける。
+platinum の table 名は [naming.md](naming.md) に従う。
 table の用途 (どの可視化や分析のためか) と粒度は、model の description に書く。
 
 ## materialization と test
