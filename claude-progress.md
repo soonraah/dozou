@@ -307,3 +307,38 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Next: 新しい session で superpowers の skill が読み込まれることを確かめ、dbt project の spec を書く (DuckLake への書き込みの spike を含む)。
 - Interventions:
   - decision: superpowers が project にあるはずだと指摘し、有効にする PR の作成を指示した。
+
+### 2026-12-05 — feat/dbt-project
+
+- Feature: dbt-project
+- Goal: `transformation/` に dbt project を置き、sample の model で dbt-duckdb が DuckLake に書き込めることを確かめる。
+- What was done:
+  - spec (`docs/superpowers/specs/2026-12-05-dbt-project-design.md`) と plan (`docs/superpowers/plans/2026-12-05-dbt-project.md`) を書いた。spec の前に、scratchpad で dbt から DuckLake への view と table の書き込み、2 回目の build、dlt が作った lake への build を確かめた。
+  - `dbt init dozou --skip-profile-setup` で骨組みを作り、`transformation/` に移した。`profiles.yml` は `:memory:` の DuckDB に DuckLake を `dozou` として attach し、lake は `DOZOU_LAKE_DIR` (未設定なら `~/.local/share/dozou`) で選ぶ。
+  - `generate_schema_name` と `generate_alias_name` を上書きし、`models/<層>/<domain>/<domain>__<table>.sql` を `<prefix>_<domain>.<table>` に書く。規則から外れた model は parse で失敗させる。
+  - sample の model (`slv_sample.examples` の view、`gld_sample.fct_examples` の table、100 行) を置いた。
+  - `tests/transformation/` に、`dbtRunner` で dbt を呼び、`tmp_path` の lake を素の DuckDB で確かめる test を置いた。
+  - AGENTS.md の構成表と README.md を更新した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 46 passed)
+  - `uv run --frozen pytest tests/transformation -m criterion` → 11 passed
+  - 実データの lake での `dbt debug` → `All checks passed!` (人間)
+  - branch 全体の review (fresh reviewer) → Critical なし、Important 3 件を修正
+- Commits: f63ac35、cbee38b、dbc0bea、9120c3f、cdcf857、47eacd9、8382c92、813f12f、この entry の commit
+- Decisions:
+  - lake は `DOZOU_LAKE_DIR` だけで選ぶ。dbt の `--vars` と target の分割は、ingestion と指定方法が食い違うので採らない。
+  - schema は model の path から macro で決める。directory ごとの `+schema` は書き忘れた model が規則から外れるため。`config(schema/alias)` も違反として扱う。
+  - 実データの lake では今は `dbt debug` だけを行う。sample の schema を残さないため。
+  - dbt-duckdb は DuckDB を class 変数に持ち、同じ process の `dbtRunner` の呼び出しで使い回す。test では呼び出しごとに閉じ、新しい process と同じ経路にする。
+  - dbt の生成物の置き場は、`dbt debug` が `--target-path` を受け付けないので、test では `DBT_TARGET_PATH` と `DBT_LOG_PATH` で指定する。
+- Issues:
+  - review の Minor を残した: `DOZOU_LAKE_DIR=""` のとき dbt は失敗するが ingestion は実データの lake を使う。`models/<層>/<domain>/` より深い model と versioned model は名前の規則から漏れる。seed と snapshot は `dozou.main` に書かれる。
+  - dbt-duckdb が DuckLake の table を作り直す途中で失敗したときの状態は、確かめていない。
+- Next: 最初の本番の model (MoneyForward の silver) の spec を書く。その feature で sample の model を消し、bronze の `sources:` を定義する。
+- Interventions:
+  - decision: dbt project を追加し、具体的な model は作らず sample で十分、`dbt debug` を成功させるよう指示した。
+  - decision: DuckLake への書き込みを sample の model の build で確かめる案 (A) を選んだ。
+  - decision: lake の切り替えに dbt の vars を使えるかを尋ね、env var だけにすると決めた。
+  - decision: 骨組みを `dbt init` で作るよう指示した。
+  - decision: spec を承認し、Native の実行を選んだ。
+  - decision: 実データの lake で `dbt debug` を実行し、成功を確かめた (完了基準 3)。
