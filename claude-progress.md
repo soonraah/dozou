@@ -264,3 +264,25 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: 通貨の suffix を ISO 4217 の code にし、金額の符号は entity 次第とすると決めた。
   - decision: bronze の `_yen` の column 名は変えず、silver で `_jpy` に変えると決めた。
   - rework: 単位を略さない規則では column 名が長くなるので、`_sec` などの略した表記にするよう指示した。
+
+### 2026-12-05 — chore/dbt-agent-skills
+
+- Feature: none (Claude Code の設定のみ)
+- Goal: dbt の agent skills (dbt-labs/dbt-agent-skills) を project に追加する。
+- What was done:
+  - `.claude/settings.json` に、`extraKnownMarketplaces` で marketplace の `dbt-agent-marketplace` (GitHub の `dbt-labs/dbt-agent-skills`) を、`enabledPlugins` で `dbt@dbt-agent-marketplace` を宣言した。
+  - AGENTS.md の構成表の `.claude/settings.json` の説明に plugin を足した。
+- Verification:
+  - `bash init.sh` → exit 0
+  - `git commit` の pre-commit → pymarkdown、conventional-pre-commit Passed
+- Commits: a1d74ca、この entry の commit
+- Decisions:
+  - skill の file を repository にコピーせず、project の設定で plugin を宣言する。更新を plugin の仕組みに任せ、vendoring した file の管理を避けるため。
+  - 入れる plugin は `dbt` だけにする。`dbt-migration` は移行するときに一度だけ使うもので、`dbt-extras` は補助的な skill なので入れない。
+- Issues:
+  - plugin の install と skill の読み込みは、session を開き直して承認するまで確かめていない。
+  - dbt project (`dbt_project.yml`) がまだないので、多くの skill はその作成後に効く。
+- Next: dbt project の spec を書く (DuckLake への書き込みの spike を含む)。
+- Interventions:
+  - decision: dbt-labs/dbt-agent-skills を project に追加するよう指示した。
+  - decision: push して PR を作成すると決めた。
