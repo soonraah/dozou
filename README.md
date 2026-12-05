@@ -59,15 +59,18 @@ dbt の unit test は、model と同じ directory の `_<domain>__unit_tests.yml
 
 unit test は、対象の model の親が lake にあることを求める。
 `bash init.sh` の step 6 は、`tmp/` の下に使い捨ての lake を作り、親を 0 行で作ってから unit test を実行し、終わったら lake を消す。
-unit test だけを実行するときは、repo の root で次を実行する。
+unit test だけを実行するときは、repo の root で次の block をまとめて実行する。
 lake は必ず `tmp/` の下に向け、実データの lake では実行しない。
+block は subshell なので、`DOZOU_LAKE_DIR` は手元の shell に残らず、dbt が失敗しても lake は消える。
 
 ```bash
-export DOZOU_LAKE_DIR="$PWD/tmp/dbt-unit-lake"
-mkdir -p "$DOZOU_LAKE_DIR"
-uv run dbt run --empty --project-dir transformation --profiles-dir transformation
-uv run dbt test --select test_type:unit --project-dir transformation --profiles-dir transformation
-rm -rf "$DOZOU_LAKE_DIR"
+(
+  export DOZOU_LAKE_DIR="$PWD/tmp/dbt-unit-lake"
+  trap 'rm -rf "$DOZOU_LAKE_DIR"' EXIT
+  mkdir -p "$DOZOU_LAKE_DIR"
+  uv run dbt run --empty --project-dir transformation --profiles-dir transformation &&
+    uv run dbt test --select test_type:unit --project-dir transformation --profiles-dir transformation
+)
 ```
 
 ## 進め方
