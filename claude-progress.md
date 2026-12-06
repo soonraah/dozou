@@ -495,3 +495,36 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く。
 - Interventions:
   - decision: PR #21 の merge 後に、Minor 3 件も直すよう指示した。
+
+### 2026-12-06 — feat/dbt-osmosis
+
+- Feature: dbt-osmosis
+- Goal: dbt-osmosis で source と model の YAML に全 column を `data_type` 付きで載せ、pre-commit で check する (Issue #18)。
+- What was done:
+  - spec (`docs/superpowers/specs/2026-12-06-dbt-osmosis-design.md`) と plan (`docs/superpowers/plans/2026-12-06-dbt-osmosis.md`) を書いた。scratchpad の spike で、dbt-osmosis が attach した DuckLake から column を読めること、path の規則に `{parent}` が要ることを確かめた。
+  - `dbt-osmosis` を dev の依存に足し、`dbt_project.yml` に YAML の path の規則を書いた。
+  - `transformation/scripts/dbt_yaml.sh` (`check` / `apply`) を書いた。`tmp/` の使い捨ての lake に fixture の bronze を取り込み、`dbt run --empty` の後に dbt-osmosis を動かす。`check` は `check_descriptions.py` で silver と gold の空の description も報告する。
+  - apply で全 column と `data_type` を YAML に載せ、silver と gold の column の description を書いた。
+  - pre-commit の hook `dbt-yaml` を足し、README と `data-modeling.md` に YAML の規則と手順を書いた。
+- Verification:
+  - `bash init.sh` → exit 0 (step 4 で `dbt-yaml` Passed、pytest 63 passed、step 6 PASS=2)
+  - `uv run --frozen pytest tests/transformation/scripts -q` → 6 passed (先に `ModuleNotFoundError` で落ちることを確かめた)
+  - SQL に column を足す、YAML から column を消す、description を消す → それぞれ hook が Failed、lake は残らない。apply で `probe_column` が `INTEGER` で載り、unit test の YAML は変わらない。
+  - `pre-commit run dbt-yaml --files README.md` → Skipped
+  - branch 全体の review (fresh reviewer、opus) → Critical 0、Important 0。Minor の hook の `files` の漏れを Important に上げて直した。
+- Commits: 84f9c13、8ee5834、2a16f2f、8409451、2349114、0634aec、6bd84ee、この entry の commit
+- Decisions:
+  - 案 A (hook の中で使い捨ての lake を作る) を本人が選んだ。check は pre-commit に置く (pytest との比較を説明した上で本人が選択)。
+  - dbt-osmosis が書き出した YAML の書式を正とする (本人)。
+  - `data_type` は DuckDB の大文字のまま書く。description の check は `analyze docs` が description のある column も未記載と数えたので、`manifest.json` を読む Python にした。
+  - `--project-dir` を相対で渡すと dbt-osmosis が `transformation/transformation/...` を作って prompt で止まるので、絶対 path と `</dev/null` にした。
+  - source の YAML から消えた comment は移さなかった。source の description が同じことを言っているため。
+- Issues:
+  - review の Minor 2 件を残した: `dbt_yaml.sh` の `trap` は EXIT だけで、SIGTERM で kill されると lake が `tmp/` に残る (init.sh の step 6 と同じ)。この branch より前からある model の `>` の description は、日本語の文の間に半角空白が入って描画される。
+  - hook は該当する commit を約 15 秒遅くする。
+- Next: MoneyForward の gold (`dim_*`、`fct_*`) の spec を書く。新しい model の YAML は `dbt_yaml.sh apply` で作る。
+- Interventions:
+  - decision: Issue #18 に対応するよう指示した。
+  - decision: YAML の目的 (人と agent の data の辞書、test の土台)、`data_type` を書くこと、bronze の description は任意とすることを決めた。
+  - decision: 案 A を選び、YAML の書式の変化を許し、check を pre-commit に置くことを選んだ (pytest との違いの説明を求めた)。
+  - decision: spec を承認し、Native の実行を選んだ。

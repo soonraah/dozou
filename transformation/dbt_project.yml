@@ -32,9 +32,18 @@ flags:
 # macros/generate_alias_name.sql, following docs/references/naming.md.
 models:
   dozou:
+    # dbt-osmosis keeps each directory's columns in _<directory>__models.yml.
+    # See docs/superpowers/specs/2026-12-06-dbt-osmosis-design.md.
+    +dbt-osmosis: "_{parent}__models.yml"
     silver:
       +materialized: view
     gold:
       +materialized: table
     platinum:
       +materialized: table
+
+vars:
+  # Where dbt-osmosis keeps the columns of each source (same spec as above).
+  dbt-osmosis:
+    sources:
+      money_forward: "bronze/money_forward/_money_forward__sources.yml"

@@ -1,13 +1,66 @@
 version: 2
-
-# The bronze layer that ingestion/money_forward.py writes with dlt. dbt only reads it.
 sources:
   - name: money_forward
-    description: MoneyForward から export した CSV を、`ingestion/money_forward.py` がそのまま取り込んだ bronze の table。
+    description: MoneyForward から export した CSV を、`ingestion/money_forward.py` がそのまま取り込んだ bronze の
+      table。
     database: dozou
     schema: brz_money_forward
     tables:
       - name: transactions
         description: 1 行 = 家計簿 (収入・支出詳細) の明細 1 件。
+        columns:
+          - name: is_calculation_target
+            data_type: BOOLEAN
+          - name: date
+            data_type: DATE
+          - name: description
+            data_type: VARCHAR
+          - name: amount_yen
+            data_type: BIGINT
+          - name: financial_institution
+            data_type: VARCHAR
+          - name: major_category
+            data_type: VARCHAR
+          - name: minor_category
+            data_type: VARCHAR
+          - name: memo
+            data_type: VARCHAR
+          - name: is_transfer
+            data_type: BOOLEAN
+          - name: id
+            data_type: VARCHAR
+          - name: source_month
+            data_type: DATE
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
       - name: asset_snapshots
         description: 1 行 = 1 日の資産 (資産推移月次) の残高。
+        columns:
+          - name: date
+            data_type: DATE
+          - name: total_yen
+            data_type: BIGINT
+          - name: cash_and_deposits_yen
+            data_type: BIGINT
+          - name: stocks_yen
+            data_type: BIGINT
+          - name: investment_trusts_yen
+            data_type: BIGINT
+          - name: bonds_yen
+            data_type: BIGINT
+          - name: crypto_yen
+            data_type: BIGINT
+          - name: pension_yen
+            data_type: BIGINT
+          - name: points_yen
+            data_type: BIGINT
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
