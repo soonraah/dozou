@@ -532,3 +532,30 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: spec を承認し、Native の実行を選んだ。
   - decision: review の Minor 2 件も直すよう指示した。
   - decision: `init.sh` の step 6 の `trap` も直すよう指示した。
+
+### 2026-12-06 — feat/ponytail (1)
+
+- Feature: ponytail
+- Goal: ponytail を project に入れ、branch 全体の review で `/ponytail-review` も実行する規則を書く (Issue #25)。
+- What was done:
+  - spec (`docs/superpowers/specs/2026-12-06-ponytail-design.md`) と plan (`docs/superpowers/plans/2026-12-06-ponytail.md`) を書いた。`feature_list.json` に `ponytail` (in-progress) と `ponytail-audit` (not-started) を足した。
+  - `.claude/settings.json` に marketplace `ponytail` と plugin `ponytail@ponytail` を足し、`ponytail` と `dbt-agent-marketplace` に `autoUpdate: true` を付けた。
+  - `.tool-versions` に `nodejs 26.12.1` を足した。ponytail の hook は `node` を使うが、asdf の shim が `No version is set for command node` で exit 126 だった。
+  - `AGENTS.md` の「作業の進め方」に `/ponytail-review` の規則を、プロジェクト構成の表に ponytail と node を書いた。
+- Verification:
+  - `jq` で `ponytail` と `dbt-agent-marketplace` の `autoUpdate` が `true`、`ponytail@ponytail` が有効、`enabledMcpjsonServers` と `sandbox` が変更前と同じ。
+  - `node --version` → `v26.12.1`
+  - `bash init.sh` → exit 0 (pre-commit Passed、pytest 63 passed、step 6 PASS=2)
+- Commits: 8862cac、67b29cd、b1fda3b、この entry の commit
+- Decisions:
+  - 案 A (branch 全体の review に `/ponytail-review` を足す) を本人が選んだ。常駐の mode は `full` のまま (本人)。
+  - `.tool-versions` への `nodejs` の追加は spec にないが、hook を動かすための最小限の修正として行った。
+- Issues:
+  - plugin はこの session では読み込まれないので、plan の Task 2 (`/ponytail-review` を含む review と完了の記録) は新しい session で行う。
+- Next: 新しい session で ponytail が `full` で起動することを人間が確かめ (完了基準 3)、plan の Task 2 を行う。
+- Interventions:
+  - decision: Issue #25 に対応するよう指示した。
+  - decision: 常駐の mode を `full` のままにすることを選んだ。
+  - decision: 案 A を選んだ。
+  - decision: `dbt-agent-marketplace` も自動更新にするよう指示し、spec を承認した。
+  - decision: Native の実行を選んだ。
