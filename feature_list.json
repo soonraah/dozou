@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "sqlfluff",
+      "name": "SQLFluff",
+      "description": "SQLFluff (dbt templater) で dbt model の SQL を lint し、pre-commit で check する。予約語などは小文字に揃える (Issue #24)",
+      "spec": "docs/superpowers/specs/2026-12-06-sqlfluff-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "ponytail",
       "name": "ponytail",
       "description": "ponytail の plugin を project に入れ (常駐の mode は full、marketplace は自動更新)、branch 全体の review で /ponytail-review も実行する規則を AGENTS.md に書く (Issue #25)",
