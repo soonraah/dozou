@@ -28,6 +28,11 @@ cd "$(dirname "$0")/../.."
 mkdir -p tmp
 lake="$(mktemp -d "$PWD/tmp/dbt-yaml-lake.XXXXXX")"
 trap 'rm -rf "$lake"' EXIT
+# On a signal, exit only after the running command ends: otherwise the EXIT trap removes the
+# lake while the command (the fixture loader) still runs and writes it again.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 export DOZOU_LAKE_DIR="$lake"
 export DBT_TARGET_PATH="$lake/target"
 export DBT_LOG_PATH="$lake/logs"

@@ -67,6 +67,11 @@ step 6 "dbt unit tests"
 mkdir -p tmp
 dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
 trap 'rm -rf "$dbt_lake"' EXIT
+# On a signal, exit only after the running command ends: otherwise the EXIT trap removes the
+# lake while the command (the fixture loader) still runs and writes it again.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 export DOZOU_LAKE_DIR="$dbt_lake"
 dbt_args=(--project-dir transformation --profiles-dir transformation)
 uv run --frozen python tests/transformation/load_fixture_bronze.py "$dbt_lake"

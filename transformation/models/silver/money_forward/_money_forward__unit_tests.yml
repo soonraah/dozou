@@ -2,9 +2,7 @@ version: 2
 
 unit_tests:
   - name: money_forward__asset_snapshots__marks_the_latest_snapshot_of_each_month
-    description: >
-      `is_latest_in_month` は、同じ暦の月の中で `snapshot_date` が最大の行だけ true になる。
-      月に複数の行がある場合、1 行だけの場合、12 月と翌年 1 月、別の年の同じ月を確かめる。
+    description: "`is_latest_in_month` は、同じ暦の月の中で `snapshot_date` が最大の行だけ true になる。月に複数の行がある場合、1 行だけの場合、12 月と翌年 1 月、別の年の同じ月を確かめる。"
     model: money_forward__asset_snapshots
     given:
       - input: source('money_forward', 'asset_snapshots')

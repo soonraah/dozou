@@ -207,6 +207,7 @@ YAML は、人と agent が読む data の辞書であり、data test を足す�
 - silver、gold、platinum の model は、model と column の両方に description を書く。
 - bronze (source) は、source と table に description を書く。column の description は任意とする。bronze の column は元データの列をそのまま写したもので、意味は silver の description に書くためである。
 - column と `data_type` は手で書かず、dbt-osmosis で model から写す。手順と check は README.md の「YAML」の節にある。
+- 複数の文の description は `>` で折り返さず、1 行に書く。`>` は改行を半角空白に変えるので、日本語の文の間に空白が入る。dbt-osmosis が長い行を折り返すときは空白の位置で折るので、元の文に戻る。
 
 ## description の言語
 

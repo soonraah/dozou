@@ -1,9 +1,9 @@
 version: 2
 models:
   - name: sample__fct_examples
-    description: >
-      dbt が DuckLake に table を Parquet で書けることを確かめる sample の gold の model。
-      1 行 = example 1 件。最初の本番の gold の model を作るときに消す。
+    description: >-
+      dbt が DuckLake に table を Parquet で書けることを確かめる sample の gold の model。1 行 = example 1 件。最初の本番の gold
+      の model を作るときに消す。
     columns:
       - name: example_id
         description: example の番号。1 から 100 までの整数である。
