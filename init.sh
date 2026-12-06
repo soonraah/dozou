@@ -67,6 +67,10 @@ step 6 "dbt unit tests"
 mkdir -p tmp
 dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
 trap 'rm -rf "$dbt_lake"' EXIT
+# bash does not run the EXIT trap when a signal kills it, so turn the signals into an exit.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 export DOZOU_LAKE_DIR="$dbt_lake"
 dbt_args=(--project-dir transformation --profiles-dir transformation)
 uv run --frozen python tests/transformation/load_fixture_bronze.py "$dbt_lake"
