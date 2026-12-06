@@ -3,6 +3,24 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "ponytail",
+      "name": "ponytail",
+      "description": "ponytail の plugin を project に入れ (常駐の mode は full、marketplace は自動更新)、branch 全体の review で /ponytail-review も実行する規則を AGENTS.md に書く (Issue #25)",
+      "spec": "docs/superpowers/specs/2026-12-06-ponytail-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
+      "id": "ponytail-audit",
+      "name": "ponytail audit",
+      "description": "repo 全体に /ponytail-audit をかけ、指摘を直す (Issue #25)",
+      "spec": "",
+      "status": "not-started",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "dbt-osmosis",
       "name": "dbt-osmosis",
       "description": "dbt-osmosis で source と model の YAML に全 column を data_type 付きで載せ、pre-commit で check する (Issue #18)",
