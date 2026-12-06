@@ -44,6 +44,7 @@ top-level の directory を追加・変更したら、この表も更新する�
 - 選んだ feature の範囲の外は変えない。blocker を外すための最小限の修正だけは許す。
 - test、pre-commit の check、spec の完了基準を、人間に断らずに削除・緩和・変更しない。
 - 設計と計画は superpowers の flow (spec → plan → 実装) に従う。
+- plan の実行方法 (Native か Subagent-driven か) は人間に尋ねず、agent が推奨する方で進める。選んだ方と理由は `claude-progress.md` の Decisions に書く。
 - spec は人間が承認する。承認された spec の完了基準が、その feature の完了の定義になる。
 - spec を承認したら、`feature_list.json` に feature を追加するか、既存の entry に `spec` の path を書き、`status` を `in-progress` にする。
 - dlt の docs は、まず `dlt` MCP server の `search_docs` で引く。index は dlt 1.18.1 のものなので、見つからないときや API の細部は <https://dlthub.com/docs/llms.txt> から該当ページを読む。

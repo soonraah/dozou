@@ -5,7 +5,7 @@
 | 戦略名 | agent-harness |
 | ステータス | 戦略テスト中 |
 | 作成日 | 2026-11-26 |
-| 最終更新日 | 2026-11-30 |
+| 最終更新日 | 2026-12-06 |
 | 質問の窓口 | 本人 |
 
 ## 洗練の要約
@@ -57,8 +57,8 @@
 - **週次会議**: 日曜日に 15 分の振り返り (本人のみ)。介入の記録、やり直しの有無、増えた運用作業を見る。
 - **期間**: 2026-11-30 頃に開始。2027-01-04 に中間見直し。上限は 2027-03-31。
 - **指標**:
-  - L2: spec を承認してから PR ができるまでに人間が介入した回数と種類 (permission の確認 / 判断の依頼 / 品質不足のやり直し)
-  - L1: PR を review した時点で完了基準を満たしていたか (やり直しの回数)
+  - L2: spec を承認してから PR ができるまでに人間が介入した回数と種類 (permission の確認 / 判断の依頼 / 品質不足のやり直し)。設計上人間だけが行う確認 (by-design) は記録するが、数には含めない (2026-12-06)
+  - L1: PR を review した時点で完了基準を満たしていたか (やり直しの回数)。完了基準を満たしていても、PR の後に review の指摘の修正を頼んだものはやり直しに数える (2026-12-06)
   - L5: harness を新しい環境で再現するのに必要な手作業の数、テストを通して増えた人手の定期運用作業の数
 - **先に決めた終了条件**:
   - 2 機能続けて介入 0 回かつやり直し 0 回なら、方針策定 (step-4-policy) に進む。
@@ -69,6 +69,7 @@
 | 日付 | 観察したこと | 立てた仮説 | 打った手 | 次の一手 |
 |---|---|---|---|---|
 | 2026-11-30 (11-29 分) | 1 機能目の `agent-data-tooling` では、spec の承認から PR までに 5 回介入し、すべて permission だった (plugin の導入、`/mcp` の接続の目視確認、`settings.json` の編集、`brew install`)。やり直しは 0 回である (PR 後の `.tool-versions` の追加は範囲の追加とした)。progress の Interventions は 8 行だったが、transcript には人間の発言が 16 件あった。PR 後の介入と commit e67571d は記録されていなかった。起動手順も人間の指示で始まった | permission は、repo の外にある tool (plugin、CLI、MCP) を入れる場面に集中する。progress の entry は PR の前に書くため、PR 後の介入を構造的に取りこぼす | 介入の集計に、progress に加えて transcript を手作業で併用することにした | 2 機能目 (`mf-csv-ingest`) でも permission が起きるかを見る。PR 後の介入の記録方法を考える |
+| 2026-12-06 | 2〜12 機能目の 11 feature が pass した (うち 6 件は harness や tooling の feature)。spec の承認から PR までの decision は、10 件で superpowers の実行方法の質問 (Native か Subagent-driven か) だった。これを除くと ponytail-audit は介入 0 回だった。permission は、外部の tool の導入から、実データや新しい session での確認 (設計上人間だけが行うもの、6 件) に移った。PR の後に review の Minor の修正を頼んだものが 4 件あり、完了基準を満たしていなかった不具合は mf-csv-ingest の 2 件だった。終了条件「3 機能続けて同じ種類の介入」は、decision について文字どおりには満たした | decision の連続は戦略の当ての問題ではなく、flow の確認の摩擦である。人間が求める品質は、spec の完了基準より高いところにある | 実行方法は agent の推奨で進め、人間に確認しないと AGENTS.md に定めた。終了条件を理由に診断には戻らない。by-design を介入の種類に足し、終了条件の数から外した。PR の後の Minor の修正依頼は rework に数える | 実行方法の質問が消えて、介入 0 回の feature が続くかを見る。PR の後の Minor の修正依頼を減らす手 (review の基準を spec に入れるなど) を考える |
 
 ### 摩擦の在り処
 
@@ -77,6 +78,12 @@
 - L2: permission の介入は、repo の外にある tool (Claude Code の plugin、brew で入れる CLI、MCP の接続確認) を導入する場面で起きた (2026-11-30)。
 - L5: DuckDB CLI (brew)、duckdb-skills (claude.ai から導入)、`/mcp` の目視確認の 3 つが、repo だけでは再現できない手作業として増えた。asdf による version の固定は、逆に環境依存を減らした (2026-11-30)。
 - 測定: progress の Interventions は PR の前に書かれるため、PR 後の介入が漏れる。transcript との突き合わせで差が見つかった (2026-11-30)。
+- L2: superpowers の plan の後の実行方法の質問が、ほぼすべての feature で decision の介入になっていた (2026-12-06)。
+- L2: permission は、実データでの実行と新しい session での確認に移った。どちらも agent に任せない設計である (2026-12-06)。
+- L1: 完了基準は満たしていても、PR の後に人間が review の Minor の修正を頼む。人間の品質の期待が完了基準に入っていない (2026-12-06)。
+- L5: plugin は `.claude/settings.json` から入るようになり、repo だけで再現できるようになった。DuckDB CLI は今も brew で入れ、version を人間が手で変えている。nodejs の脆弱性への対応が、人手の運用作業として出てきた (2026-12-06)。
+- 測定: progress の記録の漏れは減ったが、merge の連絡と、その後の片付けの指示 (archive、branch と worktree の削除、main の pull) は、ほぼ毎回 transcript にだけある (2026-12-06)。
+- 作り込み: 1 週間の 11 feature のうち 6 件が harness や tooling だった。診断の視点 ① (作り込みすぎ) のリスクとして、2027-01-04 の中間見直しで見る (2026-12-06)。
 
 ### 判断
 
