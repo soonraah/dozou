@@ -10,7 +10,9 @@ Commits には、その session で作った commit の短い hash を書き、�
 
 Interventions は、日曜の振り返りで人間の介入の回数と種類を数えるために使う。
 人間が会話で修正や判断を指示した場合も、agent が session の終わりに記録する。
-種類は `permission` (許可の確認で止まった)、`decision` (判断を人間に求めた)、`rework` (品質不足でやり直した) のいずれかにする。
+種類は `permission` (許可の確認で止まった)、`decision` (判断を人間に求めた)、`rework` (品質不足でやり直した)、`by-design` (実データでの実行や新しい session での確認など、設計上人間だけが行う確認) のいずれかにする。
+`by-design` は記録するが、戦略テストの終了条件の介入の数には含めない。
+PR の後に review の指摘の修正を頼まれた場合も、`rework` として記録する。
 介入が無かった場合は `- none` と書く。
 
 ## Entry の書式
