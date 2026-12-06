@@ -122,6 +122,7 @@ bash transformation/scripts/sqlfluff.sh fix transformation/models
 SQLFluff は dbt templater (`sqlfluff-templater-dbt`) で model を compile してから lint する。
 compile は dbt の profile で lake を ATTACH するので、script は `tmp/` の下に使い捨ての lake を作って lint し、終わったら消す。
 実データの lake は開かない。
+script を通さずに `uv run sqlfluff` を実行すると (editor の SQLFluff の連携も同じ)、`DOZOU_LAKE_DIR` が未設定なら実データの lake を ATTACH するので、必ず script を使う。
 `transformation/macros/` の macro は、dbt templater が lint しない。
 
 dbt-osmosis は、main の `.venv` ではなく `.venv-yaml` で動く (`pyproject.toml` の `yaml` group)。

@@ -638,3 +638,39 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Interventions:
   - decision: 直す指摘を選んだ (1、2、3、6、7 を直す、4 の SQLFluff は残す、5 は見送る)。
   - decision: spec を承認し、実行方法に Native を選んだ。
+
+### 2026-12-06 — feat/sqlfluff
+
+- Feature: sqlfluff
+- Goal: SQLFluff で dbt model の SQL を lint し、pre-commit で check する (Issue #24)。
+- What was done:
+  - spec `docs/superpowers/specs/2026-12-06-sqlfluff-design.md` と plan `docs/superpowers/plans/2026-12-06-sqlfluff.md` を書いた。本人は dbt templater の案 (A) を選んだ。
+  - `.sqlfluff` (duckdb、dbt templater、120 文字、CP01-CP05 を小文字) と pre-commit の hook `sqlfluff` を足し、`sample__examples.sql` の違反を直した (`t.i`、`label` の行だけ `-- noqa: RF04`)。
+  - review で、`templater = dbt` が dbt-osmosis の依存の dbt-core-interface の templater に解決されていることがわかった (同じ名前 `dbt` で登録され、SQLFluff は選べない)。調査 (`tmp/research/reports/`、git の管理外) の推奨に従い、dbt-osmosis を `yaml` group に移して `.venv-yaml` で動かし、spec に追記した。
+  - 公式の templater は compile で lake を ATTACH するので、`transformation/scripts/sqlfluff.sh` が使い捨ての lake で lint する。hook は毎回すべての model を lint し、`.sqlfluff`、`pyproject.toml`、`uv.lock`、script の変更でも動く。
+  - templater が `sqlfluff_templater_dbt` であることを確かめる test を足した。README と AGENTS.md を直した。
+- Verification:
+  - `bash init.sh` → exit 0 (sqlfluff Passed、dbt YAML Passed、pytest 65 passed、step 6 PASS=2)。
+  - CP01、CP03、LT05 の違反を入れて hook が exit 1、README だけなら Skipped、`.sqlfluff` で動く、どの後も `ls tmp | grep -c lake` = 0。
+  - `tests/test_sqlfluff_config.py` は dbt-osmosis が `.venv` にあると FAIL、`uv sync --frozen` の後に PASS。
+  - `bash transformation/scripts/dbt_yaml.sh check` → exit 0。
+- Commits: adbaa91、1ad91a0、0c11a5d、7f32490、9df3285、76f63ca、d995d26 ほかこの entry の commit
+- Decisions:
+  - 完了基準 3 を「lake が作られない」から「`tmp/` に lake が残らない」に変えた。最初の版は dbt-core-interface の templater での観察だった。本人の確認を PR で求める。
+  - macro は dbt templater が lint しないので対象外にした。
+  - re-review の Minor 2 (script を通さない `uv run sqlfluff` は実データの lake を ATTACH する) は README に 1 文足して直した。
+- Review:
+  - 最初の whole-branch review (opus): Critical 0、Important 1 (templater の衝突、追記で直した)、Minor 4。
+  - `/ponytail-review`: Should fix 1 (hook が `.sqlfluff` などの変更で動かない、直した)。Verdict: fix 1 first。
+  - 修正の re-review (opus): Critical 0、Important 0、Minor 5。見送った 4 件:
+    - sqlfluff hook の trigger に macro、`dbt_project.yml`、`profiles.yml`、model の YAML が入っていない。
+    - `sqlfluff.sh` は dbt の生成物を `transformation/target` に書く (手での dbt の partial parse が無効になり得る)。
+    - plan の Task 3 Step 1 が README の禁じる `uv run --group yaml` を使う (直後に `uv sync` する)。
+    - 新しい machine では、最初の dbt-yaml hook で `yaml` group を取りに network を使う。
+- Issues:
+  - none
+- Next: PR の review を受ける。
+- Interventions:
+  - decision: Issue の意図 (統一性と表記揺れを揃える linter) を答えた。
+  - decision: dbt templater の案 (A) を選び、spec と plan を承認し、Native の実行を選んだ。
+  - decision: templater の衝突の解決策の調査を依頼し、推奨案 (dbt-osmosis を `.venv-yaml` に分ける) を選んだ。

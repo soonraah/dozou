@@ -5,11 +5,11 @@
     {
       "id": "sqlfluff",
       "name": "SQLFluff",
-      "description": "SQLFluff (dbt templater) で dbt model の SQL を lint し、pre-commit で check する。予約語などは小文字に揃える (Issue #24)",
+      "description": "SQLFluff (sqlfluff-templater-dbt) で dbt model の SQL を lint し、pre-commit で check する。予約語などは小文字に揃える。dbt-osmosis は .venv-yaml に分ける (Issue #24)",
       "spec": "docs/superpowers/specs/2026-12-06-sqlfluff-design.md",
-      "status": "in-progress",
-      "evidence": "",
-      "testedAt": ""
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 after all code commits (step 4 sqlfluff Passed, dbt YAML Passed; pytest 65 passed; step 6 PASS=2). 2: `uv run --frozen pre-commit run sqlfluff --all-files` exit 1 for each, restored afterwards: 2.1 `SELECT` in money_forward__transactions.sql (CP01); 2.2 `MAX(date)` in money_forward__asset_snapshots.sql (CP03); 2.3 new model silver/probe/probe__long.sql with a 123-char line, added to the index (LT05 123 > 120; pre-commit sees only git-known files). 3 (amended): after every run above and init.sh, `ls tmp | grep -c lake` = 0; transformation/scripts/sqlfluff.sh lints with a throwaway lake from throwaway_lake.sh (the official templater ATTACHes the lake at compile time; the original wording 'no lake is created' held only for dbt-core-interface's templater). 4: `pre-commit run sqlfluff --files README.md` Skipped; `--files .sqlfluff` runs it (Passed). 5: README `### SQLFluff` command `bash transformation/scripts/sqlfluff.sh lint transformation/models` exit 0; `fix` exit 0 with no change (checked with the first version of the command). 6: AGENTS.md lists SQLFluff in the .pre-commit-config.yaml row and the yaml group / .venv-yaml in the pyproject row. 7: tests/test_sqlfluff_config.py::TestSqlfluffConfig::test_selects_the_official_dbt_templater failed with dbt-osmosis in .venv (`uv run --frozen --group yaml`, module dbt_core_interface.dbt_templater.templater) and passes after `uv sync --frozen`; `ls .venv/lib/python3.12/site-packages | grep -ciE 'dbt_core_interface|dbt_osmosis'` = 0. 8: `bash transformation/scripts/dbt_yaml.sh check` exit 0 with dbt-osmosis 1.6.0 in .venv-yaml, no lake left. Also: a model dbt cannot compile (config(schema='x')) makes the hook exit 1 with dbt's naming rule message. Review: first whole-branch review (opus) Important 1 (templater conflict, fixed by the amendment), Minor 4; /ponytail-review Should fix 1 (hook trigger, fixed); re-review of the fix (opus) Critical 0, Important 0, Minor 5 (1 re-graded and fixed in README, 4 deferred).",
+      "testedAt": "2026-12-06T17:43:09+09:00"
     },
     {
       "id": "ponytail",
