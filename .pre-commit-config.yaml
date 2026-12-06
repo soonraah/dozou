@@ -26,14 +26,15 @@ repos:
         entry: uv run --frozen pymarkdown scan
         language: system
         types: [markdown]
-      # The dbt templater compiles the models with the dbt profile: point it at a path under tmp/,
-      # never the real lake. See docs/superpowers/specs/2026-12-06-sqlfluff-design.md.
+      # Lints every model each time, so a change of the rules or the versions is checked too.
+      # See transformation/scripts/sqlfluff.sh.
       - id: sqlfluff
         name: sqlfluff
-        entry: env DOZOU_LAKE_DIR=tmp/sqlfluff-lake uv run --frozen sqlfluff lint
+        entry: bash transformation/scripts/sqlfluff.sh lint transformation/models
         language: system
-        files: ^transformation/models/.*\.sql$
+        pass_filenames: false
         require_serial: true
+        files: ^(transformation/models/.*\.sql|\.sqlfluff|pyproject\.toml|uv\.lock|transformation/scripts/(sqlfluff|throwaway_lake)\.sh)$
       # Builds a throwaway lake under tmp/, so it runs only when the models, the YAML,
       # what decides the bronze columns or the dbt and dbt-osmosis versions change. See transformation/scripts/dbt_yaml.sh.
       - id: dbt-yaml

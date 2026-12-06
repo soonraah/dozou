@@ -724,7 +724,6 @@ dev = [
     { name = "black" },
     { name = "chonkie", extra = ["code", "model2vec"] },
     { name = "conventional-pre-commit" },
-    { name = "dbt-osmosis" },
     { name = "dlt-mcp", extra = ["search"] },
     { name = "flake8" },
     { name = "lancedb" },
@@ -733,6 +732,9 @@ dev = [
     { name = "pytest" },
     { name = "sqlfluff" },
     { name = "sqlfluff-templater-dbt" },
+]
+yaml = [
+    { name = "dbt-osmosis" },
 ]
 
 [package.metadata]
@@ -748,7 +750,6 @@ dev = [
     { name = "black", specifier = ">=26.10.1" },
     { name = "chonkie", extras = ["code", "model2vec"], specifier = "==1.4.2" },
     { name = "conventional-pre-commit", specifier = ">=4.5.0" },
-    { name = "dbt-osmosis", specifier = ">=1.6.0" },
     { name = "dlt-mcp", extras = ["search"], specifier = ">=0.3.0,<0.4" },
     { name = "flake8", specifier = ">=7.5.0" },
     { name = "lancedb", specifier = ">=0.25.3,<0.26" },
@@ -758,6 +759,7 @@ dev = [
     { name = "sqlfluff", specifier = ">=4.5.0" },
     { name = "sqlfluff-templater-dbt", specifier = ">=4.5.0" },
 ]
+yaml = [{ name = "dbt-osmosis", specifier = ">=1.6.0" }]
 
 [[package]]
 name = "duckdb"

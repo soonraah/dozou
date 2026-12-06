@@ -24,7 +24,7 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `docs/references/` | 作業で従う基準の文書 (`data-modeling.md`: データモデリングの方針、`data-pipeline.md`: 冪等性などパイプラインの実行の方針、`naming.md`: schema、table、column の命名) |
 | `docs/superpowers/specs/` | feature ごとの設計 (spec)。完了基準はここに書く |
 | `docs/superpowers/plans/` | spec を実装する計画 |
-| `pyproject.toml` / `uv.lock` | Python の依存関係。uv で管理する |
+| `pyproject.toml` / `uv.lock` | Python の依存関係。uv で管理する。dbt-osmosis は `yaml` group にあり、`.venv-yaml` で動く (README.md の SQLFluff) |
 | `.tool-versions` | asdf で固定する CLI の version (uv、ponytail の hook が使う node など) |
 | `.pre-commit-config.yaml` | commit 時の check (Conventional Commits、black、flake8、pymarkdown、SQLFluff) |
 | `.github/` | PR template |

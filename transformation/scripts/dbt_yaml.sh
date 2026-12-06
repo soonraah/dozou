@@ -34,12 +34,19 @@ dbt_args=(--project-dir "$PWD/transformation" --profiles-dir "$PWD/transformatio
 
 throwaway_lake_build "${dbt_args[@]}"
 
+# dbt-osmosis runs in its own venv: its dependency dbt-core-interface registers a SQLFluff
+# templater named dbt, which would replace sqlfluff-templater-dbt in the main .venv.
+# See docs/superpowers/specs/2026-12-06-sqlfluff-design.md.
+osmosis() {
+  UV_PROJECT_ENVIRONMENT=.venv-yaml uv run --frozen --no-default-groups --group yaml dbt-osmosis "$@" </dev/null
+}
+
 if [ "$mode" = check ]; then
   # Run both checks every time, so one run shows every problem.
   status=0
-  uv run --frozen dbt-osmosis yaml refactor "${dbt_args[@]}" --dry-run --check </dev/null || status=1
+  osmosis yaml refactor "${dbt_args[@]}" --dry-run --check || status=1
   uv run --frozen python transformation/scripts/check_descriptions.py "$DBT_TARGET_PATH/manifest.json" || status=1
   exit "$status"
 else
-  uv run --frozen dbt-osmosis yaml refactor "${dbt_args[@]}" --auto-apply </dev/null
+  osmosis yaml refactor "${dbt_args[@]}" --auto-apply
 fi
