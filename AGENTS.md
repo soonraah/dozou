@@ -25,10 +25,10 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `docs/superpowers/specs/` | feature ごとの設計 (spec)。完了基準はここに書く |
 | `docs/superpowers/plans/` | spec を実装する計画 |
 | `pyproject.toml` / `uv.lock` | Python の依存関係。uv で管理する |
-| `.tool-versions` | asdf で固定する CLI の version (uv など) |
+| `.tool-versions` | asdf で固定する CLI の version (uv、ponytail の hook が使う node など) |
 | `.pre-commit-config.yaml` | commit 時の check (Conventional Commits、black、flake8、pymarkdown) |
 | `.github/` | PR template |
-| `.claude/settings.json` | Claude Code の project 設定 (sandbox の書き込み許可、plugin の `dbt@dbt-agent-marketplace`: dbt の agent skills、`superpowers@claude-plugins-official`: spec → plan → 実装の flow など) |
+| `.claude/settings.json` | Claude Code の project 設定 (sandbox の書き込み許可、plugin の `dbt@dbt-agent-marketplace`: dbt の agent skills、`superpowers@claude-plugins-official`: spec → plan → 実装の flow、`ponytail@ponytail`: 実装を最小にする常駐の mode と `/ponytail-review` など。marketplace は自動更新) |
 | `.claude/rules/` | Claude Code が session の起動時に読む rules (`pytest.md`: pytest の test の書き方) |
 | `.mcp.json` | project の MCP server (`dlt`: dlt-mcp) の登録 |
 | `.dlt/` | dlt の設定。`secrets.toml` は commit せず、読まない |
@@ -47,6 +47,11 @@ top-level の directory を追加・変更したら、この表も更新する�
 - spec は人間が承認する。承認された spec の完了基準が、その feature の完了の定義になる。
 - spec を承認したら、`feature_list.json` に feature を追加するか、既存の entry に `spec` の path を書き、`status` を `in-progress` にする。
 - dlt の docs は、まず `dlt` MCP server の `search_docs` で引く。index は dlt 1.18.1 のものなので、見つからないときや API の細部は <https://dlthub.com/docs/llms.txt> から該当ページを読む。
+- superpowers の flow で branch 全体の review をするときは、同じ時点で `/ponytail-review` も branch を対象に実行する。superpowers の review は置き換えない。指摘は次のように扱う。
+  - Must fix は直す。
+  - Should fix は直すか見送るかを判断し、見送るときは理由を `claude-progress.md` に書く。
+  - Nice to have は `claude-progress.md` に記録する。
+  - 指摘を直すときも、この節の他の規則 (test、pre-commit の check、完了基準を人間に断らずに変えない) を優先する。
 
 ## Definition of Done
 
