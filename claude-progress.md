@@ -532,3 +532,76 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: spec を承認し、Native の実行を選んだ。
   - decision: review の Minor 2 件も直すよう指示した。
   - decision: `init.sh` の step 6 の `trap` も直すよう指示した。
+
+### 2026-12-06 — feat/ponytail (1)
+
+- Feature: ponytail
+- Goal: ponytail を project に入れ、branch 全体の review で `/ponytail-review` も実行する規則を書く (Issue #25)。
+- What was done:
+  - spec (`docs/superpowers/specs/2026-12-06-ponytail-design.md`) と plan (`docs/superpowers/plans/2026-12-06-ponytail.md`) を書いた。`feature_list.json` に `ponytail` (in-progress) と `ponytail-audit` (not-started) を足した。
+  - `.claude/settings.json` に marketplace `ponytail` と plugin `ponytail@ponytail` を足し、`ponytail` と `dbt-agent-marketplace` に `autoUpdate: true` を付けた。
+  - `.tool-versions` に `nodejs 26.12.1` を足した。ponytail の hook は `node` を使うが、asdf の shim が `No version is set for command node` で exit 126 だった。
+  - `AGENTS.md` の「作業の進め方」に `/ponytail-review` の規則を、プロジェクト構成の表に ponytail と node を書いた。
+- Verification:
+  - `jq` で `ponytail` と `dbt-agent-marketplace` の `autoUpdate` が `true`、`ponytail@ponytail` が有効、`enabledMcpjsonServers` と `sandbox` が変更前と同じ。
+  - `node --version` → `v26.12.1`
+  - `bash init.sh` → exit 0 (pre-commit Passed、pytest 63 passed、step 6 PASS=2)
+- Commits: 8862cac、67b29cd、b1fda3b、この entry の commit
+- Decisions:
+  - 案 A (branch 全体の review に `/ponytail-review` を足す) を本人が選んだ。常駐の mode は `full` のまま (本人)。
+  - `.tool-versions` への `nodejs` の追加は spec にないが、hook を動かすための最小限の修正として行った。
+- Issues:
+  - plugin はこの session では読み込まれないので、plan の Task 2 (`/ponytail-review` を含む review と完了の記録) は新しい session で行う。
+- Next: 新しい session で ponytail が `full` で起動することを人間が確かめ (完了基準 3)、plan の Task 2 を行う。
+- Interventions:
+  - decision: Issue #25 に対応するよう指示した。
+  - decision: 常駐の mode を `full` のままにすることを選んだ。
+  - decision: 案 A を選んだ。
+  - decision: `dbt-agent-marketplace` も自動更新にするよう指示し、spec を承認した。
+  - decision: Native の実行を選んだ。
+
+### 2026-12-06 — feat/ponytail (2)
+
+- Feature: ponytail
+- Goal: plan の Task 2。branch 全体の review と `/ponytail-review` を行い、完了を記録する。
+- What was done:
+  - 人間が新しい session で、ponytail が `full` で起動し `/ponytail-review` が使えることを確かめた (完了基準 3)。
+  - superpowers の branch 全体の review (fresh reviewer、opus) と `/ponytail-review` (branch を対象) を同じ時点で実行した。
+  - `feature_list.json` の `ponytail` を `pass` にした。
+- Verification:
+  - `bash init.sh` → exit 0 (pre-commit Passed、pytest 63 passed、step 6 PASS=2)
+  - superpowers の review → Critical 0、Important 0、Minor 4
+  - `/ponytail-review` → Must fix 0、Should fix 0、Nice to have 1、Verdict: Ship
+- Commits: この entry の commit
+- Decisions:
+  - review の指摘はどれも直さず、次のとおり記録した。
+  - `/ponytail-review` の Nice to have: README のセットアップの手順に、asdf での nodejs の install がない。別の machine で clone すると hook が動かない。
+  - superpowers の Minor 1: global の `~/.tool-versions` が未 install の `nodejs 26.10.0` を指すので、repo の外では node が動かない。user の環境なので scope 外。
+  - superpowers の Minor 2: `init.sh` は node を確かめないので、node がなくても exit 0 になる。
+  - superpowers の Minor 3: AGENTS.md の「他の規則を優先する」は、指摘を直すときに限った文言で、常駐の mode での実装には効かない。
+  - superpowers の Minor 4: SubagentStart の hook が superpowers の reviewer にも ponytail を注入する。今回の review では、reviewer が行数の削減に偏った様子はなかった。
+- Issues:
+  - none
+- Next: `ponytail-audit` (repo 全体に `/ponytail-audit` をかけ、指摘を直す) の spec を書く。
+- Interventions:
+  - decision: 新しい session で ponytail の起動と `/ponytail-review` を確かめた (完了基準 3)。
+
+### 2026-12-06 — feat/ponytail (3)
+
+- Feature: ponytail
+- Goal: PR #27 の review を受け、README の nodejs の手順を直し、人間が上げた nodejs の version を取り込む。
+- What was done:
+  - README の「新しい環境での setup」を、`asdf install` で `.tool-versions` の uv と nodejs を入れる手順にした (`/ponytail-review` の Nice to have の修正)。
+  - 人間が `.tool-versions` の nodejs を 26.12.1 から 26.14.0 に上げた (26.12.1 に脆弱性があったため)。
+- Verification:
+  - `node --version` → `v26.14.0`
+  - `bash init.sh` → exit 0 (pytest 63 passed、step 6 PASS=2)
+- Commits: この entry の commit
+- Decisions:
+  - 過去の spec、plan、progress の entry の `26.12.1` は、その時点の記録として残した。
+- Issues:
+  - none
+- Next: `ponytail-audit` の spec を書く。
+- Interventions:
+  - decision: README の nodejs の手順も直すよう指示した。
+  - rework: nodejs を脆弱性のない 26.14.0 に上げた (本人が `.tool-versions` を変更)。

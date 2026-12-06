@@ -7,12 +7,21 @@
       "source": {
         "source": "github",
         "repo": "dbt-labs/dbt-agent-skills"
-      }
+      },
+      "autoUpdate": true
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      },
+      "autoUpdate": true
     }
   },
   "enabledPlugins": {
     "dbt@dbt-agent-marketplace": true,
-    "superpowers@claude-plugins-official": true
+    "superpowers@claude-plugins-official": true,
+    "ponytail@ponytail": true
   },
   "sandbox": {
     "filesystem": {
