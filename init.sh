@@ -61,21 +61,11 @@ else
 fi
 
 step 6 "dbt unit tests"
-# Unit tests need the parent models in a lake: in a throwaway lake, never the real one,
-# load the fixture bronze that the silver models read, build the models with 0 rows,
-# and remove the lake however this step ends. dlt's pipeline state stays in the lake too.
-mkdir -p tmp
-dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
-trap 'rm -rf "$dbt_lake"' EXIT
-# On a signal, exit only after the running command ends: otherwise the EXIT trap removes the
-# lake while the command (the fixture loader) still runs and writes it again.
-trap 'exit 129' HUP
-trap 'exit 130' INT
-trap 'exit 143' TERM
-export DOZOU_LAKE_DIR="$dbt_lake"
+# Unit tests need the parent models in a lake, so build them in a throwaway one.
+source transformation/scripts/throwaway_lake.sh
+throwaway_lake_create dbt-unit-lake
 dbt_args=(--project-dir transformation --profiles-dir transformation)
-uv run --frozen python tests/transformation/load_fixture_bronze.py "$dbt_lake"
-uv run --frozen dbt run --empty "${dbt_args[@]}"
+throwaway_lake_build "${dbt_args[@]}"
 uv run --frozen dbt test --select test_type:unit "${dbt_args[@]}"
 
 echo
