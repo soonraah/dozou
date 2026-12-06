@@ -559,3 +559,29 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: 案 A を選んだ。
   - decision: `dbt-agent-marketplace` も自動更新にするよう指示し、spec を承認した。
   - decision: Native の実行を選んだ。
+
+### 2026-12-06 — feat/ponytail (2)
+
+- Feature: ponytail
+- Goal: plan の Task 2。branch 全体の review と `/ponytail-review` を行い、完了を記録する。
+- What was done:
+  - 人間が新しい session で、ponytail が `full` で起動し `/ponytail-review` が使えることを確かめた (完了基準 3)。
+  - superpowers の branch 全体の review (fresh reviewer、opus) と `/ponytail-review` (branch を対象) を同じ時点で実行した。
+  - `feature_list.json` の `ponytail` を `pass` にした。
+- Verification:
+  - `bash init.sh` → exit 0 (pre-commit Passed、pytest 63 passed、step 6 PASS=2)
+  - superpowers の review → Critical 0、Important 0、Minor 4
+  - `/ponytail-review` → Must fix 0、Should fix 0、Nice to have 1、Verdict: Ship
+- Commits: この entry の commit
+- Decisions:
+  - review の指摘はどれも直さず、次のとおり記録した。
+  - `/ponytail-review` の Nice to have: README のセットアップの手順に、asdf での nodejs の install がない。別の machine で clone すると hook が動かない。
+  - superpowers の Minor 1: global の `~/.tool-versions` が未 install の `nodejs 26.10.0` を指すので、repo の外では node が動かない。user の環境なので scope 外。
+  - superpowers の Minor 2: `init.sh` は node を確かめないので、node がなくても exit 0 になる。
+  - superpowers の Minor 3: AGENTS.md の「他の規則を優先する」は、指摘を直すときに限った文言で、常駐の mode での実装には効かない。
+  - superpowers の Minor 4: SubagentStart の hook が superpowers の reviewer にも ponytail を注入する。今回の review では、reviewer が行数の削減に偏った様子はなかった。
+- Issues:
+  - none
+- Next: `ponytail-audit` (repo 全体に `/ponytail-audit` をかけ、指摘を直す) の spec を書く。
+- Interventions:
+  - decision: 新しい session で ponytail の起動と `/ponytail-review` を確かめた (完了基準 3)。
