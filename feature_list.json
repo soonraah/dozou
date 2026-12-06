@@ -15,8 +15,8 @@
       "id": "ponytail-audit",
       "name": "ponytail audit",
       "description": "repo 全体に /ponytail-audit をかけ、指摘を直す (Issue #25)",
-      "spec": "",
-      "status": "not-started",
+      "spec": "docs/superpowers/specs/2026-12-06-ponytail-audit-design.md",
+      "status": "in-progress",
       "evidence": "",
       "testedAt": ""
     },
