@@ -7,7 +7,9 @@ from pathlib import Path
 import duckdb
 import pytest
 from dbt.adapters.duckdb.connections import DuckDBConnectionManager
-from dbt_helpers import PROJECT_DIR, bronze_rows, connect_lake, load_bronze
+from dbt_helpers import PROJECT_DIR, bronze_rows, connect_lake
+
+from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 SAMPLE_TABLES = {"examples": "dozou.slv_sample.examples", "fct_examples": "dozou.gld_sample.fct_examples"}
 
@@ -31,7 +33,7 @@ class TestDbtProject:
     @pytest.mark.criterion("silver-by-source", "2")
     def test_writes_the_sample_models_with_the_naming_rules(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         result = dbt_env.dbt("build")
@@ -70,7 +72,7 @@ class TestDbtProject:
     @pytest.mark.criterion("dbt-project", "2.3")
     def test_writes_the_gold_table_as_parquet_files(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         dbt_env.dbt("build")
@@ -90,7 +92,7 @@ class TestDbtProject:
     @pytest.mark.criterion("dbt-project", "2.4")
     def test_changes_nothing_when_built_twice(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
         dbt_env.dbt("build")
         with connect_lake(dbt_env.lake_dir) as con:
             before = sample_rows(con)
@@ -106,7 +108,7 @@ class TestDbtProject:
     @pytest.mark.criterion("dbt-project", "2.5")
     def test_leaves_bronze_unchanged_when_the_lake_holds_dlt_tables(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
         with connect_lake(dbt_env.lake_dir) as con:
             before = bronze_rows(con)
 
@@ -169,7 +171,7 @@ class TestDbtProject:
 
     def test_writes_nothing_under_the_project_dir(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
         before = sorted(PROJECT_DIR.rglob("*"))
 
         # When
@@ -180,7 +182,7 @@ class TestDbtProject:
 
     def test_releases_the_lake_after_each_call(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         dbt_env.dbt("build")
@@ -192,11 +194,11 @@ class TestDbtProject:
 
     def test_writes_to_the_lake_named_by_the_env_on_each_call(self, dbt_env, monkeypatch, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path / "bronze")
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path / "bronze")
         dbt_env.dbt("build")
         other = tmp_path / "other_lake"
         other.mkdir()
-        load_bronze(other, tmp_path / "other_bronze")
+        load_fixture_bronze(other, tmp_path / "other_bronze")
         monkeypatch.setenv("DOZOU_LAKE_DIR", str(other))
 
         # When

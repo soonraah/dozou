@@ -3,7 +3,9 @@
 import datetime as dt
 
 import pytest
-from dbt_helpers import bronze_rows, columns, connect_lake, load_bronze
+from dbt_helpers import bronze_rows, columns, connect_lake
+
+from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 TRANSACTION_COLUMNS = [
     ("transaction_id", "VARCHAR"),
@@ -54,7 +56,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("silver-by-source", "2")
     def test_writes_transactions_as_a_view_with_the_renamed_columns(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         result = dbt_env.dbt("build")
@@ -69,7 +71,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("silver-by-source", "2")
     def test_writes_asset_snapshots_as_a_view_with_the_renamed_columns(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         result = dbt_env.dbt("build")
@@ -84,7 +86,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("silver-by-source", "2")
     def test_keeps_every_bronze_transaction_with_its_values(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         dbt_env.dbt("build")
@@ -107,7 +109,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("silver-by-source", "2")
     def test_keeps_every_bronze_asset_snapshot_with_its_values(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         dbt_env.dbt("build")
@@ -128,7 +130,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("mf-silver", "2.3")
     def test_marks_only_the_latest_snapshot_of_each_month(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         dbt_env.dbt("build")
@@ -148,7 +150,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("mf-silver", "2.4")
     def test_changes_nothing_when_built_twice(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
         dbt_env.dbt("build")
         with connect_lake(dbt_env.lake_dir) as con:
             silver_before = silver_rows(con)
@@ -167,7 +169,7 @@ class TestMoneyForwardSilver:
     @pytest.mark.criterion("mf-silver", "2.5")
     def test_runs_the_primary_key_tests(self, dbt_env, tmp_path):
         # Given
-        load_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
         result = dbt_env.dbt("build")

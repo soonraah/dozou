@@ -70,6 +70,12 @@ def _parse_text(value: str) -> str | None:
     return value or None
 
 
+def _parse_id(value: str) -> str:
+    if not value:
+        raise ValueError("empty")
+    return value
+
+
 # Source header -> (column name, converter). Order must match the export exactly.
 _Columns = list[tuple[str, str, Callable[[str], Any]]]
 TRANSACTION_COLUMNS: _Columns = [
@@ -82,7 +88,7 @@ TRANSACTION_COLUMNS: _Columns = [
     ("中項目", "minor_category", _parse_text),
     ("メモ", "memo", _parse_text),
     ("振替", "is_transfer", _parse_flag),
-    ("ID", "id", _parse_text),
+    ("ID", "id", _parse_id),
 ]
 ASSET_COLUMNS: _Columns = [
     ("日付", "date", _parse_date),
@@ -99,16 +105,15 @@ ASSET_COLUMNS: _Columns = [
 
 def classify_file(file_name: str) -> tuple[str, dt.date | None]:
     """Return the target table and, for transactions, the first day of the month."""
-    name = file_name
-    if name == ASSET_FILE_NAME:
+    if file_name == ASSET_FILE_NAME:
         return "asset_snapshots", None
-    match = _TRANSACTIONS_FILE.fullmatch(name)
+    match = _TRANSACTIONS_FILE.fullmatch(file_name)
     if not match:
-        raise MoneyForwardFormatError(f"{name}: unknown MoneyForward file name")
+        raise MoneyForwardFormatError(f"{file_name}: unknown MoneyForward file name")
     start, end = (dt.date.fromisoformat(g) for g in match.groups())
     last_day = calendar.monthrange(start.year, start.month)[1]
     if start.day != 1 or end != start.replace(day=last_day):
-        raise MoneyForwardFormatError(f"{name}: period must be exactly 1 か月 (one calendar month)")
+        raise MoneyForwardFormatError(f"{file_name}: period must be exactly 1 か月 (one calendar month)")
     return "transactions", start
 
 
@@ -173,6 +178,7 @@ def _column_hints(columns: _Columns, extra: dict[str, str]) -> dict[str, Any]:
         _parse_date: "date",
         _parse_int: "bigint",
         _parse_text: "text",
+        _parse_id: "text",
     }
     hints = {name: {"data_type": types[convert]} for _, name, convert in columns}
     hints.update({name: {"data_type": dtype} for name, dtype in extra.items()})

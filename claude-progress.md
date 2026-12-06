@@ -605,3 +605,36 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Interventions:
   - decision: README の nodejs の手順も直すよう指示した。
   - rework: nodejs を脆弱性のない 26.14.0 に上げた (本人が `.tool-versions` を変更)。
+
+### 2026-12-06 — feat/ponytail-audit
+
+- Feature: ponytail-audit
+- Goal: repo 全体に `/ponytail-audit` をかけ、本人が選んだ指摘を直す (Issue #25)。
+- What was done:
+  - `/ponytail-audit` を repo 全体 (`.claude/worktrees/` を除く) にかけた。Must fix 0、Should fix 4、Nice to have 3、小さいので外したもの 2 (既定の lake の path が 3 か所にあること、同じ ID の行が 1 行にまとめられること)。Verdict は healthy。空の ID は scratchpad の使い捨て lake で再現した (dlt の normalize で `NormalizeJobFailed`、新しい lake に `dozou.sqlite` ができる、直した file での再実行は 7 行で成功)。
+  - spec `docs/superpowers/specs/2026-12-06-ponytail-audit-design.md` と plan `docs/superpowers/plans/2026-12-06-ponytail-audit.md` を書いた。
+  - 指摘 1: `_parse_id` を足し、空の `ID` を `MoneyForwardFormatError` (file 名、行番号、列名) で弾く。指摘 7: `classify_file` の `name = file_name` を削った。
+  - 指摘 2: 使い捨ての lake の処理を `transformation/scripts/throwaway_lake.sh` (`throwaway_lake_create`、`throwaway_lake_build`) にまとめ、`init.sh` と `dbt_yaml.sh` から `source` する。
+  - 指摘 3: `dbt_helpers.load_bronze` を削り、3 つの test file が `load_fixture_bronze` を直接呼ぶ。
+  - 指摘 6: `dbt_project.yml` の `dbt init` の comment と `*-paths` を削り、空の `analyses/`、`seeds/`、`snapshots/`、`tests/` を削った。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 64 passed、step 6 PASS=2)、`ls tmp | grep -c lake` = 0。
+  - `uv run --frozen pytest tests/ingestion/test_money_forward_parse.py -k id_is_empty` → 実装前 FAIL (`DID NOT RAISE`)、実装後 PASS。
+  - `dbt_yaml.sh check` exit 0、`probe_column` を足して exit 1、`init.sh` の step 6 を単独で unit test の expect を変えて exit 1 (FAIL 1)、`init.sh` 全体も同じ変更で exit 1。どの後も `ls tmp | grep -c lake` = 0。`dbt_yaml.sh apply` exit 0 で何も書き換えなかった。
+  - `dbt ls` の出力が Task 4 の前後で同じ (16 node)。
+  - `grep -rn "load_bronze\b" tests` → 何も出ない。
+- Commits: 0f4d92f、2b90ec1、fc9d63b、a87bc3b ほか docs の commit
+- Decisions:
+  - 指摘 4 (`sqlfluff`、`sqlfluff-templater-dbt` が未使用) は残す。本人の判断で、使う予定がある。
+  - 指摘 5 (lake を ATTACH する helper が ingestion と transformation に 1 つずつ) は見送る。directory をまたいだ helper の共有は `.claude/rules/pytest.md` が決めておらず、違い (`READ_ONLY`) もある。
+  - plan の Task 3 は呼び出し元を 2 file としていたが、`test_dbt_project_build.py` も呼んでいたので同じように直した。
+  - 空白だけの ID は spec の「空」に入らないので弾かない。
+- Review:
+  - superpowers の reviewer (opus): Critical 0、Important 0、Minor 2 (見送り): `throwaway_lake.sh` の EXIT trap は exit 時に `$lake` を読むので、呼ぶ側が後で `lake` を代入し直すと別の directory を消す。`throwaway_lake_create` は呼ぶ側の trap を上書きする。どちらも今の呼び出し元には当たらない。
+  - `/ponytail-review`: 指摘なし、Verdict: Ship。
+- Issues:
+  - none
+- Next: PR の review を受ける。
+- Interventions:
+  - decision: 直す指摘を選んだ (1、2、3、6、7 を直す、4 の SQLFluff は残す、5 は見送る)。
+  - decision: spec を承認し、実行方法に Native を選んだ。

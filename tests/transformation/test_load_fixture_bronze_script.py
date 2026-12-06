@@ -6,7 +6,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from dbt_helpers import bronze_rows, connect_lake, load_bronze
+from dbt_helpers import bronze_rows, connect_lake
+
+from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 SCRIPT = Path(__file__).resolve().parent / "load_fixture_bronze.py"
 
@@ -27,7 +29,7 @@ class TestMain:
     def test_loads_the_fixtures_into_the_bronze_of_the_lake(self, tmp_path, monkeypatch):
         # Given
         monkeypatch.chdir(tmp_path)
-        load_bronze(tmp_path / "expected", tmp_path / "work")
+        load_fixture_bronze(tmp_path / "expected", tmp_path / "work")
 
         # When
         result = run_script(tmp_path, "lake")

@@ -1,6 +1,7 @@
 """Tests for the pure parsing and validation functions of the MoneyForward pipeline."""
 
 import datetime as dt
+import re
 
 import pytest
 
@@ -52,6 +53,15 @@ class TestClassifyFile:
 
 
 class TestParseFiles:
+    @pytest.mark.criterion("ponytail-audit", "2")
+    def test_names_the_file_and_line_when_an_id_is_empty(self):
+        # Given
+        files = [(JAN, edit(JAN, '"fixtureJan0000000000000000000000000000000001"', '""'))]
+
+        # When / Then
+        with pytest.raises(MoneyForwardFormatError, match=re.escape(f"{JAN}: line 2: column ID: empty")):
+            parse_files(files)
+
     def test_returns_rows_with_fixed_names_and_types(self):
         # When
         tables = parse_files(all_fixtures())

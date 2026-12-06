@@ -15,10 +15,10 @@
       "id": "ponytail-audit",
       "name": "ponytail audit",
       "description": "repo 全体に /ponytail-audit をかけ、指摘を直す (Issue #25)",
-      "spec": "",
-      "status": "not-started",
-      "evidence": "",
-      "testedAt": ""
+      "spec": "docs/superpowers/specs/2026-12-06-ponytail-audit-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 (pre-commit Passed, pytest 64 passed, step 6 PASS=2), last run after all code commits. 2: tests/ingestion/test_money_forward_parse.py::TestParseFiles::test_names_the_file_and_line_when_an_id_is_empty (marked ponytail-audit 2) failed first with DID NOT RAISE, passes after _parse_id; the message is `<file>: line 2: column ID: empty`. 3: transformation/scripts/throwaway_lake.sh holds the throwaway lake setup (throwaway_lake_create, throwaway_lake_build), sourced by init.sh and dbt_yaml.sh; `ls tmp | grep -c lake` = 0 after: init.sh exit 0, dbt_yaml.sh check exit 0, check with `1 as probe_column` exit 1, init.sh step 6 run alone with the sample unit test expect changed exit 1 (FAIL 1), init.sh with the same change exit 1; `dbt_yaml.sh apply` exit 0 rewrote nothing; reviewer sent TERM during check: exit 143, no lake left. 4: `grep -rn \"load_bronze\\b\" tests` prints nothing; the diff of tests/transformation is imports and the called name only (3 files; the plan named 2, test_dbt_project_build.py also called it). 5: dbt_project.yml has no dbt init comments or *-paths; analyses/, seeds/, snapshots/, tests/ removed; `dbt ls` identical before and after (16 nodes). 6: classify_file uses file_name directly. 7: claude-progress.md has the audit summary, why 4 (sqlfluff) stays (human decision) and why 5 is deferred. Review: superpowers reviewer (opus) Critical 0, Important 0, Minor 2 (deferred); /ponytail-review no findings, Verdict: Ship.",
+      "testedAt": "2026-12-06T11:10:07+09:00"
     },
     {
       "id": "dbt-osmosis",
