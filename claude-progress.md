@@ -585,3 +585,23 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
 - Next: `ponytail-audit` (repo 全体に `/ponytail-audit` をかけ、指摘を直す) の spec を書く。
 - Interventions:
   - decision: 新しい session で ponytail の起動と `/ponytail-review` を確かめた (完了基準 3)。
+
+### 2026-12-06 — feat/ponytail (3)
+
+- Feature: ponytail
+- Goal: PR #27 の review を受け、README の nodejs の手順を直し、人間が上げた nodejs の version を取り込む。
+- What was done:
+  - README の「新しい環境での setup」を、`asdf install` で `.tool-versions` の uv と nodejs を入れる手順にした (`/ponytail-review` の Nice to have の修正)。
+  - 人間が `.tool-versions` の nodejs を 26.12.1 から 26.14.0 に上げた (26.12.1 に脆弱性があったため)。
+- Verification:
+  - `node --version` → `v26.14.0`
+  - `bash init.sh` → exit 0 (pytest 63 passed、step 6 PASS=2)
+- Commits: この entry の commit
+- Decisions:
+  - 過去の spec、plan、progress の entry の `26.12.1` は、その時点の記録として残した。
+- Issues:
+  - none
+- Next: `ponytail-audit` の spec を書く。
+- Interventions:
+  - decision: README の nodejs の手順も直すよう指示した。
+  - rework: nodejs を脆弱性のない 26.14.0 に上げた (本人が `.tool-versions` を変更)。
