@@ -103,6 +103,34 @@ dbt-osmosis は column を lake から読むので、script は `tmp/` の下に
 source の column は fixture から取り込んだ bronze で決まる。
 YAML の書式 (折り返し、key の並び) は dbt-osmosis が書き出したものを正とする。
 
+### SQLFluff
+
+pre-commit の hook (`sqlfluff`) は、`transformation/models/` の SQL を SQLFluff で lint する。
+設定は repo の root の `.sqlfluff` にあり、予約語、関数名、識別子、literal、型名を小文字に揃え、1 行を 120 文字までにする。
+hook は lint だけで、file は書き換えない。
+model のほか、`.sqlfluff`、依存 (`pyproject.toml`、`uv.lock`)、lint の script が変わった commit でも動き、毎回すべての model を lint する。
+手で lint するとき、直すときは、repo の root で次を実行する。
+
+```bash
+bash transformation/scripts/sqlfluff.sh lint transformation/models
+```
+
+```bash
+bash transformation/scripts/sqlfluff.sh fix transformation/models
+```
+
+SQLFluff は dbt templater (`sqlfluff-templater-dbt`) で model を compile してから lint する。
+compile は dbt の profile で lake を ATTACH するので、script は `tmp/` の下に使い捨ての lake を作って lint し、終わったら消す。
+実データの lake は開かない。
+script を通さずに `uv run sqlfluff` を実行すると (editor の SQLFluff の連携も同じ)、`DOZOU_LAKE_DIR` が未設定なら実データの lake を ATTACH するので、必ず script を使う。
+`transformation/macros/` の macro は、dbt templater が lint しない。
+
+dbt-osmosis は、main の `.venv` ではなく `.venv-yaml` で動く (`pyproject.toml` の `yaml` group)。
+dbt-osmosis の依存の dbt-core-interface も `dbt` という名前の templater を登録し、同じ環境にあると `sqlfluff-templater-dbt` と入れ替わるためである。
+`.venv-yaml` は `transformation/scripts/dbt_yaml.sh` が `uv run` で作るので、手で用意しなくてよい。
+`uv run --group yaml` のように、main の `.venv` に `yaml` group を入れない。
+入れてしまったときは、`uv sync --frozen` で main の `.venv` から外す。
+
 ## 進め方
 
 - feature の状態と完了の証拠は [feature_list.json](feature_list.json) にある。

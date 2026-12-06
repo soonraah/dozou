@@ -1,4 +1,4 @@
-# Throwaway lake for init.sh (step 6) and dbt_yaml.sh: never the real lake.
+# Throwaway lake for init.sh (step 6), dbt_yaml.sh and sqlfluff.sh: never the real lake.
 # Source this file from the repo root, then:
 #
 #   throwaway_lake_create <prefix>     # make tmp/<prefix>.XXXXXX, export DOZOU_LAKE_DIR, set $lake

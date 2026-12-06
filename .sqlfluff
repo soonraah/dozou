@@ -1,0 +1,25 @@
+# Lint settings for the dbt models. See docs/superpowers/specs/2026-12-06-sqlfluff-design.md.
+[sqlfluff]
+dialect = duckdb
+templater = dbt
+# Same as black's line-length.
+max_line_length = 120
+
+[sqlfluff:templater:dbt]
+project_dir = transformation
+profiles_dir = transformation
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower

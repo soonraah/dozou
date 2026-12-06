@@ -19,7 +19,6 @@ dev = [
     # Newer versions fail with "Field 'metadata' not found in target schema".
     "chonkie[code,model2vec]==1.4.2",
     "conventional-pre-commit>=4.5.0",
-    "dbt-osmosis>=1.6.0",
     "dlt-mcp[search]>=0.3.0,<0.4",
     "flake8>=7.5.0",
     "lancedb>=0.25.3,<0.26",  # see the chonkie comment above
@@ -28,6 +27,10 @@ dev = [
     "pytest>=9.2.0",
     "sqlfluff>=4.5.0",
     "sqlfluff-templater-dbt>=4.5.0",
+]
+
+yaml = [
+    "dbt-osmosis>=1.6.0",
 ]
 
 [tool.black]
