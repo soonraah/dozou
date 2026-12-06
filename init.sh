@@ -67,7 +67,8 @@ step 6 "dbt unit tests"
 mkdir -p tmp
 dbt_lake="$(mktemp -d "$PWD/tmp/dbt-unit-lake.XXXXXX")"
 trap 'rm -rf "$dbt_lake"' EXIT
-# bash does not run the EXIT trap when a signal kills it, so turn the signals into an exit.
+# On a signal, exit only after the running command ends: otherwise the EXIT trap removes the
+# lake while the command (the fixture loader) still runs and writes it again.
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
