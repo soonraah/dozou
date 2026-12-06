@@ -28,6 +28,10 @@ cd "$(dirname "$0")/../.."
 mkdir -p tmp
 lake="$(mktemp -d "$PWD/tmp/dbt-yaml-lake.XXXXXX")"
 trap 'rm -rf "$lake"' EXIT
+# bash does not run the EXIT trap when a signal kills it, so turn the signals into an exit.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 export DOZOU_LAKE_DIR="$lake"
 export DBT_TARGET_PATH="$lake/target"
 export DBT_LOG_PATH="$lake/logs"

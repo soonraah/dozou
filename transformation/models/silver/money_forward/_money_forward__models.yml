@@ -1,9 +1,7 @@
 version: 2
 models:
   - name: money_forward__transactions
-    description: >
-      1 行 = MoneyForward の家計簿の明細 1 件。bronze の行をすべて残す。
-      振替や計算対象外の行は、ここではなく gold で除く。
+    description: 1 行 = MoneyForward の家計簿の明細 1 件。bronze の行をすべて残す。振替や計算対象外の行は、ここではなく gold で除く。
     columns:
       - name: transaction_id
         description: MoneyForward が明細に振った ID。
@@ -39,9 +37,9 @@ models:
         description: MoneyForward が収支の計算に含める明細なら true。export の「計算対象」列である。
         data_type: BOOLEAN
   - name: money_forward__asset_snapshots
-    description: >
-      1 行 = MoneyForward の 1 日の資産の残高。export と同じく、資産の種類ごとに column を持つ wide の形である。
-      直近の月の日次の行も含め、bronze の行をすべて残す。gold は `is_latest_in_month` で要る行を選ぶ。
+    description: >-
+      1 行 = MoneyForward の 1 日の資産の残高。export と同じく、資産の種類ごとに column を持つ wide の形である。直近の月の日次の行も含め、bronze の行をすべて残す。gold
+      は `is_latest_in_month` で要る行を選ぶ。
     columns:
       - name: snapshot_date
         description: 残高の日付。export の「日付」列 (bronze の `date`) である。
