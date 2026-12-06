@@ -4,8 +4,6 @@ from pathlib import Path
 
 import duckdb
 
-from tests.transformation.load_fixture_bronze import load_fixture_bronze
-
 PROJECT_DIR = Path(__file__).resolve().parents[2] / "transformation"
 
 
@@ -14,14 +12,6 @@ def connect_lake(lake_dir: Path) -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
     con.execute(f"ATTACH 'ducklake:sqlite:{lake_dir / 'dozou.sqlite'}' AS dozou (READ_ONLY)")
     return con
-
-
-def load_bronze(lake_dir: Path, work_dir: Path) -> None:
-    """Load the fictional MoneyForward fixtures into the bronze layer of the lake in lake_dir.
-
-    The inbox and dlt's pipeline state go under work_dir, never the shared ~/.dlt/.
-    """
-    load_fixture_bronze(lake_dir, work_dir)
 
 
 def columns(con: duckdb.DuckDBPyConnection, schema: str, table: str) -> list[tuple[str, str]]:
