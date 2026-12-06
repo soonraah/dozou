@@ -26,7 +26,7 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `docs/superpowers/plans/` | spec を実装する計画 |
 | `pyproject.toml` / `uv.lock` | Python の依存関係。uv で管理する |
 | `.tool-versions` | asdf で固定する CLI の version (uv、ponytail の hook が使う node など) |
-| `.pre-commit-config.yaml` | commit 時の check (Conventional Commits、black、flake8、pymarkdown) |
+| `.pre-commit-config.yaml` | commit 時の check (Conventional Commits、black、flake8、pymarkdown、SQLFluff) |
 | `.github/` | PR template |
 | `.claude/settings.json` | Claude Code の project 設定 (sandbox の書き込み許可、plugin の `dbt@dbt-agent-marketplace`: dbt の agent skills、`superpowers@claude-plugins-official`: spec → plan → 実装の flow、`ponytail@ponytail`: 実装を最小にする常駐の mode と `/ponytail-review` など。marketplace は自動更新) |
 | `.claude/rules/` | Claude Code が session の起動時に読む rules (`pytest.md`: pytest の test の書き方) |

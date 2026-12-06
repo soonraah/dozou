@@ -103,6 +103,26 @@ dbt-osmosis は column を lake から読むので、script は `tmp/` の下に
 source の column は fixture から取り込んだ bronze で決まる。
 YAML の書式 (折り返し、key の並び) は dbt-osmosis が書き出したものを正とする。
 
+### SQLFluff
+
+pre-commit の hook (`sqlfluff`) は、`transformation/models/` の SQL を SQLFluff で lint する。
+設定は repo の root の `.sqlfluff` にあり、予約語、関数名、識別子、literal、型名を小文字に揃え、1 行を 120 文字までにする。
+hook は lint だけで、file は書き換えない。
+手で lint するとき、直すときは、repo の root で次を実行する。
+
+```bash
+DOZOU_LAKE_DIR=tmp/sqlfluff-lake uv run --frozen sqlfluff lint transformation/models
+```
+
+```bash
+DOZOU_LAKE_DIR=tmp/sqlfluff-lake uv run --frozen sqlfluff fix transformation/models
+```
+
+SQLFluff は dbt templater で model を compile してから lint する。
+compile は dbt の profile を読み、profile は `DOZOU_LAKE_DIR` が未設定だと実データの lake を指すので、`tmp/` の下に向ける。
+lint は lake を開かず、この directory も作られない。
+`transformation/macros/` の macro は、dbt templater が lint しない。
+
 ## 進め方
 
 - feature の状態と完了の証拠は [feature_list.json](feature_list.json) にある。
