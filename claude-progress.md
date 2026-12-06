@@ -663,9 +663,9 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - 最初の whole-branch review (opus): Critical 0、Important 1 (templater の衝突、追記で直した)、Minor 4。
   - `/ponytail-review`: Should fix 1 (hook が `.sqlfluff` などの変更で動かない、直した)。Verdict: fix 1 first。
   - 修正の re-review (opus): Critical 0、Important 0、Minor 5。見送った 4 件:
-    - sqlfluff hook の trigger に macro、`dbt_project.yml`、`profiles.yml`、model の YAML が入っていない。
+    - sqlfluff hook の trigger に macro、`dbt_project.yml`、`profiles.yml`、model の YAML が入っていない。→ PR #29 で本人の指示により直した。
     - `sqlfluff.sh` は dbt の生成物を `transformation/target` に書く (手での dbt の partial parse が無効になり得る)。
-    - plan の Task 3 Step 1 が README の禁じる `uv run --group yaml` を使う (直後に `uv sync` する)。
+    - plan の Task 3 Step 1 が README の禁じる `uv run --group yaml` を使う (直後に `uv sync` する)。→ PR #29 で本人の指示により直した。plan の手順を使い捨ての venv での確認に変え (scratchpad の venv で FAIL、main の `.venv` で PASS を確かめた)、README に戻し方 (`uv sync --frozen`) を足した。
     - 新しい machine では、最初の dbt-yaml hook で `yaml` group を取りに network を使う。
 - Issues:
   - none
@@ -674,3 +674,4 @@ Interventions は、日曜の振り返りで人間の介入の回数と種類を
   - decision: Issue の意図 (統一性と表記揺れを揃える linter) を答えた。
   - decision: dbt templater の案 (A) を選び、spec と plan を承認し、Native の実行を選んだ。
   - decision: templater の衝突の解決策の調査を依頼し、推奨案 (dbt-osmosis を `.venv-yaml` に分ける) を選んだ。
+  - decision: re-review の Minor 1 (hook の trigger) と 3 (plan の手順) を直すよう指示した。`pre-commit run sqlfluff --files` で macro、`dbt_project.yml`、`profiles.yml`、model の YAML は Passed、README と `dbt_yaml.sh` は Skipped。

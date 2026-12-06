@@ -129,6 +129,7 @@ dbt-osmosis は、main の `.venv` ではなく `.venv-yaml` で動く (`pyproje
 dbt-osmosis の依存の dbt-core-interface も `dbt` という名前の templater を登録し、同じ環境にあると `sqlfluff-templater-dbt` と入れ替わるためである。
 `.venv-yaml` は `transformation/scripts/dbt_yaml.sh` が `uv run` で作るので、手で用意しなくてよい。
 `uv run --group yaml` のように、main の `.venv` に `yaml` group を入れない。
+入れてしまったときは、`uv sync --frozen` で main の `.venv` から外す。
 
 ## 進め方
 

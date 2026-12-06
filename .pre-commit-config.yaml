@@ -26,7 +26,8 @@ repos:
         entry: uv run --frozen pymarkdown scan
         language: system
         types: [markdown]
-      # Lints every model each time, so a change of the rules or the versions is checked too.
+      # Lints every model each time, so a change of the rules, the versions or what the compile reads
+      # (macros, dbt_project.yml, profiles.yml, the model YAML) is checked too.
       # See transformation/scripts/sqlfluff.sh.
       - id: sqlfluff
         name: sqlfluff
@@ -34,7 +35,7 @@ repos:
         language: system
         pass_filenames: false
         require_serial: true
-        files: ^(transformation/models/.*\.sql|\.sqlfluff|pyproject\.toml|uv\.lock|transformation/scripts/(sqlfluff|throwaway_lake)\.sh)$
+        files: ^(transformation/(models|macros)/|transformation/(dbt_project|profiles)\.yml$|transformation/scripts/(sqlfluff|throwaway_lake)\.sh$|\.sqlfluff$|pyproject\.toml$|uv\.lock$)
       # Builds a throwaway lake under tmp/, so it runs only when the models, the YAML,
       # what decides the bronze columns or the dbt and dbt-osmosis versions change. See transformation/scripts/dbt_yaml.sh.
       - id: dbt-yaml
