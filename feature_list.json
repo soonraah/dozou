@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "finance-gold",
+      "name": "MoneyForward gold models",
+      "description": "MoneyForward の silver から gld_finance の dim_category、fct_transactions、fct_asset_snapshots を table で作り、sample の model を消す (Issue #19)",
+      "spec": "docs/superpowers/specs/2026-12-07-finance-gold-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "sqlfluff",
       "name": "SQLFluff",
       "description": "SQLFluff (sqlfluff-templater-dbt) で dbt model の SQL を lint し、pre-commit で check する。予約語などは小文字に揃える。dbt-osmosis は .venv-yaml に分ける (Issue #24)",
