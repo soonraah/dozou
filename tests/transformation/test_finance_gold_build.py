@@ -8,6 +8,17 @@ from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 DIM_CATEGORY_COLUMNS = [("category_key", "VARCHAR"), ("major_category", "VARCHAR"), ("minor_category", "VARCHAR")]
 
+FCT_TRANSACTION_COLUMNS = [
+    ("transaction_id", "VARCHAR"),
+    ("transaction_date", "DATE"),
+    ("transaction_month", "DATE"),
+    ("category_key", "VARCHAR"),
+    ("description", "VARCHAR"),
+    ("amount_jpy", "BIGINT"),
+    ("financial_institution", "VARCHAR"),
+    ("memo", "VARCHAR"),
+]
+
 FIXTURE_CATEGORIES = {
     ("食費", "食料品"),
     ("収入", "給与"),
@@ -74,3 +85,46 @@ class TestFinanceGold:
         assert (None in {minor for _, minor in rows}) is True
         assert all(key is not None for key, _ in rows)
         assert len({key for key, _ in rows}) == len(rows)
+
+    @pytest.mark.criterion("finance-gold", "2.1")
+    def test_writes_fct_transactions_as_a_table(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert table_type(con, "gld_finance", "fct_transactions") == "BASE TABLE"
+            assert columns(con, "gld_finance", "fct_transactions") == FCT_TRANSACTION_COLUMNS
+
+    @pytest.mark.criterion("finance-gold", "2.2")
+    def test_keeps_the_calculated_non_transfer_transactions(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        dbt_env.dbt("build")
+
+        # Then
+        shared = "transaction_id, transaction_date, description, amount_jpy, financial_institution, memo"
+        with connect_lake(dbt_env.lake_dir) as con:
+            gold = con.sql(f"SELECT {shared} FROM dozou.gld_finance.fct_transactions ORDER BY 1").fetchall()
+            silver = con.sql(
+                f"SELECT {shared} FROM dozou.slv_money_forward.transactions "
+                "WHERE NOT is_transfer AND is_calculation_target ORDER BY 1"
+            ).fetchall()
+            (wrong_months,) = con.sql(
+                "SELECT count(*) FROM dozou.gld_finance.fct_transactions "
+                "WHERE transaction_month <> date_trunc('month', transaction_date)"
+            ).fetchone()
+            (joined,) = con.sql(
+                "SELECT count(*) FROM dozou.gld_finance.fct_transactions "
+                "INNER JOIN dozou.gld_finance.dim_category USING (category_key)"
+            ).fetchone()
+        assert gold == silver
+        assert len(gold) == 5
+        assert wrong_months == 0
+        assert joined == 5

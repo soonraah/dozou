@@ -18,3 +18,18 @@ unit_tests:
         - {major_category: "食費", minor_category: "カフェ"}
         - {major_category: "a", minor_category: "bc"}
         - {major_category: "ab", minor_category: "c"}
+
+  - name: finance__fct_transactions__keeps_calculated_non_transfer_transactions
+    description: 振替の明細と計算対象外の明細を除き、支出と収入の明細を残す。`transaction_month` は明細の月の 1 日になる。
+    model: finance__fct_transactions
+    given:
+      - input: ref('money_forward__transactions')
+        rows:
+          - {transaction_id: "expense", transaction_date: 2026-01-28, amount_jpy: -1200, is_transfer: false, is_calculation_target: true}
+          - {transaction_id: "income", transaction_date: 2026-02-01, amount_jpy: 250000, is_transfer: false, is_calculation_target: true}
+          - {transaction_id: "transfer", transaction_date: 2026-02-20, amount_jpy: -15000, is_transfer: true, is_calculation_target: false}
+          - {transaction_id: "not_calculated", transaction_date: 2026-02-21, amount_jpy: -500, is_transfer: false, is_calculation_target: false}
+    expect:
+      rows:
+        - {transaction_id: "expense", amount_jpy: -1200, transaction_month: 2026-01-01}
+        - {transaction_id: "income", amount_jpy: 250000, transaction_month: 2026-02-01}
