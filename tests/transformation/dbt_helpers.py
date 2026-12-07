@@ -40,3 +40,11 @@ def table_type(con: duckdb.DuckDBPyConnection, schema: str, table: str) -> str |
         f"AND table_schema = '{schema}' AND table_name = '{table}'"
     ).fetchone()
     return row[0] if row else None
+
+
+def gold_rows(con: duckdb.DuckDBPyConnection) -> dict[str, list[tuple]]:
+    """Every row of each gld_finance table, in a stable order."""
+    return {
+        table: con.sql(f"SELECT * FROM dozou.gld_finance.{table} ORDER BY ALL").fetchall()
+        for table in ["dim_category", "fct_transactions", "fct_asset_snapshots"]
+    }

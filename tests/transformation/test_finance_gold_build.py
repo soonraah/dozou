@@ -3,9 +3,9 @@
 import datetime as dt
 
 import pytest
-from dbt_helpers import columns, connect_lake, table_type
+from dbt_helpers import columns, connect_lake, gold_rows, table_type
 
-from tests.ingestion.money_forward_helpers import JAN, rewrite
+from tests.ingestion.money_forward_helpers import JAN, drop_line, rewrite
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 DIM_CATEGORY_COLUMNS = [("category_key", "VARCHAR"), ("major_category", "VARCHAR"), ("minor_category", "VARCHAR")]
@@ -38,6 +38,9 @@ FIXTURE_CATEGORIES = {
     ("教養・教育", "書籍"),
     ("水道・光熱費", "電気代"),
 }
+
+
+ASSETS = "資産推移月次.csv"
 
 
 def reload_bronze(lake_dir, work_dir) -> None:
@@ -189,3 +192,84 @@ class TestFinanceGold:
             dt.date(2026, 3, 3),
         }
         assert (dt.date(2026, 3, 1), "cash_and_deposits", dt.date(2026, 3, 3), 500000) in gold
+
+    @pytest.mark.criterion("finance-gold", "2.4")
+    def test_reflects_bronze_changes_to_past_months(self, dbt_env, tmp_path, monkeypatch):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        dbt_env.dbt("build")
+        inbox = tmp_path / "inbox"
+        drop_line(inbox / JAN, "架空カフェ")
+        rewrite(inbox / JAN, '"-1200"', '"-1300"')
+        rewrite(inbox / ASSETS, '"2026/01/31","1050000","460000"', '"2026/01/31","1060000","470000"')
+        reload_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            rebuilt = gold_rows(con)
+            amounts = dict(con.sql("SELECT description, amount_jpy FROM dozou.gld_finance.fct_transactions").fetchall())
+            (cash,) = con.sql(
+                "SELECT amount_jpy FROM dozou.gld_finance.fct_asset_snapshots "
+                "WHERE snapshot_month = DATE '2026-01-01' AND asset_type = 'cash_and_deposits'"
+            ).fetchone()
+        assert "架空カフェ" not in amounts
+        assert amounts["架空ストア①"] == -1300
+        assert cash == 470000
+        fresh_lake = tmp_path / "fresh_lake"
+        fresh_lake.mkdir()
+        from ingestion.money_forward import run
+
+        run(inbox.as_uri(), fresh_lake, tmp_path / "fresh_pipelines")
+        monkeypatch.setenv("DOZOU_LAKE_DIR", str(fresh_lake))
+        assert dbt_env.dbt("build").success
+        with connect_lake(fresh_lake) as con:
+            assert gold_rows(con) == rebuilt
+
+    @pytest.mark.criterion("finance-gold", "2.5")
+    def test_changes_nothing_when_built_twice(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        dbt_env.dbt("build")
+        with connect_lake(dbt_env.lake_dir) as con:
+            before = gold_rows(con)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        assert all(before.values())
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert gold_rows(con) == before
+
+    @pytest.mark.criterion("finance-gold", "2.6")
+    def test_runs_the_key_and_relationship_tests(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        tests = [
+            r
+            for r in result.result.results
+            if r.node.resource_type == "test" and r.node.attached_node.startswith("model.dozou.finance__")
+        ]
+        # A model-level test has no column_name; its kwargs hold the expression it checks.
+        found = {
+            (r.node.test_metadata.name, r.node.attached_node, r.node.test_metadata.kwargs["column_name"]) for r in tests
+        }
+        assert found >= {
+            ("unique", "model.dozou.finance__dim_category", "category_key"),
+            ("not_null", "model.dozou.finance__dim_category", "category_key"),
+            ("unique", "model.dozou.finance__fct_transactions", "transaction_id"),
+            ("not_null", "model.dozou.finance__fct_transactions", "transaction_id"),
+            ("relationships", "model.dozou.finance__fct_transactions", "category_key"),
+            ("unique", "model.dozou.finance__fct_asset_snapshots", "snapshot_month || '|' || asset_type"),
+        }
+        assert all(r.status == "pass" for r in tests)
