@@ -3,7 +3,7 @@
 import datetime as dt
 
 import pytest
-from dbt_helpers import bronze_rows, columns, connect_lake
+from dbt_helpers import bronze_rows, columns, connect_lake, table_type
 
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
@@ -34,14 +34,6 @@ ASSET_SNAPSHOT_COLUMNS = [
 ]
 
 SILVER_VIEWS = {"transactions": "transaction_id", "asset_snapshots": "snapshot_date"}
-
-
-def table_type(con, schema: str, table: str) -> str | None:
-    row = con.sql(
-        "SELECT table_type FROM information_schema.tables WHERE table_catalog = 'dozou' "
-        f"AND table_schema = '{schema}' AND table_name = '{table}'"
-    ).fetchone()
-    return row[0] if row else None
 
 
 def silver_rows(con) -> dict[str, list[tuple]]:

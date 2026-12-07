@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: finance__dim_category
+    description: 1 行 = MoneyForward の分類 (大項目と中項目の組) 1 つ。silver の明細のすべての行 (振替や計算対象外の行を含む) から組を取る。
+    columns:
+      - name: category_key
+        description: >-
+          大項目と中項目の組の hash。macro `category_key` で計算し、fact も同じ式で dim を参照する。どちらかが NULL でも NULL にならない。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: major_category
+        description: MoneyForward の分類の大項目。export の「大項目」列のままである。
+        data_type: VARCHAR
+      - name: minor_category
+        description: MoneyForward の分類の中項目。export の「中項目」列のままである。
+        data_type: VARCHAR

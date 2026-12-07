@@ -1,0 +1,20 @@
+version: 2
+
+unit_tests:
+  - name: finance__dim_category__lists_each_category_once
+    description: 同じ大項目と中項目の組が複数の明細にあっても 1 行になる。大項目が同じで中項目が違う組と、連結すると同じ文字列になる組は別の行になる。
+    model: finance__dim_category
+    given:
+      - input: ref('money_forward__transactions')
+        rows:
+          - {major_category: "食費", minor_category: "食料品"}
+          - {major_category: "食費", minor_category: "食料品"}
+          - {major_category: "食費", minor_category: "カフェ"}
+          - {major_category: "a", minor_category: "bc"}
+          - {major_category: "ab", minor_category: "c"}
+    expect:
+      rows:
+        - {major_category: "食費", minor_category: "食料品"}
+        - {major_category: "食費", minor_category: "カフェ"}
+        - {major_category: "a", minor_category: "bc"}
+        - {major_category: "ab", minor_category: "c"}
