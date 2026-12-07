@@ -4,20 +4,11 @@ import dataclasses
 import shutil
 from pathlib import Path
 
-import duckdb
 import pytest
 from dbt.adapters.duckdb.connections import DuckDBConnectionManager
-from dbt_helpers import PROJECT_DIR, bronze_rows, connect_lake
+from dbt_helpers import PROJECT_DIR, bronze_rows, connect_lake, gold_rows
 
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
-
-SAMPLE_TABLES = {"examples": "dozou.slv_sample.examples", "fct_examples": "dozou.gld_sample.fct_examples"}
-
-
-def sample_rows(con: duckdb.DuckDBPyConnection) -> dict[str, list[tuple]]:
-    return {
-        name: con.sql(f"SELECT * FROM {table} ORDER BY example_id").fetchall() for name, table in SAMPLE_TABLES.items()
-    }
 
 
 class TestDbtProject:
@@ -31,7 +22,7 @@ class TestDbtProject:
 
     @pytest.mark.criterion("dbt-project", "2.2")
     @pytest.mark.criterion("silver-by-source", "2")
-    def test_writes_the_sample_models_with_the_naming_rules(self, dbt_env, tmp_path):
+    def test_writes_the_models_with_the_naming_rules(self, dbt_env, tmp_path):
         # Given
         load_fixture_bronze(dbt_env.lake_dir, tmp_path)
 
@@ -54,20 +45,19 @@ class TestDbtProject:
             ]
             tables = con.sql(
                 "SELECT table_schema, table_name, table_type FROM information_schema.tables "
-                "WHERE table_catalog = 'dozou' AND table_schema IN ('gld_sample', 'slv_money_forward', 'slv_sample') "
+                "WHERE table_catalog = 'dozou' AND table_schema IN ('gld_finance', 'slv_money_forward') "
                 "ORDER BY ALL"
             ).fetchall()
-            rows = sample_rows(con)
-        assert schemas == ["gld_finance", "gld_sample", "main", "slv_money_forward", "slv_sample"]
+            rows = gold_rows(con)
+        assert schemas == ["gld_finance", "main", "slv_money_forward"]
         assert tables == [
-            ("gld_sample", "fct_examples", "BASE TABLE"),
+            ("gld_finance", "dim_category", "BASE TABLE"),
+            ("gld_finance", "fct_asset_snapshots", "BASE TABLE"),
+            ("gld_finance", "fct_transactions", "BASE TABLE"),
             ("slv_money_forward", "asset_snapshots", "VIEW"),
             ("slv_money_forward", "transactions", "VIEW"),
-            ("slv_sample", "examples", "VIEW"),
         ]
-        assert rows["fct_examples"] == rows["examples"]
-        assert len(rows["examples"]) == 100
-        assert rows["examples"][0] == (1, "example 1")
+        assert all(rows.values())
 
     @pytest.mark.criterion("dbt-project", "2.3")
     def test_writes_the_gold_table_as_parquet_files(self, dbt_env, tmp_path):
@@ -82,7 +72,8 @@ class TestDbtProject:
             files = [
                 Path(f)
                 for (f,) in con.sql(
-                    "SELECT data_file FROM ducklake_list_files('dozou', 'fct_examples', schema => 'gld_sample')"
+                    # Not fct_transactions: DuckLake inlines a table that small (5 rows) into the catalog.
+                    "SELECT data_file FROM ducklake_list_files('dozou', 'fct_asset_snapshots', schema => 'gld_finance')"
                 ).fetchall()
             ]
         assert files
@@ -95,7 +86,7 @@ class TestDbtProject:
         load_fixture_bronze(dbt_env.lake_dir, tmp_path)
         dbt_env.dbt("build")
         with connect_lake(dbt_env.lake_dir) as con:
-            before = sample_rows(con)
+            before = gold_rows(con)
 
         # When
         result = dbt_env.dbt("build")
@@ -103,7 +94,7 @@ class TestDbtProject:
         # Then
         assert result.success
         with connect_lake(dbt_env.lake_dir) as con:
-            assert sample_rows(con) == before
+            assert gold_rows(con) == before
 
     @pytest.mark.criterion("dbt-project", "2.5")
     def test_leaves_bronze_unchanged_when_the_lake_holds_dlt_tables(self, dbt_env, tmp_path):
@@ -120,7 +111,7 @@ class TestDbtProject:
         assert all(before.values())
         with connect_lake(dbt_env.lake_dir) as con:
             assert bronze_rows(con) == before
-            assert len(sample_rows(con)["fct_examples"]) == 100
+            assert len(gold_rows(con)["fct_transactions"]) == 5
 
     @pytest.mark.criterion("dbt-project", "2.6")
     @pytest.mark.parametrize(
@@ -207,4 +198,4 @@ class TestDbtProject:
         # Then
         assert result.success
         with connect_lake(other) as con:
-            assert len(sample_rows(con)["fct_examples"]) == 100
+            assert len(gold_rows(con)["fct_transactions"]) == 5
