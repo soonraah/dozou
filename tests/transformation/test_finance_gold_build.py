@@ -1,5 +1,7 @@
 """Building the finance gold models in transformation/ from the fixture bronze in tmp_path."""
 
+import datetime as dt
+
 import pytest
 from dbt_helpers import columns, connect_lake, table_type
 
@@ -18,6 +20,15 @@ FCT_TRANSACTION_COLUMNS = [
     ("financial_institution", "VARCHAR"),
     ("memo", "VARCHAR"),
 ]
+
+FCT_ASSET_SNAPSHOT_COLUMNS = [
+    ("snapshot_month", "DATE"),
+    ("asset_type", "VARCHAR"),
+    ("snapshot_date", "DATE"),
+    ("amount_jpy", "BIGINT"),
+]
+
+ASSET_TYPES = {"cash_and_deposits", "stocks", "investment_trusts", "bonds", "crypto", "pension", "points"}
 
 FIXTURE_CATEGORIES = {
     ("食費", "食料品"),
@@ -128,3 +139,53 @@ class TestFinanceGold:
         assert len(gold) == 5
         assert wrong_months == 0
         assert joined == 5
+
+    @pytest.mark.criterion("finance-gold", "2.1")
+    def test_writes_fct_asset_snapshots_as_a_table(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert table_type(con, "gld_finance", "fct_asset_snapshots") == "BASE TABLE"
+            assert columns(con, "gld_finance", "fct_asset_snapshots") == FCT_ASSET_SNAPSHOT_COLUMNS
+
+    @pytest.mark.criterion("finance-gold", "2.3")
+    def test_keeps_the_latest_snapshot_of_each_month_by_asset_type(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        dbt_env.dbt("build")
+
+        # Then
+        with connect_lake(dbt_env.lake_dir) as con:
+            gold = con.sql(
+                "SELECT snapshot_month, asset_type, snapshot_date, amount_jpy "
+                "FROM dozou.gld_finance.fct_asset_snapshots ORDER BY ALL"
+            ).fetchall()
+            silver = con.sql(
+                "SELECT date_trunc('month', snapshot_date)::date, replace(asset_type, '_jpy', ''), "
+                "snapshot_date, amount "
+                "FROM (UNPIVOT (SELECT * EXCLUDE (total_jpy, is_latest_in_month) "
+                "FROM dozou.slv_money_forward.asset_snapshots WHERE is_latest_in_month) "
+                "ON COLUMNS(* EXCLUDE (snapshot_date)) INTO NAME asset_type VALUE amount) ORDER BY ALL"
+            ).fetchall()
+        assert gold == silver
+        assert len(gold) == 28
+        assert {(month, asset_type) for month, asset_type, _, _ in gold} == {
+            (month, asset_type)
+            for month in [dt.date(2025, 12, 1), dt.date(2026, 1, 1), dt.date(2026, 2, 1), dt.date(2026, 3, 1)]
+            for asset_type in ASSET_TYPES
+        }
+        assert {snapshot_date for _, _, snapshot_date, _ in gold} == {
+            dt.date(2025, 12, 31),
+            dt.date(2026, 1, 31),
+            dt.date(2026, 2, 28),
+            dt.date(2026, 3, 3),
+        }
+        assert (dt.date(2026, 3, 1), "cash_and_deposits", dt.date(2026, 3, 3), 500000) in gold

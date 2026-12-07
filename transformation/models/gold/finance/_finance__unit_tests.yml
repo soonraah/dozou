@@ -33,3 +33,21 @@ unit_tests:
       rows:
         - {transaction_id: "expense", amount_jpy: -1200, transaction_month: 2026-01-01}
         - {transaction_id: "income", amount_jpy: 250000, transaction_month: 2026-02-01}
+
+  - name: finance__fct_asset_snapshots__keeps_the_latest_snapshot_by_asset_type
+    description: '`is_latest_in_month` が true の行だけを使い、資産の種類ごとの 7 行にする。`total_jpy` は持ち込まない。当月の最新の行 (月末でない日) もその月の値になる。'
+    model: finance__fct_asset_snapshots
+    given:
+      - input: ref('money_forward__asset_snapshots')
+        rows:
+          - {snapshot_date: 2026-03-02, total_jpy: 9, cash_and_deposits_jpy: 9, stocks_jpy: 9, investment_trusts_jpy: 9, bonds_jpy: 9, crypto_jpy: 9, pension_jpy: 9, points_jpy: 9, is_latest_in_month: false}
+          - {snapshot_date: 2026-03-03, total_jpy: 28, cash_and_deposits_jpy: 1, stocks_jpy: 2, investment_trusts_jpy: 3, bonds_jpy: 4, crypto_jpy: 5, pension_jpy: 6, points_jpy: 7, is_latest_in_month: true}
+    expect:
+      rows:
+        - {snapshot_month: 2026-03-01, asset_type: "cash_and_deposits", snapshot_date: 2026-03-03, amount_jpy: 1}
+        - {snapshot_month: 2026-03-01, asset_type: "stocks", snapshot_date: 2026-03-03, amount_jpy: 2}
+        - {snapshot_month: 2026-03-01, asset_type: "investment_trusts", snapshot_date: 2026-03-03, amount_jpy: 3}
+        - {snapshot_month: 2026-03-01, asset_type: "bonds", snapshot_date: 2026-03-03, amount_jpy: 4}
+        - {snapshot_month: 2026-03-01, asset_type: "crypto", snapshot_date: 2026-03-03, amount_jpy: 5}
+        - {snapshot_month: 2026-03-01, asset_type: "pension", snapshot_date: 2026-03-03, amount_jpy: 6}
+        - {snapshot_month: 2026-03-01, asset_type: "points", snapshot_date: 2026-03-03, amount_jpy: 7}

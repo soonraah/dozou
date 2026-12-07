@@ -51,3 +51,29 @@ models:
       - name: memo
         description: 利用者が明細に付けたメモ。export の「メモ」列のままである。
         data_type: VARCHAR
+  - name: finance__fct_asset_snapshots
+    description: >-
+      1 行 = ある月の、ある資産の種類の残高。silver の `is_latest_in_month` の行を、資産の種類ごとの縦持ちにする。`total_jpy` は種類ごとの和なので持ち込まない。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_month || '|' || asset_type
+    columns:
+      - name: snapshot_month
+        description: 残高の月の 1 日。`asset_type` との組で行が決まる。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: asset_type
+        description: >-
+          資産の種類。silver の column 名から `_jpy` を落とした値 (`cash_and_deposits`、`stocks`、`investment_trusts`、`bonds`、`crypto`、`pension`、`points`)
+          である。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: snapshot_date
+        description: 値を取った日。過去の月は月末の日、当月はそれまでに取り込んだ最新の日である。
+        data_type: DATE
+      - name: amount_jpy
+        description: その日の資産の種類の残高 (円)。MoneyForward が export した値のままである。
+        data_type: BIGINT
