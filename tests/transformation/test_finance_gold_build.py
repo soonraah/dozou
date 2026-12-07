@@ -65,6 +65,34 @@ class TestFinanceGold:
             assert table_type(con, "gld_finance", "dim_category") == "BASE TABLE"
             assert columns(con, "gld_finance", "dim_category") == DIM_CATEGORY_COLUMNS
 
+    @pytest.mark.criterion("finance-gold", "2.1")
+    def test_writes_fct_transactions_as_a_table(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert table_type(con, "gld_finance", "fct_transactions") == "BASE TABLE"
+            assert columns(con, "gld_finance", "fct_transactions") == FCT_TRANSACTION_COLUMNS
+
+    @pytest.mark.criterion("finance-gold", "2.1")
+    def test_writes_fct_asset_snapshots_as_a_table(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            assert table_type(con, "gld_finance", "fct_asset_snapshots") == "BASE TABLE"
+            assert columns(con, "gld_finance", "fct_asset_snapshots") == FCT_ASSET_SNAPSHOT_COLUMNS
+
     @pytest.mark.criterion("finance-gold", "2.2")
     def test_lists_each_category_of_silver_once(self, dbt_env, tmp_path):
         # Given
@@ -82,37 +110,6 @@ class TestFinanceGold:
         assert len(rows) == len(FIXTURE_CATEGORIES)
         assert all(key is not None for key, _, _ in rows)
         assert len({key for key, _, _ in rows}) == len(rows)
-
-    def test_keys_categories_with_a_null_part(self, dbt_env, tmp_path):
-        # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
-        rewrite(tmp_path / "inbox" / JAN, '"食料品"', '""')
-        reload_bronze(dbt_env.lake_dir, tmp_path)
-
-        # When
-        result = dbt_env.dbt("build")
-
-        # Then
-        assert result.success
-        with connect_lake(dbt_env.lake_dir) as con:
-            rows = con.sql("SELECT category_key, minor_category FROM dozou.gld_finance.dim_category").fetchall()
-        assert (None in {minor for _, minor in rows}) is True
-        assert all(key is not None for key, _ in rows)
-        assert len({key for key, _ in rows}) == len(rows)
-
-    @pytest.mark.criterion("finance-gold", "2.1")
-    def test_writes_fct_transactions_as_a_table(self, dbt_env, tmp_path):
-        # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
-
-        # When
-        result = dbt_env.dbt("build")
-
-        # Then
-        assert result.success
-        with connect_lake(dbt_env.lake_dir) as con:
-            assert table_type(con, "gld_finance", "fct_transactions") == "BASE TABLE"
-            assert columns(con, "gld_finance", "fct_transactions") == FCT_TRANSACTION_COLUMNS
 
     @pytest.mark.criterion("finance-gold", "2.2")
     def test_keeps_the_calculated_non_transfer_transactions(self, dbt_env, tmp_path):
@@ -142,20 +139,6 @@ class TestFinanceGold:
         assert len(gold) == 5
         assert wrong_months == 0
         assert joined == 5
-
-    @pytest.mark.criterion("finance-gold", "2.1")
-    def test_writes_fct_asset_snapshots_as_a_table(self, dbt_env, tmp_path):
-        # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
-
-        # When
-        result = dbt_env.dbt("build")
-
-        # Then
-        assert result.success
-        with connect_lake(dbt_env.lake_dir) as con:
-            assert table_type(con, "gld_finance", "fct_asset_snapshots") == "BASE TABLE"
-            assert columns(con, "gld_finance", "fct_asset_snapshots") == FCT_ASSET_SNAPSHOT_COLUMNS
 
     @pytest.mark.criterion("finance-gold", "2.3")
     def test_keeps_the_latest_snapshot_of_each_month_by_asset_type(self, dbt_env, tmp_path):
@@ -273,3 +256,39 @@ class TestFinanceGold:
             ("unique", "model.dozou.finance__fct_asset_snapshots", "snapshot_month || '|' || asset_type"),
         }
         assert all(r.status == "pass" for r in tests)
+
+    def test_keys_categories_with_a_null_part(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        rewrite(tmp_path / "inbox" / JAN, '"食料品"', '""')
+        reload_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            rows = con.sql("SELECT category_key, minor_category FROM dozou.gld_finance.dim_category").fetchall()
+        assert None in {minor for _, minor in rows}
+        assert all(key is not None for key, _ in rows)
+        assert len({key for key, _ in rows}) == len(rows)
+
+    def test_keys_categories_apart_when_their_parts_join_alike(self, dbt_env, tmp_path):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        rewrite(tmp_path / "inbox" / JAN, '"食費","食料品"', '"a|b","c"')
+        rewrite(tmp_path / "inbox" / JAN, '"食費","カフェ"', '"a","b|c"')
+        reload_bronze(dbt_env.lake_dir, tmp_path)
+
+        # When
+        result = dbt_env.dbt("build")
+
+        # Then
+        assert result.success
+        with connect_lake(dbt_env.lake_dir) as con:
+            rows = con.sql(
+                "SELECT category_key, major_category, minor_category FROM dozou.gld_finance.dim_category"
+            ).fetchall()
+        assert {("a|b", "c"), ("a", "b|c")} <= {(major, minor) for _, major, minor in rows}
+        assert len({key for key, _, _ in rows}) == len(rows)

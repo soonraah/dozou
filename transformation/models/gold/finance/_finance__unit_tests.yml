@@ -27,7 +27,7 @@ unit_tests:
         rows:
           - {transaction_id: "expense", transaction_date: 2026-01-28, amount_jpy: -1200, is_transfer: false, is_calculation_target: true}
           - {transaction_id: "income", transaction_date: 2026-02-01, amount_jpy: 250000, is_transfer: false, is_calculation_target: true}
-          - {transaction_id: "transfer", transaction_date: 2026-02-20, amount_jpy: -15000, is_transfer: true, is_calculation_target: false}
+          - {transaction_id: "transfer", transaction_date: 2026-02-20, amount_jpy: -15000, is_transfer: true, is_calculation_target: true}
           - {transaction_id: "not_calculated", transaction_date: 2026-02-21, amount_jpy: -500, is_transfer: false, is_calculation_target: false}
     expect:
       rows:

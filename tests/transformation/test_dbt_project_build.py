@@ -22,6 +22,7 @@ class TestDbtProject:
 
     @pytest.mark.criterion("dbt-project", "2.2")
     @pytest.mark.criterion("silver-by-source", "2")
+    @pytest.mark.criterion("finance-gold", "2.1")
     def test_writes_the_models_with_the_naming_rules(self, dbt_env, tmp_path):
         # Given
         load_fixture_bronze(dbt_env.lake_dir, tmp_path)
