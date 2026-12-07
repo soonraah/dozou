@@ -677,3 +677,38 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: dbt templater の案 (A) を選び、spec と plan を承認し、Native の実行を選んだ。
   - decision: templater の衝突の解決策の調査を依頼し、推奨案 (dbt-osmosis を `.venv-yaml` に分ける) を選んだ。
   - decision: re-review の Minor 1 (hook の trigger) と 3 (plan の手順) を直すよう指示した。`pre-commit run sqlfluff --files` で macro、`dbt_project.yml`、`profiles.yml`、model の YAML は Passed、README と `dbt_yaml.sh` は Skipped。
+
+### 2026-12-08 — feat/finance-gold
+
+- Feature: finance-gold
+- Goal: MoneyForward の silver から `gld_finance` の dim と fact を作る (Issue #19)。最初に見たいのは月ごと・分類ごとの支出と資産の推移。
+- What was done:
+  - spec `docs/superpowers/specs/2026-12-07-finance-gold-design.md` と plan `docs/superpowers/plans/2026-12-08-finance-gold.md` を書いた。
+  - `gld_finance.dim_category` (大項目と中項目の組、key は macro `category_key` の hash)、`fct_transactions` (振替と計算対象外を除く明細、`transaction_month` 付き)、`fct_asset_snapshots` (`is_latest_in_month` の行を 7 種類の縦持ちに) を table で作った。unit test 3 つと pytest `tests/transformation/test_finance_gold_build.py` を足した。
+  - sample の model (`slv_sample`、`gld_sample`) と unit test を消し、`test_dbt_project_build.py` の test を `gld_finance` に付け替えた。`table_type` と `gold_rows` を `dbt_helpers.py` の共通の helper にした。
+  - naming.md に `<出来事>_month` を足し、sample の例外を消した。README の build の command を silver と gold にした。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 76 passed、step 6 unit test PASS=4)、`ls tmp | grep -c lake` = 0。
+  - 完了基準 3: unit test の期待値 (points の 7 → 8) を壊して step 6 を bash で実行 → exit 1 (FAIL 1)、lake は残らない、戻した。
+  - 完了基準 4: sample の grep が何も出力しない。
+  - review の修正: `not is_transfer` を外すと unit test が FAIL、`category_key` を `md5(coalesce||'|'||coalesce)` にすると `test_keys_categories_apart_when_their_parts_join_alike` が FAIL、どちらも戻して PASS。
+- Commits: 4f072d2、fb9517f、d11cb41、25e2808、92977f7、d4daa62、9e418cf、bcf8ec0、4ca2b88 ほかこの entry の commit
+- Decisions:
+  - model の形は最小の star schema (A)。日付、金融機関、資産の種類の dim は作らない。
+  - incremental は検討の後に見送り、3 つとも table にした (本人、2026-12-08)。経緯と退けた案は spec の Approaches にある。
+  - 実行方法は Native を選んだ。task が前の task の model に順に依存し、分けて渡す利点が小さいため。
+  - dbt-project 2.3 (parquet の file) の対象を、spec の `fct_transactions` ではなく `fct_asset_snapshots` にした。DuckLake は小さい table を catalog に inline する (使い捨ての lake で 5 行 → file 0、28 行 → file 1)。fixture の `fct_transactions` は 5 行のため。本人の確認を PR で求める。
+  - 完了基準 3 は README の block ではなく init.sh と同じ bash で実行した。最初に zsh で `throwaway_lake.sh` を source したら、関数の EXIT trap が関数を抜けた時点で動き、lake が 1 つ残った (消した)。
+- Review:
+  - whole-branch review (opus): Critical 0、Important 2 (振替の条件と key の分離を守る test がない、どちらも直した)、Minor 6。Minor 1 (test の並び順) と 2 (finance-gold 2.1 の marker) は pytest rules の違反なので直し、3 も直した。見送った 3 件:
+    - `reload_bronze` が `load_fixture_bronze` の inbox と pipelines の置き場所に依存する。
+    - 定数 `ASSETS` が他の定数と離れている。
+    - `unpivot` は NULL の値を落とす。今は `_parse_int` が空の金額を拒むので起きない。
+  - `/ponytail-review`: 指摘なし。Verdict: Ship。
+- Issues:
+  - 完了基準 6 (実データの lake での build と、行数と DuckDB UI の確認) が未実施。人間が行う。
+- Next: 本人が完了基準 6 を行い、結果を evidence に書いて `status` を `pass` にし、push して PR を作る。
+- Interventions:
+  - decision: 最初に見たいもの (月ごと・分類ごとの支出、資産の推移) を答え、model の形 A を選んだ。
+  - decision: incremental を検討し、var `months` で月を指定する形と fact をそろえる方針を出した後、table にすることを選んだ。
+  - decision: spec と plan を承認し、実装を始めるよう指示した。
