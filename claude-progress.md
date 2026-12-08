@@ -691,6 +691,7 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - `bash init.sh` → exit 0 (pytest 76 passed、step 6 unit test PASS=4)、`ls tmp | grep -c lake` = 0。
   - 完了基準 3: unit test の期待値 (points の 7 → 8) を壊して step 6 を bash で実行 → exit 1 (FAIL 1)、lake は残らない、戻した。
   - 完了基準 4: sample の grep が何も出力しない。
+  - 完了基準 6 (本人、2026-12-09): 実データの lake で build PASS=21、`fct_transactions` 224 = silver 224、`fct_asset_snapshots` 980 = 7 × 140、可視化の 2 つの query が結果を返した。
   - review の修正: `not is_transfer` を外すと unit test が FAIL、`category_key` を `md5(coalesce||'|'||coalesce)` にすると `test_keys_categories_apart_when_their_parts_join_alike` が FAIL、どちらも戻して PASS。
 - Commits: 4f072d2、fb9517f、d11cb41、25e2808、92977f7、d4daa62、9e418cf、bcf8ec0、4ca2b88 ほかこの entry の commit
 - Decisions:
@@ -706,9 +707,10 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
     - `unpivot` は NULL の値を落とす。今は `_parse_int` が空の金額を拒むので起きない。
   - `/ponytail-review`: 指摘なし。Verdict: Ship。
 - Issues:
-  - 完了基準 6 (実データの lake での build と、行数と DuckDB UI の確認) が未実施。人間が行う。
-- Next: 本人が完了基準 6 を行い、結果を evidence に書いて `status` を `pass` にし、push して PR を作る。
+  - none
+- Next: PR の review を受ける。
 - Interventions:
   - decision: 最初に見たいもの (月ごと・分類ごとの支出、資産の推移) を答え、model の形 A を選んだ。
   - decision: incremental を検討し、var `months` で月を指定する形と fact をそろえる方針を出した後、table にすることを選んだ。
   - decision: spec と plan を承認し、実装を始めるよう指示した。
+  - permission: 完了基準 6 として、実データの lake で dbt build (PASS=21) と行数の query を実行した (6.1: 224 = 224、6.2: 980 = 980、6.3: 14 行と 980 行)。
