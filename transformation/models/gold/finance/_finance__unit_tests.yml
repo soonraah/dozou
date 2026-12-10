@@ -1,0 +1,53 @@
+version: 2
+
+unit_tests:
+  - name: finance__dim_category__lists_each_category_once
+    description: 同じ大項目と中項目の組が複数の明細にあっても 1 行になる。大項目が同じで中項目が違う組と、連結すると同じ文字列になる組は別の行になる。
+    model: finance__dim_category
+    given:
+      - input: ref('money_forward__transactions')
+        rows:
+          - {major_category: "食費", minor_category: "食料品"}
+          - {major_category: "食費", minor_category: "食料品"}
+          - {major_category: "食費", minor_category: "カフェ"}
+          - {major_category: "a", minor_category: "bc"}
+          - {major_category: "ab", minor_category: "c"}
+    expect:
+      rows:
+        - {major_category: "食費", minor_category: "食料品"}
+        - {major_category: "食費", minor_category: "カフェ"}
+        - {major_category: "a", minor_category: "bc"}
+        - {major_category: "ab", minor_category: "c"}
+
+  - name: finance__fct_transactions__keeps_calculated_non_transfer_transactions
+    description: 振替の明細と計算対象外の明細を除き、支出と収入の明細を残す。`transaction_month` は明細の月の 1 日になる。
+    model: finance__fct_transactions
+    given:
+      - input: ref('money_forward__transactions')
+        rows:
+          - {transaction_id: "expense", transaction_date: 2026-01-28, amount_jpy: -1200, is_transfer: false, is_calculation_target: true}
+          - {transaction_id: "income", transaction_date: 2026-02-01, amount_jpy: 250000, is_transfer: false, is_calculation_target: true}
+          - {transaction_id: "transfer", transaction_date: 2026-02-20, amount_jpy: -15000, is_transfer: true, is_calculation_target: true}
+          - {transaction_id: "not_calculated", transaction_date: 2026-02-21, amount_jpy: -500, is_transfer: false, is_calculation_target: false}
+    expect:
+      rows:
+        - {transaction_id: "expense", amount_jpy: -1200, transaction_month: 2026-01-01}
+        - {transaction_id: "income", amount_jpy: 250000, transaction_month: 2026-02-01}
+
+  - name: finance__fct_asset_snapshots__keeps_the_latest_snapshot_by_asset_type
+    description: '`is_latest_in_month` が true の行だけを使い、資産の種類ごとの 7 行にする。`total_jpy` は持ち込まない。当月の最新の行 (月末でない日) もその月の値になる。'
+    model: finance__fct_asset_snapshots
+    given:
+      - input: ref('money_forward__asset_snapshots')
+        rows:
+          - {snapshot_date: 2026-03-02, total_jpy: 9, cash_and_deposits_jpy: 9, stocks_jpy: 9, investment_trusts_jpy: 9, bonds_jpy: 9, crypto_jpy: 9, pension_jpy: 9, points_jpy: 9, is_latest_in_month: false}
+          - {snapshot_date: 2026-03-03, total_jpy: 28, cash_and_deposits_jpy: 1, stocks_jpy: 2, investment_trusts_jpy: 3, bonds_jpy: 4, crypto_jpy: 5, pension_jpy: 6, points_jpy: 7, is_latest_in_month: true}
+    expect:
+      rows:
+        - {snapshot_month: 2026-03-01, asset_type: "cash_and_deposits", snapshot_date: 2026-03-03, amount_jpy: 1}
+        - {snapshot_month: 2026-03-01, asset_type: "stocks", snapshot_date: 2026-03-03, amount_jpy: 2}
+        - {snapshot_month: 2026-03-01, asset_type: "investment_trusts", snapshot_date: 2026-03-03, amount_jpy: 3}
+        - {snapshot_month: 2026-03-01, asset_type: "bonds", snapshot_date: 2026-03-03, amount_jpy: 4}
+        - {snapshot_month: 2026-03-01, asset_type: "crypto", snapshot_date: 2026-03-03, amount_jpy: 5}
+        - {snapshot_month: 2026-03-01, asset_type: "pension", snapshot_date: 2026-03-03, amount_jpy: 6}
+        - {snapshot_month: 2026-03-01, asset_type: "points", snapshot_date: 2026-03-03, amount_jpy: 7}

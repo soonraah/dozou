@@ -1,0 +1,79 @@
+version: 2
+models:
+  - name: finance__dim_category
+    description: 1 行 = MoneyForward の分類 (大項目と中項目の組) 1 つ。silver の明細のすべての行 (振替や計算対象外の行を含む) から組を取る。
+    columns:
+      - name: category_key
+        description: >-
+          大項目と中項目の組の hash。macro `category_key` で計算し、fact も同じ式で dim を参照する。どちらかが NULL でも NULL にならない。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: major_category
+        description: MoneyForward の分類の大項目。export の「大項目」列のままである。
+        data_type: VARCHAR
+      - name: minor_category
+        description: MoneyForward の分類の中項目。export の「中項目」列のままである。
+        data_type: VARCHAR
+  - name: finance__fct_transactions
+    description: 1 行 = 収支の計算に含める家計簿の明細 1 件。振替と計算対象外の明細を除き、支出と収入を残す。支出は `amount_jpy < 0` の行である。
+    columns:
+      - name: transaction_id
+        description: MoneyForward が明細に振った ID。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: transaction_date
+        description: 明細の日付。export の「日付」列 (bronze の `date`) である。
+        data_type: DATE
+      - name: transaction_month
+        description: '`transaction_date` の月の 1 日。月ごとに集計するときに使う。'
+        data_type: DATE
+      - name: category_key
+        description: 明細の分類の `dim_category` への key。`dim_category` と同じ macro `category_key` で計算する。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('finance__dim_category')
+                field: category_key
+        data_type: VARCHAR
+      - name: description
+        description: 明細の内容。export の「内容」列のままである。
+        data_type: VARCHAR
+      - name: amount_jpy
+        description: MoneyForward が示す金額 (円)。支出は負、収入は正である。
+        data_type: BIGINT
+      - name: financial_institution
+        description: 明細が属する金融機関や口座。export の「保有金融機関」列のままである。
+        data_type: VARCHAR
+      - name: memo
+        description: 利用者が明細に付けたメモ。export の「メモ」列のままである。
+        data_type: VARCHAR
+  - name: finance__fct_asset_snapshots
+    description: >-
+      1 行 = ある月の、ある資産の種類の残高。silver の `is_latest_in_month` の行を、資産の種類ごとの縦持ちにする。`total_jpy` は種類ごとの和なので持ち込まない。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_month || '|' || asset_type
+    columns:
+      - name: snapshot_month
+        description: 残高の月の 1 日。`asset_type` との組で行が決まる。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: asset_type
+        description: >-
+          資産の種類。silver の column 名から `_jpy` を落とした値 (`cash_and_deposits`、`stocks`、`investment_trusts`、`bonds`、`crypto`、`pension`、`points`)
+          である。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: snapshot_date
+        description: 値を取った日。過去の月は月末の日、当月はそれまでに取り込んだ最新の日である。
+        data_type: DATE
+      - name: amount_jpy
+        description: その日の資産の種類の残高 (円)。MoneyForward が export した値のままである。
+        data_type: BIGINT

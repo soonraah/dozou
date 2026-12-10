@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "finance-gold",
+      "name": "MoneyForward gold models",
+      "description": "MoneyForward の silver から gld_finance の dim_category、fct_transactions、fct_asset_snapshots を table で作り、sample の model を消す (Issue #19)",
+      "spec": "docs/superpowers/specs/2026-12-07-finance-gold-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 after all code commits (pytest 76 passed; step 6 dbt unit tests PASS=4: finance__dim_category, finance__fct_transactions, finance__fct_asset_snapshots, money_forward__asset_snapshots); `ls tmp | grep -c lake` = 0. 2: tests/transformation/test_finance_gold_build.py (TestFinanceGold): 2.1 three BASE TABLEs with the spec columns (and test_dbt_project_build.py::test_writes_the_models_with_the_naming_rules: schemas = [gld_finance, main, slv_money_forward], no slv_sample/gld_sample); 2.2 dim_category = the 6 fixture categories with distinct non-null keys, fct_transactions = silver rows with not is_transfer and is_calculation_target (5), all join to dim_category; 2.3 fct_asset_snapshots = unpivoted is_latest_in_month rows (28 = 4 months x 7), 2026-03 from 2026-03-03; 2.4 after dropping 架空カフェ, -1200 -> -1300 and a 2026-01-31 asset change, the rebuilt gold equals a fresh lake built once from the changed inbox; 2.5 two builds leave gold unchanged; 2.6 unique/not_null/relationships/composite unique run and pass. Review fixes: unit test fails (FAIL 1) without `not is_transfer`; test_keys_categories_apart_when_their_parts_join_alike fails with md5(coalesce||'|'||coalesce). 3: `amount_jpy: 7` -> 8 in the fct_asset_snapshots unit test, step 6 under bash exit 1 (FAIL 1), no lake left, restored. 4: existing dbt-project tests pass with the approved retargeting; 2.3 checks gld_finance.fct_asset_snapshots instead of fct_transactions because DuckLake inlines tables of about 10 rows or fewer (5 rows -> 0 files, 28 -> 1 in a throwaway lake); the sample grep prints nothing. 5: naming.md adds `<出来事>_month` and drops the sample exception (最終更新日 2026-12-08); README builds silver.money_forward gold.finance; pymarkdown passed. 6 (human, 2026-12-09): on the real lake `dbt build --select silver.money_forward gold.finance` Done. PASS=21; 6.1 fct_transactions 224 = silver non-transfer calculated 224; 6.2 fct_asset_snapshots 980 = 7 x 140 latest-in-month rows; 6.3 expenses by month and category returned 14 rows, asset query 980 rows. Review: whole-branch (opus) Critical 0, Important 2 (fixed), Minor 6 (3 fixed, 3 deferred); /ponytail-review no findings, Verdict: Ship.",
+      "testedAt": "2026-12-09T08:45:00+09:00"
+    },
+    {
       "id": "sqlfluff",
       "name": "SQLFluff",
       "description": "SQLFluff (sqlfluff-templater-dbt) で dbt model の SQL を lint し、pre-commit で check する。予約語などは小文字に揃える。dbt-osmosis は .venv-yaml に分ける (Issue #24)",

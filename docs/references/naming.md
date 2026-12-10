@@ -4,7 +4,7 @@
 |---|---|
 | ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-05 |
-| 最終更新日 | 2026-12-06 |
+| 最終更新日 | 2026-12-08 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての schema、table、column と dbt の model |
 | 関連文書 | [data-modeling.md](data-modeling.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -30,7 +30,6 @@ DuckDB の schema 名は `<層の prefix>_<単位>` とし、prefix で層を示
 
 - prefix は `brz_` (bronze)、`slv_` (silver)、`gld_` (gold)、`plt_` (platinum) の 4 つに限る。
 - `<単位>` は、bronze と silver では source の名前 (`money_forward`)、gold と platinum では domain の名前 (`finance`) である。silver の `<単位>` は、bronze の schema と dbt の `source()` の名前にそろえる。
-- 例外として、dbt project を作ったときの sample の model (`slv_sample`、`gld_sample`) は bronze の source を持たない。最初の本番の gold の model を作る feature で消す。
 - domain をまたぐ table を置く schema の `<単位>` は `common` とする (`gld_common`、`plt_common`)。
 
 dbt は、既定では profile の schema と model の schema を連結した名前 (`main_slv_money_forward` など) を作る。
@@ -96,9 +95,11 @@ silver の key (`_id`) と gold の surrogate key (`_key`) で suffix を分け�
 
 - 日付は `<出来事>_date` とする (`transaction_date`、`snapshot_date`)。
 - 日時は `<出来事>_at` とする (`created_at`)。
+- 月は `<出来事>_month` とし、値はその月の 1 日の date にする (`transaction_month`、`snapshot_month`)。
 - silver 以降では、`date` のように予約語だけの名前を column 名にしない。bronze の `date` は silver で上の名前に変える。
 
 予約語だけの名前は quote が要る場面があり、join した結果でもぶつかるためである。
+月を文字列 (`2026-01`) ではなく date で持つのは、日付の column と比べたり、並べ替えたり、`date_trunc` の結果と join したりするときに、型の変換が要らないためである。
 
 ### 真偽値の column
 
