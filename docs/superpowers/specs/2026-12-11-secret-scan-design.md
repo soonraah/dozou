@@ -56,7 +56,8 @@ visibility に関係なく、commit の時点で混入を止める。
 
 `local` の repo に hook を 2 つ足す。
 
-- `betterleaks`: 公式の `betterleaks-system` と同じ entry にする。staged の diff を `betterleaks stdin --git-diff --redact` に渡す。`language: system`、`pass_filenames: false`。
+- `betterleaks`: brew の version (v1.10.1) の tag にある公式の `betterleaks-system` と同じ entry `betterleaks git --pre-commit --redact --staged --verbose` にする。`language: system`、`pass_filenames: false`。
+  公式の default branch の entry (`betterleaks stdin --git-diff`) は v2 の rc 向けで、v1.10.1 には `--git-diff` がない (実装中に判明、2026-12-11)。
 - `reject-data-csv`: pre-commit に組み込みの `language: fail` を使い、code は書かない。`files: (?i)\.csv$`、`exclude: ^tests/fixtures/`。message には、実データを commit しないことと、fixture は `tests/fixtures/` に置くことを書く。
 
 先頭の comment「All hooks run tools pinned in uv.lock, so they work without network access.」を、betterleaks だけは brew で入れることが分かるように直す。

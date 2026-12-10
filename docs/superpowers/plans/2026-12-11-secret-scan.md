@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - betterleaks に `--validation` を付けない。`--redact` を付ける。
-- betterleaks の hook の entry は、公式の `betterleaks-system` と同じにする: `bash -o pipefail -c 'git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact "$@"' --`
+- betterleaks の hook の entry は、v1.10.1 の tag の公式の `betterleaks-system` と同じにする: `betterleaks git --pre-commit --redact --staged --verbose` (実装中に修正。Ruling は ledger)
 - CSV の hook: `files: (?i)\.csv$`、`exclude: ^tests/fixtures/`。
 - pytest は `.claude/rules/pytest.md` に従う (class、Given/When/Then、`criterion` marker、`tmp_path` の下だけに書く)。
 - `.git/hooks` は sandbox から書けない。`rm .git/hooks/pre-commit.legacy` は人間が行う。
