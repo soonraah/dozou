@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "secret-scan",
+      "name": "secret scan と実データの CSV の check",
+      "description": "pre-commit で betterleaks による secret の scan と、tests/fixtures/ の外の CSV の拒否を行う (Issue #32)",
+      "spec": "docs/superpowers/specs/2026-12-11-secret-scan-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "finance-gold",
       "name": "MoneyForward gold models",
       "description": "MoneyForward の silver から gld_finance の dim_category、fct_transactions、fct_asset_snapshots を table で作り、sample の model を消す (Issue #19)",
