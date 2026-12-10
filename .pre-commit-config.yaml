@@ -1,15 +1,29 @@
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
-# All hooks run tools pinned in uv.lock, so they work without network access.
+# Hooks run tools pinned in uv.lock, except betterleaks, which comes from brew (README).
+# None of them needs network access.
 repos:
   - repo: local
     hooks:
+      # The entry of the official betterleaks-system hook as of v1.10.1, the brew version.
+      # Never add --validation: it sends findings to live APIs.
+      - id: betterleaks
+        name: betterleaks
+        entry: betterleaks git --pre-commit --redact --staged --verbose
+        language: system
+        pass_filenames: false
       - id: conventional-pre-commit
         name: conventional-pre-commit
         entry: uv run --frozen conventional-pre-commit
         language: system
         stages: [commit-msg]
+      - id: reject-data-csv
+        name: reject data CSV outside tests/fixtures/
+        entry: Do not commit real data. Put fixture CSV files with made-up values under tests/fixtures/.
+        language: fail
+        files: (?i)\.csv$
+        exclude: ^tests/fixtures/
       - id: black
         name: black
         entry: uv run --frozen black

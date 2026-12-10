@@ -15,9 +15,11 @@ sandbox の外で、人間が 1 回だけ行う作業である。
 1. asdf を install し、repo を clone する。
 2. repo の root で `asdf install` を実行し、`.tool-versions` の tool を install する。
    uv と nodejs が要る。nodejs は ponytail (Claude Code の plugin) の hook が使い、ないと hook が失敗して ponytail が効かない。
-3. `uv sync` と `uv run pre-commit install` を実行する。
+3. `brew install betterleaks` を実行する。pre-commit の hook が commit ごとに secret を scan する。
+   betterleaks は asdf と uv で固定できないので、brew の version を使う。
+4. `uv sync` と `uv run pre-commit install` を実行する。
    sandbox は `.git/hooks` への書き込みを拒否するため、hook の install は agent にはできない。
-4. `bash init.sh` が exit 0 で終わることを確かめる。
+5. `bash init.sh` が exit 0 で終わることを確かめる。
 
 ## MoneyForward の取り込み
 
