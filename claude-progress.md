@@ -714,3 +714,38 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: incremental を検討し、var `months` で月を指定する形と fact をそろえる方針を出した後、table にすることを選んだ。
   - decision: spec と plan を承認し、実装を始めるよう指示した。
   - permission: 完了基準 6 として、実データの lake で dbt build (PASS=21) と行数の query を実行した (6.1: 224 = 224、6.2: 980 = 980、6.3: 14 行と 980 行)。
+
+### 2026-12-11 — feat/secret-scan
+
+- Feature: secret-scan
+- Goal: commit の時点で secret と実データの CSV の混入を止める (Issue #32)。repository の visibility の検討で、混入を止める仕組みがないと分かったため。
+- What was done:
+  - spec `docs/superpowers/specs/2026-12-11-secret-scan-design.md` と plan `docs/superpowers/plans/2026-12-11-secret-scan.md` を書いた。
+  - `.pre-commit-config.yaml` に `betterleaks` (brew の binary、`language: system`) と `reject-data-csv` (`language: fail`、`tests/fixtures/` の外の `.csv` を拒否) を足した。pytest `tests/test_pre_commit_config_hooks.py` を足した。
+  - README の setup に `brew install betterleaks`、AGENTS.md の表に 2 つの check を足した。
+  - 2026-11-23 に入れた local の `.git/hooks/pre-commit.legacy` (gitleaks) を、本人が削除した。
+- Verification:
+  - `bash init.sh` → exit 0 (betterleaks Passed、pytest 83 passed、step 6 PASS=4)。
+  - 完了基準 1: pytest 7 passed。hook を足す前は 7 件とも FAIL。
+  - 完了基準 2: legacy hook の削除後、実際の repo で実行時に作った `ghp_` の token を staged にして `git commit` → exit 1、betterleaks が `github-pat` を検出、値は REDACTED、gitleaks の出力なし。file は戻した。
+  - 完了基準 3: `betterleaks git . --redact` → no leaks found (約 1.18 MB)。
+- Commits: 2a2a5ce、42c2acc、541af73、e6fc626、e15f7ba、7382e30 ほかこの entry の commit
+- Decisions:
+  - CSV は `tests/fixtures/` の外をすべて拒否する (本人、2026-12-11)。名前の揺れや今後のデータソースにも効くため。
+  - betterleaks は brew + `language: system` にし、version は固定しない (本人、2026-12-11)。golang の hook は初回に Go の toolchain と network が要るため。
+  - hook の entry を、公式の default branch のもの (`stdin --git-diff`、v2 の rc 向け) から v1.10.1 の tag のもの (`git --pre-commit --staged`) に変えた。brew の v1.10.1 に `--git-diff` がなく exit 126 になったため。spec と plan も直した。
+  - legacy の gitleaks の hook は移行後に削除する (本人、2026-12-11)。
+  - 実行方法は Native を選んだ。task が 3 つで、hook の設定と文書だけの小さな変更のため。
+- Review:
+  - whole-branch review (opus): Critical 0、Important 0、Minor 5。pytest rules の違反の 2 件 (file 名に観点がない、CSV でない case に marker) を直した。見送った 3 件:
+    - CSV の test は message に `tests/fixtures/` があることだけを見ている。
+    - betterleaks がないと init.sh が "Executable not found" で失敗し、README を案内しない。
+    - brew で v2 に上がると hook の entry を直す必要があるかもしれないことを書いていない (fail closed)。
+  - `/ponytail-review`: Should fix 1 (test が `~/.cache/pre-commit` に書く) を `PRE_COMMIT_HOME` で直した。
+- Issues:
+  - betterleaks の version を固定していない。brew で v2 になったら hook の entry を確かめる。
+- Next: PR の review を受ける。repository を private にするかは別に判断する。
+- Interventions:
+  - decision: CSV の拒否の基準 (fixtures の外をすべて) と、betterleaks の install の方法 (brew + system) を選んだ。
+  - decision: spec を承認し、legacy の gitleaks の hook を移行後に削除すると決めた。plan を承認し、実装を指示した。
+  - permission: sandbox から書けない `.git/hooks/pre-commit.legacy` を本人が削除した。

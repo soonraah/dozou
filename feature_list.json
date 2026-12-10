@@ -7,9 +7,9 @@
       "name": "secret scan と実データの CSV の check",
       "description": "pre-commit で betterleaks による secret の scan と、tests/fixtures/ の外の CSV の拒否を行う (Issue #32)",
       "spec": "docs/superpowers/specs/2026-12-11-secret-scan-design.md",
-      "status": "in-progress",
-      "evidence": "",
-      "testedAt": ""
+      "status": "pass",
+      "evidence": "1: tests/test_pre_commit_config_hooks.py (TestRejectDataCsv) runs the hook in a fresh git repo under tmp_path with PRE_COMMIT_HOME there: rejects data.csv, ingestion/data.csv, export.CSV, '収入・支出詳細_2026-01-01_2026-01-31 (1).csv' and tests/ingestion/fixtures/data.csv (exit 1, message names tests/fixtures/); passes tests/fixtures/money_forward/data.csv; 7 passed, all 7 failed before the hook existed. 2: after the human removed .git/hooks/pre-commit.legacy, a runtime-generated ghp_ token in leak.txt was staged in the real repo and `git commit` exited 1: betterleaks Failed with github-pat, the value shown as REDACTED, 0 unredacted tokens and no gitleaks output in the log; leak.txt unstaged and removed. The hook entry is the v1.10.1 tag's betterleaks-system (`betterleaks git --pre-commit --redact --staged --verbose`); the default branch's `stdin --git-diff` failed with exit 126 on brew's v1.10.1, spec amended. 3: `betterleaks git . --redact` scanned ~1.18 MB, no leaks found. 4: README setup step 3 `brew install betterleaks`; AGENTS.md .pre-commit-config.yaml row lists both checks; pymarkdown Passed. 5: `bash init.sh` exit 0 on the final code (betterleaks Passed, pytest 83 passed, step 6 PASS=4), no lake left. Review: whole-branch (opus) Critical 0, Important 0, Minor 5 (2 pytest-rule fixes applied, 3 deferred); /ponytail-review Should fix 1 (tests wrote to ~/.cache/pre-commit, fixed).",
+      "testedAt": "2026-12-11T08:01:31+09:00"
     },
     {
       "id": "finance-gold",
