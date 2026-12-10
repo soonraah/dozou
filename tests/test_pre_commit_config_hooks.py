@@ -1,5 +1,6 @@
 """pre-commit の設定 (.pre-commit-config.yaml) の hook の振る舞いを test する。"""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,8 @@ def run_hook(repo: Path, hook_id: str, path: str) -> subprocess.CompletedProcess
     return subprocess.run(
         [sys.executable, "-m", "pre_commit", "run", hook_id, "--files", path],
         cwd=repo,
+        # Keeps pre-commit's own store under the test's directory.
+        env={**os.environ, "PRE_COMMIT_HOME": str(repo / ".pre-commit-home")},
         capture_output=True,
         text=True,
     )
@@ -46,16 +49,16 @@ class TestRejectDataCsv:
         assert "tests/fixtures/" in result.stdout
 
     @pytest.mark.criterion("secret-scan", "1")
-    @pytest.mark.parametrize(
-        "path",
-        [
-            "tests/fixtures/money_forward/data.csv",  # fixtures の下の CSV
-            "README.md",  # CSV ではない
-        ],
-    )
-    def test_passes_a_file_when_it_is_a_fixture_or_not_a_csv(self, tmp_path, path):
+    def test_passes_a_csv_when_it_is_under_the_fixtures(self, tmp_path):
         # When
-        result = run_hook(tmp_path, "reject-data-csv", path)
+        result = run_hook(tmp_path, "reject-data-csv", "tests/fixtures/money_forward/data.csv")
+
+        # Then
+        assert result.returncode == 0
+
+    def test_passes_a_file_when_it_is_not_a_csv(self, tmp_path):
+        # When
+        result = run_hook(tmp_path, "reject-data-csv", "README.md")
 
         # Then
         assert result.returncode == 0
