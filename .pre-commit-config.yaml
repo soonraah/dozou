@@ -10,6 +10,12 @@ repos:
         entry: uv run --frozen conventional-pre-commit
         language: system
         stages: [commit-msg]
+      - id: reject-data-csv
+        name: reject data CSV outside tests/fixtures/
+        entry: Do not commit real data. Put fixture CSV files with made-up values under tests/fixtures/.
+        language: fail
+        files: (?i)\.csv$
+        exclude: ^tests/fixtures/
       - id: black
         name: black
         entry: uv run --frozen black
