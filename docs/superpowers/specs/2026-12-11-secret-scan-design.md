@@ -61,6 +61,17 @@ visibility に関係なく、commit の時点で混入を止める。
 
 先頭の comment「All hooks run tools pinned in uv.lock, so they work without network access.」を、betterleaks だけは brew で入れることが分かるように直す。
 
+### 既存の gitleaks の hook
+
+spec を commit したとき、`.git/hooks/pre-commit.legacy` が `gitleaks git --staged --redact` (brew の gitleaks 8.30.1) を実行していると分かった。
+2026-11-23 の Claude Code の security の作業で入れたもので、pre-commit が既存の hook を `.legacy` として残し、自分の hook の前に呼んでいる。
+`.git/hooks` は repo に入らないので、clone し直すと消える。
+
+betterleaks の hook を入れた後に、この legacy hook を削除する (本人の判断、2026-12-11)。
+同じ scan を 2 回走らせず、secret scan を repo の設定の 1 か所にまとめるためである。
+sandbox は `.git/hooks` への書き込みを拒むので、`rm .git/hooks/pre-commit.legacy` は人間が行う。
+`brew uninstall gitleaks` をするかは本人に任せる。
+
 ### 文書
 
 - README の準備の手順に `brew install betterleaks` を足す。
@@ -74,7 +85,7 @@ visibility に関係なく、commit の時点で混入を止める。
 ## 完了基準
 
 1. `reject-data-csv` は、`tests/fixtures/` の外にある `.csv` (repo の root、下の階層、拡張子が大文字の `.CSV`) を拒否し、`tests/fixtures/` の下の `.csv` を通す (pytest)。
-2. 架空の secret を staged にすると、betterleaks の hook が失敗し、出力に secret の値が出ない (command)。
+2. `.git/hooks/pre-commit.legacy` を削除した後で、架空の secret を staged にすると、betterleaks の hook が失敗し、出力に secret の値が出ない (command)。
 3. 今の tree と git history を `betterleaks git .` で scan して、検出がない (command)。
 4. README に `brew install betterleaks` があり、AGENTS.md の表に 2 つの hook が載っている。pymarkdown が通る。
 5. `bash init.sh` が exit 0 で終わる。
