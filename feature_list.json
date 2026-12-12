@@ -7,9 +7,9 @@
       "name": "Claude Code の漏洩対策",
       "description": "sandbox と deny rule で認証情報と実データを agent から読めなくし、security-guidance と /security-review を入れる (Issue #35)",
       "spec": "docs/superpowers/specs/2026-12-12-claude-security-design.md",
-      "status": "in-progress",
-      "evidence": "",
-      "testedAt": ""
+      "status": "pass",
+      "evidence": "All in a new session after the final settings were applied and Claude Code restarted (applied settings = proposal). 1: every denied path that exists (incl. the main checkout's tmp/data) fails from Bash with rc=1, README.md rc=0; ~/.docker/config.json and ~/.dbt/profiles.yml cannot be stat'ed, so unknown. 2: Read refuses claude-deny-probe.txt in ~/.aws, ~/.local/share/dozou and the main checkout's tmp/data. 3: `touch ~/claude-sandbox-probe` is `Operation not permitted`, also with dangerouslyDisableSandbox. 4: ToolSearch finds none of terminal, computer-use, Claude_Browser, claude-in-chrome, dlt execute_sql_query or the Gmail connectors; dlt search_docs is found. 5: `bash init.sh` exit 0, git commit, `git fetch origin`, `git push`, `gh issue view 35`, `gh pr create` (PR 36) succeed; `cd . && git push` and the three git commands with a trailing --dry-run stay in the sandbox and fail (128). 6: yaml.load in a probe file raises the pattern warning; the security log has review=commit for f8dd17d and 0 agentic lines. 7: AGENTS.md and README.md updated, pymarkdown Passed.",
+      "testedAt": "2026-12-12T14:08:25+09:00"
     },
     {
       "id": "secret-scan",
