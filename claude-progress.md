@@ -762,8 +762,8 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - PR <https://github.com/soonraah/dozou/pull/36> を作った。
 - Verification:
   - 設定を最後に適用して再起動した後の session で、完了基準 1 から 7 を確かめた。結果は `feature_list.json` の `evidence` にある。
-  - `bash init.sh` → exit 0、`tmp/` に lake なし。
-  - `git push --dry-run`、`git fetch origin --dry-run`、`git push -u origin HEAD --dry-run` → sandbox の中で失敗 (128)。例外は完全一致だけに効く。
+  - `bash init.sh` → exit 0 (pytest 83 passed)、`tmp/` に lake なし。記録の commit (bc2b063) の後にも確かめた。
+  - `git push --dry-run`、`git fetch origin --dry-run`、`git push -u origin HEAD --dry-run`、`GIT_TRACE=0 git fetch origin`、`git -c color.ui=never fetch origin` → sandbox の中で失敗 (128)。例外は完全一致だけに効く。
 - Commits: 0c2d733、6517ec6、cd06cee、23c6dc2、444532d、8eeb71f、751ee5d、4b345ee、f8dd17d、およびこの entry の commit
 - Decisions:
   - 実行方法は Native を選んだ。task が設定の適用と再起動に順に依存し、分けて渡す利点がないため。
