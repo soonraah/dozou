@@ -1,7 +1,46 @@
 {
+  "env": {
+    "SG_AGENTIC_COMMIT_REVIEW": "0"
+  },
+  "permissions": {
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.config/op/**)",
+      "Read(~/Library/Group Containers/2BUA8C4S2C.com.1password/**)",
+      "Read(~/Library/Keychains/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.dbt/profiles.yml)",
+      "Read(~/.duckdb/stored_secrets/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.git-credentials)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(//**/.dlt/secrets.toml)",
+      "Read(~/.local/share/dozou/**)",
+      "Read(~/.dlt/pipelines/**)",
+      "Read(./tmp/data/**)",
+      "Read(//**/dozou/tmp/data/**)",
+      "mcp__terminal",
+      "mcp__computer-use",
+      "mcp__Claude_Browser",
+      "mcp__claude-in-chrome",
+      "mcp__dlt__execute_sql_query"
+    ]
+  },
   "enabledMcpjsonServers": [
     "dlt"
   ],
+  "enabledPlugins": {
+    "dbt@dbt-agent-marketplace": true,
+    "superpowers@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "security-guidance@claude-plugins-official": true
+  },
   "extraKnownMarketplaces": {
     "dbt-agent-marketplace": {
       "source": {
@@ -18,17 +57,23 @@
       "autoUpdate": true
     }
   },
-  "enabledPlugins": {
-    "dbt@dbt-agent-marketplace": true,
-    "superpowers@claude-plugins-official": true,
-    "ponytail@ponytail": true
-  },
   "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
     "filesystem": {
       "allowWrite": [
         "~/.cache/uv",
-        "~/.cache/pre-commit"
+        "~/.cache/pre-commit",
+        "~/.dbt-osmosis"
       ]
-    }
+    },
+    "excludedCommands": [
+      "git fetch origin",
+      "git push",
+      "git push -u origin HEAD",
+      "gh pr *",
+      "gh issue *"
+    ]
   }
 }

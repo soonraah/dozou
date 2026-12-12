@@ -749,3 +749,40 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: CSV の拒否の基準 (fixtures の外をすべて) と、betterleaks の install の方法 (brew + system) を選んだ。
   - decision: spec を承認し、legacy の gitleaks の hook を移行後に削除すると決めた。plan を承認し、実装を指示した。
   - permission: sandbox から書けない `.git/hooks/pre-commit.legacy` を本人が削除した。
+
+### 2026-12-12 — feat/35-claude-security
+
+- Feature: claude-security
+- Goal: 認証情報と実データを agent の Bash と Read tool から読めなくし、security の review を flow に入れる (Issue #35)。
+- What was done:
+  - spec `docs/superpowers/specs/2026-12-12-claude-security-design.md` と plan `docs/superpowers/plans/2026-12-12-claude-security.md` を書いた。
+  - `.claude/settings.json` で sandbox を必須にし、読み取りと、sandbox を通らない tool を deny に入れた。security-guidance を入れ、agentic review を止めた。
+  - `.claude/claude-security-guidance.md`、AGENTS.md、README.md を書いた。
+  - HOME を移す test (`test_load_fixture_bronze_script.py`) から、install 済みの DuckDB extension を参照するようにした。
+  - PR <https://github.com/soonraah/dozou/pull/36> を作った。
+- Verification:
+  - 設定を最後に適用して再起動した後の session で、完了基準 1 から 7 を確かめた。結果は `feature_list.json` の `evidence` にある。
+  - `bash init.sh` → exit 0 (pytest 83 passed)、`tmp/` に lake なし。記録の commit (bc2b063) の後にも確かめた。
+  - `git push --dry-run`、`git fetch origin --dry-run`、`git push -u origin HEAD --dry-run`、`GIT_TRACE=0 git fetch origin`、`git -c color.ui=never fetch origin` → sandbox の中で失敗 (128)。例外は完全一致だけに効く。
+- Commits: 0c2d733、6517ec6、cd06cee、23c6dc2、444532d、8eeb71f、751ee5d、4b345ee、f8dd17d、およびこの entry の commit
+- Decisions:
+  - 実行方法は Native を選んだ。task が設定の適用と再起動に順に依存し、分けて渡す利点がないため。
+  - pytest の test は足さない。spec が専用の test を作らないと決めているため。設定が後で緩んでも、pytest では気付けない。
+  - sandbox の外で動く git を、`git push *` の形から `git fetch origin`、`git push`、`git push -u origin HEAD` に固定した (本人が承認)。
+- Review:
+  - whole-branch review (opus): Critical 0、Important 1、Minor 4。`/security-review` の HIGH と `/ponytail-review` の唯一の指摘も、Important と同じ箇所である。
+  - Important (直した): `git push *` の例外では、省略した option や local の repo への push で、任意の program を sandbox の外で実行できる。command を固定し、効かない deny 3 件を消した。
+  - Minor のうち、文書が設定とずれていた 1 件は直した。見送った 3 件は、影響が小さいため後に回した:
+    - test の helper が `~/.duckdb/extensions` の有無を確かめずに link し、`mkdir` に `exist_ok` がない。
+    - DuckDB を上げた後は sandbox の外で `init.sh` を実行する必要があることを、README に書いていない。
+    - `tmp/data` の rule は checkout の directory 名が `dozou` であることが前提だが、README に書いていない。
+  - security-guidance の MEDIUM (消した git の deny を戻す) は見送った。省略形で迂回でき、例外が完全一致であることを確かめたため。
+- Issues:
+  - 固定した git の command も、実行した repo の config と hook に従う。agent が作った別の repo で実行すると、sandbox の外で program が動き得る。ほかのリスクは spec の「残るリスク」にある。
+- Next: PR の review を受ける。本人が 3 つの `claude-deny-probe.txt` を消す。
+- Interventions:
+  - decision: 漏洩を止める方式 A、P0 の 4 件の扱い、agentic review を止めることを選び、spec を承認した。
+  - permission: `.claude/settings.json` と `.claude/settings.local.json` の適用、plugin の install、probe の配置、Claude Code の再起動を行った。
+  - permission: `~/.dbt-osmosis` の書き込みと git の option の deny を足した設定を適用し、再起動した。
+  - permission: DuckDB の extension を参照する test の変更を承認した。
+  - decision: git の例外を完全一致に固定する案を承認し、適用して再起動した。
