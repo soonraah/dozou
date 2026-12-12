@@ -19,6 +19,9 @@ def run_script(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
     cwd.mkdir(exist_ok=True)
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
+    # Without the installed extensions DuckDB downloads them, and it cannot parse the sandbox's proxy URL.
+    (home / ".duckdb").mkdir()
+    (home / ".duckdb" / "extensions").symlink_to(Path.home() / ".duckdb" / "extensions")
     env = {key: value for key, value in os.environ.items() if key != "DOZOU_LAKE_DIR"}
     env["HOME"] = str(home)
     return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd, env=env, capture_output=True, text=True)
