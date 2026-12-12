@@ -43,7 +43,7 @@ top-level の directory を追加・変更したら、この表も更新する�
 
 - 1 session で扱う feature は 1 つにする。
 - 選んだ feature の範囲の外は変えない。blocker を外すための最小限の修正だけは許す。
-- code の変更は git worktree の上で行う。worktree に入ったら、その中で `bash init.sh` を実行する (`.venv` は worktree ごとに作られる)。
+- repo の file の変更は、文書や設定だけの変更も含めて、すべて git worktree の上で行う。最初の編集の前に worktree に入り、作れないときは main の checkout で進めず、人間に依頼する。worktree に入ったら、その中で `bash init.sh` を実行する (`.venv` は worktree ごとに作られる)。
 - git hooks は main の checkout の `.venv` を使うので、main の `.venv` は消さない。
 - branch 名は `<type>/<slug>` とする。`<type>` は Conventional Commits の type (`feat`、`fix`、`docs`、`chore` など)、`<slug>` は kebab-case で、feature の作業では `feature_list.json` の `id` にする。GitHub Issue の作業では `<type>/<issue_no>-<slug>` とする (例: `feat/19-finance-gold`)。
 - test、pre-commit の check、spec の完了基準を、人間に断らずに削除・緩和・変更しない。
