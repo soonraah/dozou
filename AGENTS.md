@@ -21,7 +21,7 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `claude-progress.md` | session ごとの作業ログと介入の記録 |
 | `feature_list.json` | feature ごとの状態と、完了を示す証拠 |
 | `docs/strategies/` | 戦略ドキュメント。方針や判断の背景を探すときに読む |
-| `docs/references/` | 作業で従う基準の文書 (`data-modeling.md`: データモデリングの方針、`data-pipeline.md`: 冪等性などパイプラインの実行の方針、`naming.md`: schema、table、column の命名) |
+| `docs/references/` | 作業で従う基準の文書 (`data-modeling.md`: データモデリングの方針、`data-pipeline.md`: 冪等性などパイプラインの実行の方針、`naming.md`: schema、table、column の命名)。`api/` には取り込み元の API の調査結果を置く |
 | `docs/superpowers/specs/` | feature ごとの設計 (spec)。完了基準はここに書く |
 | `docs/superpowers/plans/` | spec を実装する計画 |
 | `pyproject.toml` / `uv.lock` | Python の依存関係。uv で管理する。dbt-osmosis は `yaml` group にあり、`.venv-yaml` で動く (README.md の SQLFluff) |
