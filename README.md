@@ -27,7 +27,8 @@ agent の Bash は sandbox の中で動き、認証情報と実データ (`~/.lo
 設定は `.claude/settings.json` にある。
 
 - download した CSV は `tmp/data/` に置く。`~/Downloads` など、ほかの directory に置いた file は agent から読める。
-- sandbox の外で動く例外は `git push`、`git fetch`、`gh pr`、`gh issue` である。
+- sandbox の外で動く例外は `git fetch origin`、`git push`、`git push -u origin HEAD`、`gh pr`、`gh issue` である。
+  git はこの 3 つの形だけで、ほかの引数を付けると sandbox の中で動いて失敗する。
   `cd ... &&`、redirect、heredoc、`$(...)` を付けると例外にならず、失敗する。
   PR の本文は file に書き、`--body-file` で渡す。
 - MCP server、hook、plugin は sandbox の外で動く。新しく足すときは、読めるものと送り先を確かめる。

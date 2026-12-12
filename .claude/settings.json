@@ -29,10 +29,7 @@
       "mcp__computer-use",
       "mcp__Claude_Browser",
       "mcp__claude-in-chrome",
-      "mcp__dlt__execute_sql_query",
-      "Bash(git fetch *--upload-pack*)",
-      "Bash(git push *--receive-pack*)",
-      "Bash(git push *--exec*)"
+      "mcp__dlt__execute_sql_query"
     ]
   },
   "enabledMcpjsonServers": [
@@ -72,8 +69,9 @@
       ]
     },
     "excludedCommands": [
-      "git push *",
-      "git fetch *",
+      "git fetch origin",
+      "git push",
+      "git push -u origin HEAD",
       "gh pr *",
       "gh issue *"
     ]

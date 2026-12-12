@@ -87,12 +87,14 @@ hook は sandbox の外で動き、起動の設定は `setting_sources=[]` な�
 | `enabled` | `true` | Bash を隔離する |
 | `failIfUnavailable` | `true` | sandbox を起動できないとき、隔離なしで動かさない |
 | `allowUnsandboxedCommands` | `false` | auto mode は、sandbox の外での再実行を確認なしで許すことがある |
-| `excludedCommands` | `git push *`、`git fetch *`、`gh pr *`、`gh issue *` | SSH の key と `gh` の認証が要る |
+| `excludedCommands` | `git fetch origin`、`git push`、`git push -u origin HEAD`、`gh pr *`、`gh issue *` | SSH の key と `gh` の認証が要る。git は引数まで固定する |
 
 `autoAllowBashIfSandboxed` は設定しない。
 2.1.345 より前では、sandbox 内の command が auto mode の判定を飛ばすためである。
 
 `gh api`、`gh gist`、`gh repo` など、ほかの `gh` は例外にしない。
+git を `git push *` の形で許すと、`--receive-pack` などの option (省略形を含む) や、local の repo を宛先にした push で、任意の program を sandbox の外で実行できる。
+option を deny で塞ぐ方法は省略形で迂回できたので、command を固定する形に変えた (本人が承認、2026-12-12)。
 `network.allowedDomains` は、`init.sh` に要る host が分かったときだけ足す。
 
 ### 読み取りの拒否 (`.claude/settings.json`)
@@ -149,10 +151,11 @@ sandbox を有効にした後は、Claude Code を再起動する。
 ## 残るリスク
 
 1. 例外にした `git push` と `gh` は制限なしで動く。`gh pr create --body-file` に機密の file を渡すことは技術的にはできる。auto mode の判定だけが止める。
-2. 未許可の host に通信できることがある。sandbox の中で読めるものは、持ち出され得る。
-3. hook と plugin は sandbox の外で動く。marketplace は自動更新なので、plugin の更新も信頼することになる。
-4. 人間が `!` や自分の terminal で実行する command は対象外である。
-5. Claude Docs など、残した connector は外部に書き込める。
+2. 固定した git の command も、実行した repo の config と hook に従う。agent が作った別の repo に `cd` してから実行すると、その config や hook が sandbox の外で動き得る。
+3. 未許可の host に通信できることがある。sandbox の中で読めるものは、持ち出され得る。
+4. hook と plugin は sandbox の外で動く。marketplace は自動更新なので、plugin の更新も信頼することになる。
+5. 人間が `!` や自分の terminal で実行する command は対象外である。
+6. Claude Docs など、残した connector は外部に書き込める。
 
 ## 完了基準
 
