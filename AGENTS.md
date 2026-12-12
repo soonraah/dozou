@@ -52,6 +52,15 @@ top-level の directory を追加・変更したら、この表も更新する�
 - spec は人間が承認する。承認された spec の完了基準が、その feature の完了の定義になる。
 - spec を承認したら、`feature_list.json` に feature を追加するか、既存の entry に `spec` の path を書き、`status` を `in-progress` にする。
 - dlt の docs は、まず `dlt` MCP server の `search_docs` で引く。index は dlt 1.18.1 のものなので、見つからないときや API の細部は <https://dlthub.com/docs/llms.txt> から該当ページを読む。
+- dbt project (`transformation/`) の作業では、plugin `dbt` の次の skill を Skill tool で読んでから始める。skill が一覧にないときは plugin が install されていないので、人間に install を依頼する。
+  - `dbt:using-dbt-for-analytics-engineering`: model の設計、追加、変更、data test、error の調査。
+  - `dbt:adding-dbt-unit-test`: unit test の追加、変更。
+  - `dbt:running-dbt-commands`: dbt の command の実行。
+  - `dbt:fetching-dbt-docs`: dbt の docs を引くとき。
+- dbt の skill とこの repo の文書 (`AGENTS.md`、`README.md`、`docs/references/`) が食い違うときは、repo の文書に従う。特に次の点に注意する。
+  - skill の例の `dbt ...` は、`uv run dbt ... --project-dir transformation --profiles-dir transformation` と読み替える。`dbt show` を含め、実行の前に必ず `DOZOU_LAKE_DIR` を `tmp/` か scratchpad の下に向ける。未設定だと実データの lake につながる。
+  - unit test の置き場所、名前、書式は README.md の「unit test」に、YAML の column と description は README.md の「YAML」と `docs/references/data-modeling.md` に従う。
+  - column の改名や削除のために model の version を作らない (`dbt:working-with-dbt-mesh` は使わない)。下流の model を同じ変更の中で直す。
 - superpowers の flow で branch 全体の review をするときは、同じ時点で `/ponytail-review` も branch を対象に実行する。superpowers の review は置き換えない。指摘は次のように扱う。
   - Must fix は直す。
   - Should fix は直すか見送るかを判断し、見送るときは理由を `claude-progress.md` に書く。

@@ -806,3 +806,24 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Next: 取り込みの設計 (brainstorming → spec) を別の session で始める。
 - Interventions:
   - decision: 調査結果の置き場所と、この session を調査までにすることを指示した。プランが Beginner であることを伝えた。
+
+### 2026-12-12 — docs/dbt-agent-skills
+
+- Feature: none (docs のみ)
+- Goal: plugin `dbt@dbt-agent-marketplace` の有用な skill を選び、dbt の作業で使うよう AGENTS.md に指示を足す。
+- What was done:
+  - plugin 1.6.0 の skill 12 個の用途を見て、4 個を選び、AGENTS.md の「作業の進め方」に足した。
+  - skill の既定と repo の規則が食い違う点 (command の形と lake、unit test と YAML の書き方、model の version) では、repo の文書を優先すると書いた。
+- Verification:
+  - 編集の前の `bash init.sh` → exit 0 (dbt unit test PASS=4)
+  - `uv run --frozen pymarkdown scan AGENTS.md claude-progress.md` → 指摘なし
+  - `~/.claude/plugins/installed_plugins.json` に `dbt@dbt-agent-marketplace` がなく、この session の skill の一覧にも `dbt:` がない。
+- Commits: この entry の commit
+- Decisions:
+  - `maintaining-dbt-documentation` は、dbt-osmosis と `check_descriptions.py` の flow と重なるので選ばない。
+  - 残りは、dbt platform、dbt v2、Semantic Layer、mesh など dozou で使わない機能向けなので選ばない。
+- Issues:
+  - plugin は `.claude/settings.json` で有効と宣言されているが、install されていない。install するまで、足した指示の skill は読み込めない。
+- Next: 本人が plugin を install し、新しい session で `dbt:` の skill 4 個が読み込まれることを確かめる。
+- Interventions:
+  - decision: 有用な skill を使う指示を作業手順に足すよう指示した。
