@@ -129,7 +129,7 @@ git commit -m "docs: describe the Claude Code sandbox and the security review"
 }
 ```
 
-MoneyForward の CSV を `tmp/data` の外に置いていると本人が答えたら、その directory を `~/` で始まる `Read(...)` で足す。
+MoneyForward の CSV は `tmp/data` の外にないので (本人、2026-12-12)、ほかの directory は足さない。
 
 - [ ] **Step 2: 提案を確かめる**
 

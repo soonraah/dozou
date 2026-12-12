@@ -107,6 +107,7 @@ hook は sandbox の外で動き、起動の設定は `setting_sources=[]` な�
 `tmp/data` は main の checkout にだけある。
 `./` で始まる rule は worktree の下しか指さないので、`//**/dozou/tmp/data/**` のように、worktree の session からも main の checkout に届く pattern を足す。
 public repo なので、home の絶対 path は書かない。
+MoneyForward から download した CSV は `tmp/data` の外には置いていない (本人、2026-12-12)。
 
 `~/.duckdb/extensions` は DuckLake の extension に要るので塞がない。
 
@@ -174,7 +175,3 @@ sandbox を有効にした後は、Claude Code を再起動する。
 
 - deny rule の pattern の細部。完了基準 1 と 2 を満たすように決める。
 - `.claude/claude-security-guidance.md` の文面。
-
-## 本人に確認する事項
-
-- MoneyForward から download した CSV を、`tmp/data` 以外のどこに置いているか。その directory も拒否の対象に足す。
