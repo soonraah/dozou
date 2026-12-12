@@ -28,7 +28,8 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `.tool-versions` | asdf で固定する CLI の version (uv、ponytail の hook が使う node など) |
 | `.pre-commit-config.yaml` | commit 時の check (Conventional Commits、betterleaks による secret の scan、`tests/fixtures/` の外の CSV の拒否、black、flake8、pymarkdown、SQLFluff) |
 | `.github/` | PR template |
-| `.claude/settings.json` | Claude Code の project 設定 (sandbox の書き込み許可、plugin の `dbt@dbt-agent-marketplace`: dbt の agent skills、`superpowers@claude-plugins-official`: spec → plan → 実装の flow、`ponytail@ponytail`: 実装を最小にする常駐の mode と `/ponytail-review` など。marketplace は自動更新) |
+| `.claude/settings.json` | Claude Code の project 設定 (sandbox: 必須で、外での再実行は禁止。例外は `git push`、`git fetch`、`gh pr`、`gh issue`。認証情報と実データの読み取りと、sandbox を通らない tool の deny。plugin の `security-guidance@claude-plugins-official`: 編集と差分の security の警告、 `dbt@dbt-agent-marketplace`: dbt の agent skills、`superpowers@claude-plugins-official`: spec → plan → 実装の flow、`ponytail@ponytail`: 実装を最小にする常駐の mode と `/ponytail-review` など。marketplace は自動更新) |
+| `.claude/claude-security-guidance.md` | security-guidance の review に渡す dozou の rule。prompt に入るので機密を書かない |
 | `.claude/rules/` | Claude Code が session の起動時に読む rules (`pytest.md`: pytest の test の書き方) |
 | `.mcp.json` | project の MCP server (`dlt`: dlt-mcp) の登録 |
 | `.dlt/` | dlt の設定。`secrets.toml` は commit せず、読まない |
@@ -56,6 +57,7 @@ top-level の directory を追加・変更したら、この表も更新する�
   - Should fix は直すか見送るかを判断し、見送るときは理由を `claude-progress.md` に書く。
   - Nice to have は `claude-progress.md` に記録する。
   - 指摘を直すときも、この節の他の規則 (test、pre-commit の check、完了基準を人間に断らずに変えない) を優先する。
+- branch 全体の review をするときは、`/security-review` も branch を対象に実行する。Critical と High の指摘は直す。それ以外は直すか、見送る理由を `claude-progress.md` に書く。
 
 ## Definition of Done
 

@@ -21,6 +21,18 @@ sandbox の外で、人間が 1 回だけ行う作業である。
    sandbox は `.git/hooks` への書き込みを拒否するため、hook の install は agent にはできない。
 5. `bash init.sh` が exit 0 で終わることを確かめる。
 
+## Claude Code の sandbox
+
+agent の Bash は sandbox の中で動き、認証情報と実データ (`~/.local/share/dozou/`、`tmp/data/`) を読めない。
+設定は `.claude/settings.json` にある。
+
+- download した CSV は `tmp/data/` に置く。`~/Downloads` など、ほかの directory に置いた file は agent から読める。
+- sandbox の外で動く例外は `git push`、`git fetch`、`gh pr`、`gh issue` である。
+  `cd ... &&`、redirect、heredoc、`$(...)` を付けると例外にならず、失敗する。
+  PR の本文は file に書き、`--body-file` で渡す。
+- MCP server、hook、plugin は sandbox の外で動く。新しく足すときは、読めるものと送り先を確かめる。
+- 設定は人間が変える。変えた後は Claude Code を再起動する。
+
 ## MoneyForward の取り込み
 
 人間が自分の terminal で行う作業である。agent は実データと取り込み先を読まない。
