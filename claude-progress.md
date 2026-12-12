@@ -786,3 +786,23 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - permission: `~/.dbt-osmosis` の書き込みと git の option の deny を足した設定を適用し、再起動した。
   - permission: DuckDB の extension を参照する test の変更を承認した。
   - decision: git の例外を完全一致に固定する案を承認し、適用して再起動した。
+
+### 2026-12-12 — docs/todoist-api-research
+
+- Feature: none (docs のみ)
+- Goal: Todoist のデータを API で取り込む設計の前に、API の仕様を調べる。設計と方針の決定は、この session の範囲に含めない (本人の指示)。
+- What was done:
+  - `docs/references/api/todoist.md` に、接続、取れるデータ、Beginner プランでの制約、未確認のことを書いた。
+  - AGENTS.md の構成の表に `docs/references/api/` を足した。
+- Verification:
+  - 作業前の `bash init.sh` → 最後の案内まで表示 (dbt unit test PASS=4)。exit code は確かめていない。
+  - 公式 docs に埋め込まれた OpenAPI 定義と、応答の key、タスクとコメントと操作ログの列を照合した。
+  - `uv run --frozen pymarkdown scan docs/references/api/todoist.md` → 指摘なし。
+- Commits: この entry の commit
+- Decisions: none
+- Issues:
+  - token を使った呼び出しはしていない。確かめる項目は文書の「未確認のこと」にある。
+  - 2019-01-20 より前の操作ログは 2027-01-31 以降に削除される。残すなら 2027-01-24 までに本人がコピーを請求する。
+- Next: 取り込みの設計 (brainstorming → spec) を別の session で始める。
+- Interventions:
+  - decision: 調査結果の置き場所と、この session を調査までにすることを指示した。プランが Beginner であることを伝えた。
