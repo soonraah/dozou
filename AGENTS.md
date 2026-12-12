@@ -42,6 +42,9 @@ top-level の directory を追加・変更したら、この表も更新する�
 
 - 1 session で扱う feature は 1 つにする。
 - 選んだ feature の範囲の外は変えない。blocker を外すための最小限の修正だけは許す。
+- code の変更は git worktree の上で行う。worktree に入ったら、その中で `bash init.sh` を実行する (`.venv` は worktree ごとに作られる)。
+- git hooks は main の checkout の `.venv` を使うので、main の `.venv` は消さない。
+- branch 名は `<type>/<slug>` とする。`<type>` は Conventional Commits の type (`feat`、`fix`、`docs`、`chore` など)、`<slug>` は kebab-case で、feature の作業では `feature_list.json` の `id` にする。GitHub Issue の作業では `<type>/<issue_no>-<slug>` とする (例: `feat/19-finance-gold`)。
 - test、pre-commit の check、spec の完了基準を、人間に断らずに削除・緩和・変更しない。
 - 設計と計画は superpowers の flow (spec → plan → 実装) に従う。
 - plan の実行方法 (Native か Subagent-driven か) は人間に尋ねず、agent が推奨する方で進める。選んだ方と理由は `claude-progress.md` の Decisions に書く。
