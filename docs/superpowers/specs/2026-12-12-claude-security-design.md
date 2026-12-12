@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| ステータス | 承認待ち |
+| ステータス | 承認済み (2026-12-12) |
 | 作成日 | 2026-12-12 |
 | 規模 | 小さな変更 (1 branch) |
 | feature | `claude-security` |
@@ -71,8 +71,10 @@ commit と push のときの agentic review は、Read、Grep、Glob を持つ�
 hook は sandbox の外で動き、起動の設定は `setting_sources=[]` なので、この repo の deny rule は読み込まれない。
 そのため、実データや認証情報を開けてしまう。
 
-- **`SG_AGENTIC_COMMIT_REVIEW=0` にする (提案)**: file を開く review だけを止める。編集時の pattern の警告、ターンの終わりの差分の review、commit の差分だけの review、commit の鍵の検出は残る。複数の file をまたぐ脆弱性を見つける力は下がるので、`/security-review` で補う。
+- **`SG_AGENTIC_COMMIT_REVIEW=0` にする (採用)**: file を開く review だけを止める。編集時の pattern の警告、ターンの終わりの差分の review、commit の差分だけの review、commit の鍵の検出は残る。複数の file をまたぐ脆弱性を見つける力は下がるので、`/security-review` で補う。
 - 既定のまま使う: 検出力は高いが、A で塞いだ読み取りの経路が 1 つ残る。
+
+本人が spec とともに承認した (2026-12-12)。
 
 ## 設計
 
