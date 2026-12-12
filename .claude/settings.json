@@ -29,7 +29,10 @@
       "mcp__computer-use",
       "mcp__Claude_Browser",
       "mcp__claude-in-chrome",
-      "mcp__dlt__execute_sql_query"
+      "mcp__dlt__execute_sql_query",
+      "Bash(git fetch *--upload-pack*)",
+      "Bash(git push *--receive-pack*)",
+      "Bash(git push *--exec*)"
     ]
   },
   "enabledMcpjsonServers": [
@@ -64,7 +67,8 @@
     "filesystem": {
       "allowWrite": [
         "~/.cache/uv",
-        "~/.cache/pre-commit"
+        "~/.cache/pre-commit",
+        "~/.dbt-osmosis"
       ]
     },
     "excludedCommands": [
