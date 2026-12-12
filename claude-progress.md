@@ -806,3 +806,22 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Next: 取り込みの設計 (brainstorming → spec) を別の session で始める。
 - Interventions:
   - decision: 調査結果の置き場所と、この session を調査までにすることを指示した。プランが Beginner であることを伝えた。
+
+### 2026-12-12 — docs/worktree-all-changes
+
+- Feature: none (docs のみ)
+- Goal: 文書や設定だけの変更でも worktree を使うよう、AGENTS.md の規則を直す。
+- What was done:
+  - AGENTS.md の「code の変更は git worktree の上で行う」を、repo の file の変更すべてを対象にする文に直し、worktree を作れないときは人間に依頼すると書いた。
+- Verification:
+  - 編集の前に worktree の中で `bash init.sh` → exit 0 (pytest 83 passed、dbt unit test PASS=4)
+  - `uv run --frozen pymarkdown scan AGENTS.md claude-progress.md` → 指摘なし
+- Commits: この entry の commit
+- Decisions:
+  - 文書だけの変更も例外にしない。同じ日の `docs/dbt-agent-skills` の作業で、agent が「code の変更」に文書は含まれないと解釈し、main の checkout で編集したため。
+- Issues:
+  - sandbox の中の `git branch -m` は、branch の名前を変えた後、`.git/config` を更新できずに error を出す。
+  - `docs/dbt-agent-skills` も `claude-progress.md` の末尾に entry を足しているので、後から merge する方で conflict する。両方の entry を残す。
+- Next: PR の review を受ける。
+- Interventions:
+  - rework: worktree を使わなかった理由を尋ね、規則を直すよう指示した。
