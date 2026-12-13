@@ -1,0 +1,459 @@
+{
+  "activities": [
+    {
+      "results": [
+        {
+          "object_type": "item",
+          "object_id": "taskDaily",
+          "event_type": "completed",
+          "event_date": "2026-03-10T12:00:00.000000Z",
+          "id": 1003,
+          "parent_project_id": "projInbox",
+          "parent_item_id": null,
+          "initiator_id": null,
+          "extra_data_id": 6003,
+          "extra_data": {
+            "content": "架空のタスク taskDaily",
+            "is_recurring": true,
+            "due_date": "2026-03-11T00:00:00.000000Z",
+            "client": "fixture"
+          }
+        },
+        {
+          "object_type": "item",
+          "object_id": "taskTimed",
+          "event_type": "updated",
+          "event_date": "2026-03-10T03:00:00.000000Z",
+          "id": 1002,
+          "parent_project_id": "projInbox",
+          "parent_item_id": null,
+          "initiator_id": null,
+          "extra_data_id": 6002,
+          "extra_data": {
+            "labels": [
+              "home"
+            ],
+            "last_labels": [],
+            "client": "fixture"
+          }
+        }
+      ],
+      "next_cursor": "c1.x"
+    },
+    {
+      "results": [
+        {
+          "object_type": "item",
+          "object_id": "taskOnce",
+          "event_type": "completed",
+          "event_date": "2026-03-09T15:30:00.000000Z",
+          "id": 1001,
+          "parent_project_id": "projInbox",
+          "parent_item_id": null,
+          "initiator_id": null,
+          "extra_data_id": 6001,
+          "extra_data": {
+            "content": "架空のタスク taskOnce"
+          }
+        }
+      ],
+      "next_cursor": null
+    }
+  ],
+  "completed_tasks": [
+    {
+      "items": [
+        {
+          "user_id": "900",
+          "id": "taskOnce",
+          "project_id": "projInbox",
+          "section_id": null,
+          "parent_id": null,
+          "added_by_uid": "900",
+          "assigned_by_uid": null,
+          "responsible_uid": null,
+          "labels": [],
+          "deadline": null,
+          "duration": null,
+          "is_collapsed": false,
+          "checked": true,
+          "is_deleted": false,
+          "added_at": "2026-03-01T01:00:00.000000Z",
+          "completed_at": "2026-03-09T15:30:00.000000Z",
+          "completed_by_uid": "900",
+          "updated_at": "2026-03-02T01:00:00.000000Z",
+          "due": null,
+          "priority": 1,
+          "child_order": 1,
+          "order_key": null,
+          "content": "架空のタスク taskOnce",
+          "description": "",
+          "note_count": 0,
+          "day_order": -1,
+          "completed_count": 1,
+          "postponed_count": 0
+        },
+        {
+          "user_id": "900",
+          "id": "taskDue",
+          "project_id": "projInbox",
+          "section_id": null,
+          "parent_id": null,
+          "added_by_uid": "900",
+          "assigned_by_uid": null,
+          "responsible_uid": null,
+          "labels": [],
+          "deadline": null,
+          "duration": null,
+          "is_collapsed": false,
+          "checked": true,
+          "is_deleted": false,
+          "added_at": "2026-03-01T01:00:00.000000Z",
+          "completed_at": "2026-03-10T05:00:00.000000Z",
+          "completed_by_uid": "900",
+          "updated_at": "2026-03-02T01:00:00.000000Z",
+          "due": {
+            "date": "2026-03-10",
+            "timezone": null,
+            "string": "Mar 10",
+            "lang": "en",
+            "is_recurring": false
+          },
+          "priority": 1,
+          "child_order": 1,
+          "order_key": null,
+          "content": "架空のタスク taskDue",
+          "description": "",
+          "note_count": 0,
+          "day_order": -1,
+          "completed_count": 1,
+          "postponed_count": 0
+        }
+      ]
+    }
+  ],
+  "stats": [
+    {
+      "days_items": [
+        {
+          "date": "2026-03-10",
+          "total_completed": 3,
+          "items": [
+            {
+              "id": "projInbox",
+              "completed": 3
+            }
+          ]
+        }
+      ],
+      "week_items": [
+        {
+          "from": "2026-03-09",
+          "to": "2026-03-15",
+          "total_completed": 3,
+          "items": [
+            {
+              "id": "projInbox",
+              "completed": 3
+            }
+          ]
+        }
+      ],
+      "project_colors": {
+        "projInbox": "blue"
+      },
+      "completed_count": 42,
+      "karma": 1234.5,
+      "karma_trend": "up",
+      "karma_graph_data": [
+        {
+          "date": "2026-03-10",
+          "karma_avg": 1234
+        }
+      ],
+      "karma_last_update": 12.0,
+      "karma_update_reasons": [
+        {
+          "time": "2026-03-10T12:00:00.000000Z",
+          "new_karma": 1234.5,
+          "positive_karma": 12.0,
+          "negative_karma": 0.0,
+          "positive_karma_reasons": [
+            1
+          ],
+          "negative_karma_reasons": []
+        }
+      ],
+      "goals": {
+        "user": "Fixture Name",
+        "user_id": "900",
+        "daily_goal": 5,
+        "weekly_goal": 25,
+        "ignore_days": [
+          6,
+          7
+        ],
+        "vacation_mode": 0,
+        "karma_disabled": 0,
+        "current_daily_streak": {
+          "count": 2,
+          "start": "2026-03-09",
+          "end": "2026-03-10"
+        },
+        "current_weekly_streak": {
+          "count": 2,
+          "start": "2026-03-09",
+          "end": "2026-03-10"
+        },
+        "last_daily_streak": {
+          "count": 2,
+          "start": "2026-03-09",
+          "end": "2026-03-10"
+        },
+        "last_weekly_streak": {
+          "count": 2,
+          "start": "2026-03-09",
+          "end": "2026-03-10"
+        },
+        "max_daily_streak": {
+          "count": 2,
+          "start": "2026-03-09",
+          "end": "2026-03-10"
+        },
+        "max_weekly_streak": {
+          "count": 2,
+          "start": "2026-03-09",
+          "end": "2026-03-10"
+        }
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "results": [
+        {
+          "user_id": "900",
+          "id": "taskDaily",
+          "project_id": "projInbox",
+          "section_id": null,
+          "parent_id": null,
+          "added_by_uid": "900",
+          "assigned_by_uid": null,
+          "responsible_uid": null,
+          "labels": [
+            "home"
+          ],
+          "deadline": null,
+          "duration": null,
+          "is_collapsed": false,
+          "checked": false,
+          "is_deleted": false,
+          "added_at": "2026-03-01T01:00:00.000000Z",
+          "completed_at": null,
+          "completed_by_uid": null,
+          "updated_at": "2026-03-02T01:00:00.000000Z",
+          "due": {
+            "date": "2026-03-11",
+            "timezone": null,
+            "string": "every day",
+            "lang": "en",
+            "is_recurring": true
+          },
+          "priority": 1,
+          "child_order": 1,
+          "order_key": null,
+          "content": "架空のタスク taskDaily",
+          "description": "",
+          "note_count": 0,
+          "day_order": -1,
+          "completed_count": 30,
+          "postponed_count": 0
+        },
+        {
+          "user_id": "900",
+          "id": "taskTimed",
+          "project_id": "projInbox",
+          "section_id": "secA",
+          "parent_id": null,
+          "added_by_uid": "900",
+          "assigned_by_uid": null,
+          "responsible_uid": null,
+          "labels": [],
+          "deadline": null,
+          "duration": null,
+          "is_collapsed": false,
+          "checked": false,
+          "is_deleted": false,
+          "added_at": "2026-03-01T01:00:00.000000Z",
+          "completed_at": null,
+          "completed_by_uid": null,
+          "updated_at": "2026-03-02T01:00:00.000000Z",
+          "due": {
+            "date": "2026-03-12T09:00:00.000000",
+            "timezone": null,
+            "string": "Mar 12 9am",
+            "lang": "en",
+            "is_recurring": false
+          },
+          "priority": 1,
+          "child_order": 1,
+          "order_key": null,
+          "content": "架空のタスク taskTimed",
+          "description": "",
+          "note_count": 0,
+          "day_order": -1,
+          "completed_count": 0,
+          "postponed_count": 0
+        }
+      ],
+      "next_cursor": "c2.x"
+    },
+    {
+      "results": [
+        {
+          "user_id": "900",
+          "id": "taskZone",
+          "project_id": "projInbox",
+          "section_id": null,
+          "parent_id": "taskTimed",
+          "added_by_uid": "900",
+          "assigned_by_uid": null,
+          "responsible_uid": null,
+          "labels": [],
+          "deadline": null,
+          "duration": null,
+          "is_collapsed": false,
+          "checked": false,
+          "is_deleted": false,
+          "added_at": "2026-03-01T01:00:00.000000Z",
+          "completed_at": null,
+          "completed_by_uid": null,
+          "updated_at": "2026-03-02T01:00:00.000000Z",
+          "due": {
+            "date": "2026-03-12T13:00:00.000000Z",
+            "timezone": "Europe/Madrid",
+            "string": "Mar 12 2pm",
+            "lang": "en",
+            "is_recurring": false
+          },
+          "priority": 1,
+          "child_order": 1,
+          "order_key": null,
+          "content": "架空のタスク taskZone",
+          "description": "",
+          "note_count": 0,
+          "day_order": -1,
+          "completed_count": 0,
+          "postponed_count": 0
+        }
+      ],
+      "next_cursor": null
+    }
+  ],
+  "projects": [
+    {
+      "results": [
+        {
+          "id": "projInbox",
+          "can_assign_tasks": false,
+          "can_comment": true,
+          "child_order": 1,
+          "order_key": "a0",
+          "is_collapsed": false,
+          "color": "blue",
+          "icon": null,
+          "creator_uid": "900",
+          "created_at": "2026-01-01T00:00:00.000000Z",
+          "is_archived": false,
+          "is_deleted": false,
+          "is_favorite": false,
+          "is_frozen": false,
+          "name": "架空のプロジェクト projInbox",
+          "is_shared": false,
+          "updated_at": "2026-01-02T00:00:00.000000Z",
+          "view_style": "list",
+          "default_order": 0,
+          "default_order_key": null,
+          "description": "",
+          "public_key": "fixture-public-key",
+          "access": null,
+          "role": null,
+          "parent_id": null,
+          "inbox_project": true
+        }
+      ],
+      "next_cursor": null
+    }
+  ],
+  "projects_archived": [
+    {
+      "results": [
+        {
+          "id": "projOld",
+          "can_assign_tasks": false,
+          "can_comment": true,
+          "child_order": 1,
+          "order_key": "a0",
+          "is_collapsed": false,
+          "color": "blue",
+          "icon": null,
+          "creator_uid": "900",
+          "created_at": "2026-01-01T00:00:00.000000Z",
+          "is_archived": true,
+          "is_deleted": false,
+          "is_favorite": false,
+          "is_frozen": false,
+          "name": "架空のプロジェクト projOld",
+          "is_shared": false,
+          "updated_at": "2026-01-02T00:00:00.000000Z",
+          "view_style": "list",
+          "default_order": 0,
+          "default_order_key": null,
+          "description": "",
+          "public_key": "fixture-public-key",
+          "access": null,
+          "role": null,
+          "parent_id": null,
+          "inbox_project": false
+        }
+      ],
+      "next_cursor": null
+    }
+  ],
+  "sections": [
+    {
+      "results": [
+        {
+          "id": "secA",
+          "user_id": "900",
+          "project_id": "projInbox",
+          "added_at": "2026-01-03T00:00:00.000000Z",
+          "updated_at": null,
+          "archived_at": null,
+          "name": "架空のセクション",
+          "description": null,
+          "section_order": 1,
+          "order_key": null,
+          "is_collapsed": false,
+          "is_archived": false,
+          "is_deleted": false
+        }
+      ],
+      "next_cursor": null
+    }
+  ],
+  "labels": [
+    {
+      "results": [
+        {
+          "id": "labHome",
+          "name": "home",
+          "color": "red",
+          "order_key": null,
+          "is_favorite": false
+        }
+      ],
+      "next_cursor": null
+    }
+  ]
+}

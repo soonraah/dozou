@@ -55,6 +55,28 @@ agent の Bash は sandbox の中で動き、認証情報と実データ (`~/.lo
    SELECT count(*) FROM dozou.brz_money_forward.transactions;
    ```
 
+## Todoist の取り込み
+
+人間が自分の terminal で、repo の root で行う作業である。agent は API の token と、取得したデータを読まない。
+
+1. 初回は、2026-01-01 から昨日までの分を取得する。token は 1Password から渡し、file や shell の履歴に平文を残さない。
+
+   ```bash
+   TODOIST_API_TOKEN="op://<vault>/<item>/<field>" op run -- uv run python -m ingestion.todoist fetch --from 2026-01-01 --to <昨日の日付>
+   ```
+
+2. 以後は毎日、日付を省略して実行する。昨日 (日本時間) の分を取得する。
+
+   ```bash
+   TODOIST_API_TOKEN="op://<vault>/<item>/<field>" op run -- uv run python -m ingestion.todoist fetch
+   ```
+
+3. 抜けた日は、`--date 2026-12-12` か `--from` と `--to` で指定して実行し直す。
+   - 操作ログは、7 日を過ぎると取れなくなる。取れなかった日は、最後に表示される。
+   - 未完了タスクやプロジェクトなどの状態は、その時点のものしか取れないので、実行しなかった日の分は埋まらない。
+4. 応答は `~/.local/share/dozou/raw/todoist/` に残る。取り直せないデータを含むので、消さない。
+   途中で失敗しても、そこまでに保存した日の file は使える。新しい日から順に取るので、残りの日付を指定して続ける。
+
 ## dbt
 
 dbt project は `transformation/` にある。
