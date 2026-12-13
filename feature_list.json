@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "todoist-ingest",
+      "name": "Todoist ingestion",
+      "description": "Todoist の API のデータを対象日ごとに raw file に保存し、dlt で local の DuckLake の bronze に取り込む (Issue #41)",
+      "spec": "docs/superpowers/specs/2026-12-13-todoist-ingest-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "claude-security",
       "name": "Claude Code の漏洩対策",
       "description": "sandbox と deny rule で認証情報と実データを agent から読めなくし、security-guidance と /security-review を入れる (Issue #35)",
