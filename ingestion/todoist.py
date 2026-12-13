@@ -52,6 +52,68 @@ SNAPSHOT_PATHS = {
 SNAPSHOT_KEYS = tuple(SNAPSHOT_PATHS)
 
 
+def _columns(**names_by_type: str) -> dict[str, str]:
+    return {name: data_type for data_type, names in names_by_type.items() for name in names.split()}
+
+
+_TASK_COLUMNS = _columns(
+    text="id user_id project_id section_id parent_id added_by_uid assigned_by_uid responsible_uid completed_by_uid"
+    " content description order_key",
+    bigint="priority child_order day_order note_count completed_count postponed_count",
+    bool="checked is_deleted is_collapsed",
+    timestamp="added_at updated_at completed_at",
+    json="labels due deadline duration",
+)
+# Table -> column (the name of the key in the API) -> dlt data type.
+COLUMNS: dict[str, dict[str, str]] = {
+    "activities": _columns(
+        bigint="id extra_data_id",
+        timestamp="event_date",
+        text="object_type object_id event_type parent_project_id parent_item_id initiator_id",
+        json="extra_data",
+    ),
+    "completed_tasks": _TASK_COLUMNS,
+    "productivity_stats": _columns(
+        bigint="completed_count",
+        double="karma karma_last_update",
+        text="karma_trend",
+        json="days_items week_items karma_graph_data karma_update_reasons goals",
+    ),
+    "tasks": _TASK_COLUMNS,
+    "projects": _columns(
+        text="id name description color icon parent_id creator_uid role view_style order_key default_order_key",
+        bigint="child_order default_order",
+        bool="is_archived is_deleted is_favorite is_frozen is_shared is_collapsed inbox_project can_assign_tasks"
+        " can_comment",
+        timestamp="created_at updated_at",
+        json="access",
+    ),
+    "sections": _columns(
+        text="id user_id project_id name description order_key",
+        bigint="section_order",
+        bool="is_archived is_deleted is_collapsed",
+        timestamp="added_at updated_at archived_at",
+    ),
+    "labels": _columns(text="id name color order_key", bool="is_favorite"),
+}
+PRIMARY_KEYS = {
+    "activities": ["id"],
+    "completed_tasks": ["id", "completed_at"],
+    "productivity_stats": ["snapshot_date"],
+    "tasks": ["snapshot_date", "id"],
+    "projects": ["snapshot_date", "id"],
+    "sections": ["snapshot_date", "id"],
+    "labels": ["snapshot_date", "id"],
+}
+EVENT_TIMES = {"activities": "event_date", "completed_tasks": "completed_at"}
+# Raw keys whose table has another name.
+_TABLES = {"stats": "productivity_stats", "projects_archived": "projects"}
+
+
+class TodoistFormatError(ValueError):
+    """A raw file does not hold what this pipeline expects. The message never shows values."""
+
+
 def parse_args(argv: list[str], today: dt.date) -> tuple[str, list[dt.date]]:
     """Return the command and the target days, oldest first."""
     parser = argparse.ArgumentParser(prog="python -m ingestion.todoist")
@@ -170,6 +232,120 @@ def fetch(days: list[dt.date], raw_dir: Path, token: str, now: dt.datetime) -> l
     if without_activities:
         print(f"activities are no longer available for: {format_days(without_activities)}", file=sys.stderr)
     return written
+
+
+def _convert(value: Any, data_type: str) -> Any:
+    is_int = isinstance(value, int) and not isinstance(value, bool)
+    if data_type == "text" and (isinstance(value, str) or is_int):
+        return str(value)
+    if data_type == "bigint" and is_int:
+        return value
+    if data_type == "double" and (isinstance(value, float) or is_int):
+        return float(value)
+    if data_type == "bool" and isinstance(value, bool):
+        return value
+    if data_type == "json" and isinstance(value, (dict, list)):
+        return value
+    if data_type == "timestamp" and isinstance(value, str):
+        time = dt.datetime.fromisoformat(value)
+        if time.tzinfo:
+            return time.astimezone(dt.UTC)
+    raise ValueError
+
+
+def _convert_row(table: str, item: Any, where: str) -> dict[str, Any]:
+    if not isinstance(item, dict):
+        raise TodoistFormatError(f"{where}: not an object")
+    required = {*PRIMARY_KEYS[table], EVENT_TIMES.get(table)}
+    row = {}
+    for column, data_type in COLUMNS[table].items():
+        value = item.get(column)
+        if value is None and column in required:
+            raise TodoistFormatError(f"{where}: column {column}: missing or null")
+        try:
+            row[column] = None if value is None else _convert(value, data_type)
+        except (ValueError, OverflowError):
+            # "from None": the original message can quote the value.
+            raise TodoistFormatError(f"{where}: column {column}: not a valid {data_type}") from None
+    return row
+
+
+def _read_raw(path: Path, name: str, day: dt.date) -> dict[str, Any]:
+    try:
+        content = json.loads(path.read_bytes())
+    except ValueError:
+        raise TodoistFormatError(f"{name}: not JSON") from None
+    if not isinstance(content, dict) or content.get("date") != str(day):
+        raise TodoistFormatError(f"{name}: date is not {day}")
+    if not isinstance(content.get("responses"), dict):
+        raise TodoistFormatError(f"{name}: responses is missing")
+    return content["responses"]
+
+
+def _items(responses: dict[str, Any], key: str, name: str) -> list[Any]:
+    """Join the pages of one raw key."""
+    if key == "activities" and key in responses and responses[key] is None:
+        return []  # no longer available when fetched
+    pages = responses.get(key)
+    if not isinstance(pages, list):
+        raise TodoistFormatError(f"{name}: {key}: no pages")
+    if key == "stats":
+        return pages
+    items_key = "items" if key == "completed_tasks" else "results"
+    items = []
+    for page_no, page in enumerate(pages, start=1):
+        if not isinstance(page, dict) or not isinstance(page.get(items_key), list):
+            raise TodoistFormatError(f"{name}: {key}: page {page_no}: {items_key} is missing")
+        items.extend(page[items_key])
+    return items
+
+
+def read_tables(raw_dir: Path, days: list[dt.date]) -> dict[str, list[dict[str, Any]]]:
+    """Validate and convert the raw files of the target days. Raise before returning anything on error."""
+    tables: dict[str, dict[tuple, dict[str, Any]]] = {table: {} for table in COLUMNS}
+    unknown: set[tuple[str, str]] = set()
+
+    def add(path: Path, day: dt.date, keys: tuple[str, ...]) -> None:
+        name = path.relative_to(raw_dir).as_posix()
+        responses = _read_raw(path, name, day)
+        for key in keys:
+            table = _TABLES.get(key, key)
+            for row_no, item in enumerate(_items(responses, key, name), start=1):
+                where = f"{name}: {key}: row {row_no}"
+                row = _convert_row(table, item, where)
+                unknown.update((table, extra) for extra in item.keys() - row.keys())
+                if table in EVENT_TIMES:
+                    start, end = day_window(day)
+                    if not start <= row[EVENT_TIMES[table]] < end:
+                        raise TodoistFormatError(f"{where}: column {EVENT_TIMES[table]}: outside {day}")
+                else:
+                    row["snapshot_date"] = day
+                row["_source_file_name"] = name
+                # A later row replaces an earlier one with the same key.
+                tables[table][tuple(row[column] for column in PRIMARY_KEYS[table])] = row
+
+    without_snapshot = []
+    for day in days:
+        # File names sort by the time of the fetch.
+        event_files = sorted((raw_dir / "events" / str(day)).glob("*.json"))
+        if not event_files:
+            raise TodoistFormatError(f"events/{day}: no raw file; run fetch for this day first")
+        for path in event_files:
+            # All of them: a refetch after a week no longer has the activities.
+            add(path, day, EVENT_KEYS)
+        # The state at the end of a day was fetched on the next day.
+        snapshot_date = day + ONE_DAY
+        snapshot_files = sorted((raw_dir / "snapshots" / str(snapshot_date)).glob("*.json"))
+        if snapshot_files:
+            add(snapshot_files[-1], snapshot_date, SNAPSHOT_KEYS)
+        else:
+            without_snapshot.append(snapshot_date)
+
+    if without_snapshot:
+        print(f"no snapshot was fetched on: {format_days(without_snapshot)}", file=sys.stderr)
+    for table, key in sorted(unknown):
+        print(f"{table}: key {key!r} is not loaded; add it to COLUMNS to keep it", file=sys.stderr)
+    return {table: list(rows.values()) for table, rows in tables.items()}
 
 
 def default_raw_dir() -> Path:
