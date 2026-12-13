@@ -902,8 +902,8 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - offline の端末での完了が後から過去の日時で届くと抜ける。実際に起きるかは未確認である。
   - 操作ログの `extra_data` にコメントの本文が入りうる。
   - 本人が初回の取り込みを実行した。fetch は成功したが、`activities.id` が 64 bit に収まらない整数だったため、load が検証で失敗した (lake は変わっていない)。spec と `todoist.md` は整数 (bigint) としていた。`id` と、同じ種類の `extra_data_id` を text に変え、fixture の `id` も 64 bit を超える値にした。raw file から load し直せば済む。
-  - 実際の応答に、取り込んでいない key が 2 つあった (`labels.order`、`projects.public_access`)。本人の判断で足した。型は名前から決めた (bigint、bool) ので、実データの load で確かめる。
-- Next: 本人が load し直して `labels.order` と `projects.public_access` の型を確かめ、PR を merge する。
+  - 実際の応答に、取り込んでいない key が 2 つあった (`labels.order`、`projects.public_access`)。本人の判断で足した。型は名前から決め (bigint、bool)、本人が実データの load で成功を確かめた。
+- Next: PR 42 を merge する。
 - Interventions:
   - rework: agent が古い `todoist.md` を前提に説明したので、読んだかを尋ねた。agent は作業の開始時に remote を確かめておらず、PR 40 を見落としていた。
   - decision: 全部を 1 つの spec で作ること、raw file を経由することを選んだ。
