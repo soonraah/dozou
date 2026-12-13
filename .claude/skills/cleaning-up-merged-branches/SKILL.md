@@ -59,8 +59,23 @@ main の checkout で実行する。
 git branch --show-current; git status --short
 ```
 
+次に、main に入る変更のうち、sandbox が書き込みを止める file を調べる。
+
+```bash
+git diff --name-only HEAD origin/main -- .claude/settings.json .claude/skills .claude/hooks .mcp.json
+```
+
+何も出力されなければ、次を実行する。
+
 ```bash
 git merge --ff-only origin/main && git branch -d <branch 名>
+```
+
+1 つでも出力されたら、merge が途中で失敗するおそれがあるので実行しない。
+次の command を本人に示し、実行の結果を待ってから手順 4 に進む。
+
+```bash
+git -C ~/Dev/dozou merge --ff-only origin/main && git -C ~/Dev/dozou branch -d <branch 名>
 ```
 
 - `could not lock config file` の error は、sandbox が `.git/config` への書き込みを止めたものである。`Deleted branch` と出ていれば削除は済んでいる。

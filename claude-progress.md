@@ -956,3 +956,23 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Interventions:
   - decision: 片付けを AGENTS.md ではなく skill にすること、命名の基準、範囲を決めた。
   - decision: pymarkdown の front matter の設定を足すことを承認した。
+
+### 2026-12-13 — fix/cleanup-skill-protected-files
+
+- Feature: none (harness の skill のみ)
+- Goal: skill `cleaning-up-merged-branches` で、sandbox が守る file を含む変更でも main を安全に進められるようにする。
+- What was done:
+  - 手順 3 で、main に入る変更に sandbox が書き込みを止める file があるかを先に調べ、あれば merge せずに本人に command を示すようにした。
+- Verification:
+  - 編集の前に worktree の中で `bash init.sh` → exit 0
+  - main の checkout で、git が管理する file を書き込み用に開けるかを調べた (内容は変えていない)。開けなかったのは `.claude/settings.json`、`.claude/skills/`、`.mcp.json` だった。`.claude/hooks` は今は無いが、sandbox の設定で禁止されている。
+  - 足した `git diff` は、PR 45 の範囲 (16e6508..24f31c2) で SKILL.md を、PR 44 の範囲 (4e9ccb4..16e6508) で何も出力しなかった。
+- Commits: この entry の commit
+- Decisions: none
+- Issues:
+  - sandbox が守る path が増えたら、手順 3 の一覧も直す必要がある。
+  - `/cleaning-up-merged-branches` として呼べるかは、まだ確かめていない。PR 45 の片付けは、SKILL.md の手順を読んで行った。
+- Next: PR の merge の後に、手順 3 の新しい分岐を確かめる。
+- Interventions:
+  - by-design: PR 45 の片付けで、sandbox が止める main の更新を本人が実行した。
+  - decision: 手順 3 の修正を指示した。
