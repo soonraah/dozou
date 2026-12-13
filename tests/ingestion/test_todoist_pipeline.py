@@ -293,16 +293,6 @@ class TestLoad:
 
 @pytest.mark.usefixtures("todoist_main_env")
 class TestMain:
-    def test_fetches_and_loads_yesterday(self, todoist_lake_dir, todoist_raw_dir, todoist_api, capsys):
-        # When
-        code = main([])
-
-        # Then
-        assert code == 0
-        assert (todoist_raw_dir / "events" / "2026-03-10" / f"{FETCHED_AT}.json").exists()
-        assert len(rows(todoist_lake_dir, "activities")) == 3
-        assert "brz_todoist.activities: 3 rows" in capsys.readouterr().out
-
     @pytest.mark.criterion("todoist-ingest", "4")
     def test_does_not_load_when_the_fetch_fails(self, todoist_lake_dir, todoist_api):
         # Given
@@ -314,6 +304,16 @@ class TestMain:
 
         # Then
         assert not (todoist_lake_dir / "dozou.sqlite").exists()
+
+    def test_fetches_and_loads_yesterday(self, todoist_lake_dir, todoist_raw_dir, todoist_api, capsys):
+        # When
+        code = main([])
+
+        # Then
+        assert code == 0
+        assert (todoist_raw_dir / "events" / "2026-03-10" / f"{FETCHED_AT}.json").exists()
+        assert len(rows(todoist_lake_dir, "activities")) == 3
+        assert "brz_todoist.activities: 3 rows" in capsys.readouterr().out
 
     def test_loads_without_a_token(self, todoist_lake_dir, todoist_raw_dir, todoist_api, monkeypatch, capsys):
         # Given

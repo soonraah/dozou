@@ -16,6 +16,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 from collections.abc import Iterable
 from pathlib import Path
@@ -195,7 +196,7 @@ def _fetch_snapshot(client: RESTClient) -> dict[str, Any]:
     # Never stored: personal, unused, or a key to the project.
     for stats in responses["stats"]:
         stats.pop("project_colors", None)
-        stats.get("goals", {}).pop("user", None)
+        (stats.get("goals") or {}).pop("user", None)
     for page in responses["projects"] + responses["projects_archived"]:
         for project in page.get("results", []):
             project.pop("public_key", None)
@@ -225,16 +226,22 @@ def fetch(days: list[dt.date], raw_dir: Path, token: str, now: dt.datetime) -> l
     today = now.astimezone(TIMEZONE).date()
     written = []
     without_activities = []
-    # Newest first: what is lost soonest is saved even if a long run stops halfway.
-    for day in sorted(days, reverse=True):
-        events = _fetch_events(client, day, now)
-        written.append(_write_raw(raw_dir, "events", day, now, events))
-        if events["activities"] is None:
-            without_activities.append(day)
-        if day == today - ONE_DAY:
-            written.append(_write_raw(raw_dir, "snapshots", today, now, _fetch_snapshot(client)))
-    if without_activities:
-        print(f"activities are no longer available for: {format_days(without_activities)}", file=sys.stderr)
+    try:
+        # Newest first: what is lost soonest is saved even if a long run stops halfway.
+        for day in sorted(days, reverse=True):
+            try:
+                events = _fetch_events(client, day, now)
+                written.append(_write_raw(raw_dir, "events", day, now, events))
+                if events["activities"] is None:
+                    without_activities.append(day)
+                if day == today - ONE_DAY:
+                    written.append(_write_raw(raw_dir, "snapshots", today, now, _fetch_snapshot(client)))
+            except Exception:
+                print(f"stopped at {day}; the later days were saved but not loaded", file=sys.stderr)
+                raise
+    finally:
+        if without_activities:
+            print(f"activities are no longer available for: {format_days(without_activities)}", file=sys.stderr)
     return written
 
 
@@ -242,7 +249,7 @@ def _convert(value: Any, data_type: str) -> Any:
     is_int = isinstance(value, int) and not isinstance(value, bool)
     if data_type == "text" and (isinstance(value, str) or is_int):
         return str(value)
-    if data_type == "bigint" and is_int:
+    if data_type == "bigint" and is_int and -(2**63) <= value < 2**63:
         return value
     if data_type == "double" and (isinstance(value, float) or is_int):
         return float(value)
@@ -408,9 +415,10 @@ def main(argv: list[str] | None = None) -> int:
     command, days = parse_args(sys.argv[1:] if argv is None else argv, now.date())
     raw_dir = default_raw_dir()
     if command != "load":
-        token = os.environ.get(TOKEN_ENV)
-        if not token:
-            print(f"{TOKEN_ENV} is not set", file=sys.stderr)
+        token = os.environ.get(TOKEN_ENV, "").strip()
+        # An invalid header value would be quoted, token and all, in the error.
+        if not re.fullmatch(r"[!-~]+", token):
+            print(f"{TOKEN_ENV} is not set to a token", file=sys.stderr)
             return 2
         print(f"saved {len(fetch(days, raw_dir, token, now))} raw files under {raw_dir}")
     if command != "fetch":

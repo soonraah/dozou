@@ -257,7 +257,7 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 入れ子の値は、子の table に分けず、JSON の列 1 つにする。
 子の table に分けると、出来事ごとに形の違う `extra_data` で列と table が増え続けるためである。
 
-すべての table に `_source_file_name` (raw file の名前、text) を足す。
+すべての table に `_source_file_name` (raw file の置き場所からの相対 path、text) を足す。
 状態の 5 つの table には `snapshot_date` (date) も足す。
 日時の文字列は timestamp (UTC) にする。
 `due` の中の日時は、形式が 3 つあるので JSON のまま残す。

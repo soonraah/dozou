@@ -148,19 +148,21 @@ class TestFetch:
         # Then
         assert files(tmp_path) == []
 
-    def test_refuses_to_overwrite_a_raw_file(self, tmp_path, todoist_api):
+    @pytest.mark.criterion("todoist-ingest", "2.7")
+    def test_reports_where_it_stopped(self, tmp_path, todoist_api, capsys):
         # Given
-        fetch([DAY], tmp_path, TOKEN, NOW)
-        before = read(tmp_path, EVENT_FILE)
-        todoist_api.pages["activities"] = [{"results": [], "next_cursor": None}]
+        days = [dt.date(2026, 3, day) for day in (1, 2, 3)]
+        todoist_api.fail("tasks/completed/by_completion_date", 400, day=dt.date(2026, 3, 2))
 
         # When
-        with pytest.raises(FileExistsError, match=FETCHED_AT):
-            fetch([DAY], tmp_path, TOKEN, NOW)
+        with pytest.raises(HTTPError, match="400"):
+            fetch(days, tmp_path, TOKEN, NOW)
 
         # Then
-        assert read(tmp_path, EVENT_FILE) == before
-        assert files(tmp_path) == [EVENT_FILE, SNAPSHOT_FILE]
+        assert files(tmp_path) == [f"events/2026-03-03/{FETCHED_AT}.json"]
+        err = capsys.readouterr().err
+        assert "stopped at 2026-03-02" in err
+        assert "no longer available for: 2026-03-03" in err
 
     @pytest.mark.criterion("todoist-ingest", "2.8")
     def test_hides_the_token_when_unauthorized(self, tmp_path, todoist_api, capfd, caplog, monkeypatch):
@@ -181,12 +183,71 @@ class TestFetch:
         for text in (str(error.value), out, err, caplog.text):
             assert TOKEN not in text
 
-
-class TestMain:
-    def test_fails_without_a_token(self, tmp_path, todoist_api, capsys, monkeypatch):
+    def test_refuses_to_overwrite_a_raw_file(self, tmp_path, todoist_api):
         # Given
-        monkeypatch.setenv("DOZOU_LAKE_DIR", str(tmp_path))
-        monkeypatch.delenv(TOKEN_ENV, raising=False)
+        fetch([DAY], tmp_path, TOKEN, NOW)
+        before = read(tmp_path, EVENT_FILE)
+        todoist_api.pages["activities"] = [{"results": [], "next_cursor": None}]
+
+        # When
+        with pytest.raises(FileExistsError, match=FETCHED_AT):
+            fetch([DAY], tmp_path, TOKEN, NOW)
+
+        # Then
+        assert read(tmp_path, EVENT_FILE) == before
+        assert files(tmp_path) == [EVENT_FILE, SNAPSHOT_FILE]
+
+    def test_accepts_stats_without_goals(self, tmp_path, todoist_api):
+        # Given
+        todoist_api.pages["stats"][0]["goals"] = None
+
+        # When
+        fetch([DAY], tmp_path, TOKEN, NOW)
+
+        # Then
+        assert read(tmp_path, SNAPSHOT_FILE)["responses"]["stats"][0]["goals"] is None
+
+
+@pytest.mark.usefixtures("todoist_main_env")
+class TestMain:
+    @pytest.mark.criterion("todoist-ingest", "2.8")
+    @pytest.mark.parametrize(
+        "token",
+        [
+            "",  # empty
+            "secret value",  # a space inside
+            "secret\nvalue",  # two lines
+        ],
+    )
+    def test_rejects_an_unusable_token_without_showing_it(self, todoist_api, capsys, monkeypatch, token):
+        # Given
+        monkeypatch.setenv(TOKEN_ENV, token)
+
+        # When
+        code = main(["fetch"])
+
+        # Then
+        assert code == 2
+        err = capsys.readouterr().err
+        assert TOKEN_ENV in err
+        assert "secret" not in err
+        assert todoist_api.requests == []
+
+    @pytest.mark.criterion("todoist-ingest", "2.8")
+    def test_ignores_a_newline_around_the_token(self, todoist_api, monkeypatch):
+        # Given
+        monkeypatch.setenv(TOKEN_ENV, f"{TOKEN}\n")
+
+        # When
+        code = main(["fetch"])
+
+        # Then
+        assert code == 0
+        assert todoist_api.headers[0]["Authorization"] == f"Bearer {TOKEN}"
+
+    def test_fails_without_a_token(self, todoist_api, capsys, monkeypatch):
+        # Given
+        monkeypatch.delenv(TOKEN_ENV)
 
         # When
         code = main(["fetch"])

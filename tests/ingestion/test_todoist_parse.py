@@ -26,74 +26,6 @@ def changed(key: str, **values) -> dict[str, list]:
 
 
 class TestReadTables:
-    def test_converts_the_fixture_rows(self, tmp_path):
-        # Given
-        write_day(tmp_path)
-
-        # When
-        tables = read_tables(tmp_path, [DAY])
-
-        # Then
-        assert {table: len(rows) for table, rows in tables.items()} == {
-            "activities": 3,
-            "completed_tasks": 2,
-            "tasks": 3,
-            "projects": 2,
-            "sections": 1,
-            "labels": 1,
-            "productivity_stats": 1,
-        }
-        activity = next(row for row in tables["activities"] if row["id"] == 1001)
-        assert activity["event_date"] == dt.datetime(2026, 3, 9, 15, 30, tzinfo=dt.UTC)
-        assert activity["_source_file_name"] == f"events/2026-03-10/{FETCHED_AT}.json"
-        task = next(row for row in tables["tasks"] if row["id"] == "taskZone")
-        assert task["snapshot_date"] == NEXT_DAY
-        assert task["due"]["timezone"] == "Europe/Madrid"
-        assert {row["id"]: row["is_archived"] for row in tables["projects"]} == {"projInbox": False, "projOld": True}
-
-    def test_keeps_the_archived_project_when_listed_twice(self, tmp_path):
-        # Given
-        write_day(tmp_path, **changed("projects_archived", id="projInbox"))
-
-        # When
-        projects = read_tables(tmp_path, [DAY])["projects"]
-
-        # Then
-        assert [(row["id"], row["is_archived"]) for row in projects] == [("projInbox", True)]
-
-    @pytest.mark.parametrize(
-        ("key", "table", "column", "value", "expected"),
-        [
-            # an ID sent as a number
-            ("activities", "activities", "object_id", 123, "123"),
-            # an offset other than Z
-            ("tasks", "tasks", "added_at", "2026-03-10T09:00:00+09:00", dt.datetime(2026, 3, 10, tzinfo=dt.UTC)),
-            # the API tells an empty text from null
-            ("tasks", "tasks", "description", "", ""),
-        ],
-    )
-    def test_accepts_equivalent_values(self, tmp_path, key, table, column, value, expected):
-        # Given
-        write_day(tmp_path, **changed(key, **{column: value}))
-
-        # When
-        rows = read_tables(tmp_path, [DAY])[table]
-
-        # Then
-        assert rows[0][column] == expected
-
-    def test_fills_a_missing_key_with_null(self, tmp_path):
-        # Given
-        pages = responses()["tasks"]
-        del pages[0]["results"][0]["section_id"]
-        write_day(tmp_path, tasks=pages)
-
-        # When
-        rows = read_tables(tmp_path, [DAY])["tasks"]
-
-        # Then
-        assert rows[0]["section_id"] is None
-
     @pytest.mark.criterion("todoist-ingest", "3.7")
     @pytest.mark.parametrize(
         ("overrides", "match"),
@@ -108,6 +40,8 @@ class TestReadTables:
             (changed("tasks", priority="1"), "tasks: row 1: column priority"),
             # a boolean where a number belongs
             (changed("tasks", priority=True), "column priority"),
+            # a number too large for a bigint column
+            (changed("tasks", day_order=2**63), "tasks: row 1: column day_order"),
             # a boolean sent as text
             (changed("tasks", checked="true"), "column checked"),
             # a time without a timezone
@@ -218,6 +152,74 @@ class TestReadTables:
         # When / Then
         with pytest.raises(TodoistFormatError, match="2026-03-10"):
             read_tables(tmp_path, [DAY])
+
+    def test_converts_the_fixture_rows(self, tmp_path):
+        # Given
+        write_day(tmp_path)
+
+        # When
+        tables = read_tables(tmp_path, [DAY])
+
+        # Then
+        assert {table: len(rows) for table, rows in tables.items()} == {
+            "activities": 3,
+            "completed_tasks": 2,
+            "tasks": 3,
+            "projects": 2,
+            "sections": 1,
+            "labels": 1,
+            "productivity_stats": 1,
+        }
+        activity = next(row for row in tables["activities"] if row["id"] == 1001)
+        assert activity["event_date"] == dt.datetime(2026, 3, 9, 15, 30, tzinfo=dt.UTC)
+        assert activity["_source_file_name"] == f"events/2026-03-10/{FETCHED_AT}.json"
+        task = next(row for row in tables["tasks"] if row["id"] == "taskZone")
+        assert task["snapshot_date"] == NEXT_DAY
+        assert task["due"]["timezone"] == "Europe/Madrid"
+        assert {row["id"]: row["is_archived"] for row in tables["projects"]} == {"projInbox": False, "projOld": True}
+
+    def test_keeps_the_archived_project_when_listed_twice(self, tmp_path):
+        # Given
+        write_day(tmp_path, **changed("projects_archived", id="projInbox"))
+
+        # When
+        projects = read_tables(tmp_path, [DAY])["projects"]
+
+        # Then
+        assert [(row["id"], row["is_archived"]) for row in projects] == [("projInbox", True)]
+
+    @pytest.mark.parametrize(
+        ("key", "table", "column", "value", "expected"),
+        [
+            # an ID sent as a number
+            ("activities", "activities", "object_id", 123, "123"),
+            # an offset other than Z
+            ("tasks", "tasks", "added_at", "2026-03-10T09:00:00+09:00", dt.datetime(2026, 3, 10, tzinfo=dt.UTC)),
+            # the API tells an empty text from null
+            ("tasks", "tasks", "description", "", ""),
+        ],
+    )
+    def test_accepts_equivalent_values(self, tmp_path, key, table, column, value, expected):
+        # Given
+        write_day(tmp_path, **changed(key, **{column: value}))
+
+        # When
+        rows = read_tables(tmp_path, [DAY])[table]
+
+        # Then
+        assert rows[0][column] == expected
+
+    def test_fills_a_missing_key_with_null(self, tmp_path):
+        # Given
+        pages = responses()["tasks"]
+        del pages[0]["results"][0]["section_id"]
+        write_day(tmp_path, tasks=pages)
+
+        # When
+        rows = read_tables(tmp_path, [DAY])["tasks"]
+
+        # Then
+        assert rows[0]["section_id"] is None
 
     def test_reports_days_without_a_snapshot(self, tmp_path, capsys):
         # Given
