@@ -8,9 +8,9 @@ from urllib.parse import parse_qsl, urlsplit
 import pytest
 import requests
 from money_forward_helpers import FIXTURES
-from todoist_helpers import DAY, responses
+from todoist_helpers import DAY, NOW, TOKEN, responses
 
-from ingestion.todoist import BASE_URL, TIMEZONE
+from ingestion.todoist import BASE_URL, TIMEZONE, TOKEN_ENV
 
 TODOIST_PATHS = {
     "activities": "activities",
@@ -103,3 +103,25 @@ def todoist_api(monkeypatch) -> TodoistApi:
 
     monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
     return api
+
+
+@pytest.fixture
+def todoist_raw_dir(tmp_path, monkeypatch):
+    # dlt looks for .dlt/ in the working directory; keep the repo's out of the tests.
+    workdir = tmp_path / "cwd"
+    workdir.mkdir()
+    monkeypatch.chdir(workdir)
+    return tmp_path / "lake" / "raw" / "todoist"
+
+
+@pytest.fixture
+def todoist_lake_dir(tmp_path):
+    return tmp_path / "lake"
+
+
+@pytest.fixture
+def todoist_main_env(todoist_lake_dir, todoist_raw_dir, monkeypatch) -> None:
+    """Point main() at the lake in tmp_path, on the morning after DAY."""
+    monkeypatch.setenv("DOZOU_LAKE_DIR", str(todoist_lake_dir))
+    monkeypatch.setenv(TOKEN_ENV, TOKEN)
+    monkeypatch.setattr("ingestion.todoist._now", lambda: NOW)

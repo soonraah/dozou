@@ -19,17 +19,21 @@ import os
 import sys
 from collections.abc import Iterable
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import dlt
+from dlt.destinations.exceptions import DatabaseUndefinedRelation
 from dlt.sources.helpers.rest_client import RESTClient
 from dlt.sources.helpers.rest_client.auth import BearerTokenAuth
 from dlt.sources.helpers.rest_client.paginators import JSONResponseCursorPaginator
 from requests import HTTPError
 
-from ingestion.money_forward import default_lake_dir
+from ingestion.money_forward import default_lake_dir, lake_destination
 
+PIPELINE_NAME = "dozou_todoist"
+DATASET_NAME = "brz_todoist"
 BASE_URL = "https://api.todoist.com/api/v1/"
 TOKEN_ENV = "TODOIST_API_TOKEN"
 
@@ -348,22 +352,72 @@ def read_tables(raw_dir: Path, days: list[dt.date]) -> dict[str, list[dict[str, 
     return {table: list(rows.values()) for table, rows in tables.items()}
 
 
+def _resource(table: str, rows: list[dict[str, Any]]) -> Any:
+    types = COLUMNS[table] | {"_source_file_name": "text"}
+    if "snapshot_date" in PRIMARY_KEYS[table]:
+        types["snapshot_date"] = "date"
+    return dlt.resource(
+        rows,
+        name=table,
+        primary_key=PRIMARY_KEYS[table],
+        # Replacing whole days drops what a later fetch on the same day no longer has.
+        merge_key="snapshot_date" if PRIMARY_KEYS[table] == ["snapshot_date", "id"] else None,
+        write_disposition={"disposition": "merge", "strategy": "delete-insert"},
+        columns={name: {"data_type": data_type} for name, data_type in types.items()},
+    )
+
+
+def _count_rows(pipeline: dlt.Pipeline) -> dict[str, int | None]:
+    """Row count of each table, or None for a table that never had a row."""
+    counts: dict[str, int | None] = {}
+    with pipeline.sql_client() as client:
+        for table in COLUMNS:
+            try:
+                counts[table] = client.execute_sql(f"SELECT count(*) FROM {table}")[0][0]
+            except DatabaseUndefinedRelation:
+                counts[table] = None
+    return counts
+
+
+def load(days: list[dt.date], raw_dir: Path, lake_dir: Path) -> dict[str, int | None]:
+    """Merge the raw files of the target days into the lake and return the row counts."""
+    tables = read_tables(raw_dir, days)  # raises before anything is written
+    # A fresh working directory: with packages left by a failed run, dlt would
+    # load those and silently ignore the rows given here.
+    with TemporaryDirectory() as pipelines_dir:
+        pipeline = dlt.pipeline(
+            pipeline_name=PIPELINE_NAME,
+            destination=lake_destination(lake_dir),
+            dataset_name=DATASET_NAME,
+            pipelines_dir=pipelines_dir,
+        )
+        pipeline.run([_resource(table, rows) for table, rows in tables.items()]).raise_on_failed_jobs()
+        return _count_rows(pipeline)
+
+
 def default_raw_dir() -> Path:
     return default_lake_dir() / "raw" / "todoist"
 
 
+def _now() -> dt.datetime:
+    return dt.datetime.now(TIMEZONE)
+
+
 def main(argv: list[str] | None = None) -> int:
-    now = dt.datetime.now(TIMEZONE)
+    now = _now()
     command, days = parse_args(sys.argv[1:] if argv is None else argv, now.date())
-    if command != "fetch":
-        print(f"{command} is not implemented yet; use fetch", file=sys.stderr)
-        return 2
-    token = os.environ.get(TOKEN_ENV)
-    if not token:
-        print(f"{TOKEN_ENV} is not set", file=sys.stderr)
-        return 2
     raw_dir = default_raw_dir()
-    print(f"saved {len(fetch(days, raw_dir, token, now))} raw files under {raw_dir}")
+    if command != "load":
+        token = os.environ.get(TOKEN_ENV)
+        if not token:
+            print(f"{TOKEN_ENV} is not set", file=sys.stderr)
+            return 2
+        print(f"saved {len(fetch(days, raw_dir, token, now))} raw files under {raw_dir}")
+    if command != "fetch":
+        lake_dir = default_lake_dir()
+        for table, n in load(days, raw_dir, lake_dir).items():
+            print(f"{DATASET_NAME}.{table}: {'no table yet' if n is None else f'{n} rows'}")
+        print(f"lake: {lake_dir}")
     return 0
 
 

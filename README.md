@@ -59,23 +59,31 @@ agent の Bash は sandbox の中で動き、認証情報と実データ (`~/.lo
 
 人間が自分の terminal で、repo の root で行う作業である。agent は API の token と、取得したデータを読まない。
 
-1. 初回は、2026-01-01 から昨日までの分を取得する。token は 1Password から渡し、file や shell の履歴に平文を残さない。
+1. 初回は、2026-01-01 から昨日までの分を取得し、bronze に load する。token は 1Password から渡し、file や shell の履歴に平文を残さない。
 
    ```bash
-   TODOIST_API_TOKEN="op://<vault>/<item>/<field>" op run -- uv run python -m ingestion.todoist fetch --from 2026-01-01 --to <昨日の日付>
+   TODOIST_API_TOKEN="op://<vault>/<item>/<field>" op run -- uv run python -m ingestion.todoist --from 2026-01-01 --to <昨日の日付>
    ```
 
-2. 以後は毎日、日付を省略して実行する。昨日 (日本時間) の分を取得する。
+2. 以後は毎日、日付を省略して実行する。昨日 (日本時間) の分を取得して load する。
 
    ```bash
-   TODOIST_API_TOKEN="op://<vault>/<item>/<field>" op run -- uv run python -m ingestion.todoist fetch
+   TODOIST_API_TOKEN="op://<vault>/<item>/<field>" op run -- uv run python -m ingestion.todoist
    ```
 
 3. 抜けた日は、`--date 2026-12-12` か `--from` と `--to` で指定して実行し直す。
    - 操作ログは、7 日を過ぎると取れなくなる。取れなかった日は、最後に表示される。
    - 未完了タスクやプロジェクトなどの状態は、その時点のものしか取れないので、実行しなかった日の分は埋まらない。
-4. 応答は `~/.local/share/dozou/raw/todoist/` に残る。取り直せないデータを含むので、消さない。
+4. 応答は `~/.local/share/dozou/raw/todoist/` に残る。取り直せないデータを含むので、消さない。この directory と lake は backup の対象である。
    途中で失敗しても、そこまでに保存した日の file は使える。新しい日から順に取るので、残りの日付を指定して続ける。
+5. load が失敗したら、原因を直し、同じ日付を指定して load だけを実行し直す。API は呼ばず、token も要らない。同じ日付で何度実行しても、行は重複しない。
+
+   ```bash
+   uv run python -m ingestion.todoist load --date 2026-12-12
+   ```
+
+   `fetch` を付けると、取得だけを行う。
+6. 取り込み先は MoneyForward と同じ lake の `brz_todoist` である。「key ... is not loaded」と表示されたら、API に新しい列が増えている。値は raw file に残っているので、`COLUMNS` に足してから load し直せる。
 
 ## dbt
 
