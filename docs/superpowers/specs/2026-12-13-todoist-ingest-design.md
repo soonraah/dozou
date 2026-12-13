@@ -264,9 +264,8 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 
 | table | 型 | 列 |
 |---|---|---|
-| `activities` | bigint | `id`、`extra_data_id` |
-| | timestamp | `event_date` |
-| | text | `object_type`、`object_id`、`event_type`、`parent_project_id`、`parent_item_id`、`initiator_id` |
+| `activities` | timestamp | `event_date` |
+| | text | `id`、`extra_data_id`、`object_type`、`object_id`、`event_type`、`parent_project_id`、`parent_item_id`、`initiator_id` |
 | | JSON | `extra_data` |
 | `tasks`、`completed_tasks` | text | `id`、`user_id`、`project_id`、`section_id`、`parent_id`、`added_by_uid`、`assigned_by_uid`、`responsible_uid`、`completed_by_uid`、`content`、`description`、`order_key` |
 | | bigint | `priority`、`child_order`、`day_order`、`note_count`、`completed_count`、`postponed_count` |
@@ -288,6 +287,8 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 | | double | `karma`、`karma_last_update` |
 | | text | `karma_trend` |
 | | JSON | `days_items`、`week_items`、`karma_graph_data`、`karma_update_reasons`、`goals` |
+
+`activities` の `id` は、64 bit に収まらない整数で返るので text にする (実測)。
 
 列は、公式 docs の OpenAPI 定義 (2026-12-13 に取得) から取った。
 workspace のプロジェクトだけにある列は、個人の account では出ないので入れない。

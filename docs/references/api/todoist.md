@@ -158,7 +158,7 @@ webhook、template、workspace、課金の endpoint は調べていない。
 
 | 列 | 内容 |
 |---|---|
-| `id` | 出来事の ID。定義では `null` がありうる。実測した直近 7 日分は整数で、`null` も重複もなかった |
+| `id` | 出来事の ID。定義では `null` がありうる。実測した直近 7 日分は整数で、`null` も重複もなかった。64 bit (bigint) に収まらない大きさなので、文字列として扱う |
 | `event_date` | 起きた日時 |
 | `object_type`、`object_id` | 対象の種類 (`project`、`item`、`note`、`section`) と ID |
 | `event_type` | `added`、`updated`、`deleted`、`completed`、`uncompleted`、`archived`、`unarchived`、`shared`、`left`、`moved` |

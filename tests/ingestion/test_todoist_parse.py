@@ -170,7 +170,7 @@ class TestReadTables:
             "labels": 1,
             "productivity_stats": 1,
         }
-        activity = next(row for row in tables["activities"] if row["id"] == 1001)
+        activity = next(row for row in tables["activities"] if row["id"] == "10000000000000001001")
         assert activity["event_date"] == dt.datetime(2026, 3, 9, 15, 30, tzinfo=dt.UTC)
         assert activity["_source_file_name"] == f"events/2026-03-10/{FETCHED_AT}.json"
         task = next(row for row in tables["tasks"] if row["id"] == "taskZone")

@@ -99,8 +99,8 @@ class TestLoad:
 
         # Written out, to catch a mistake in COLUMNS itself.
         assert describe(todoist_lake_dir, "activities") == {
-            "id": "BIGINT",
-            "extra_data_id": "BIGINT",
+            "id": "VARCHAR",
+            "extra_data_id": "VARCHAR",
             "event_date": "TIMESTAMP WITH TIME ZONE",
             "object_type": "VARCHAR",
             "object_id": "VARCHAR",
@@ -150,12 +150,14 @@ class TestLoad:
         load([DAY_BEFORE], todoist_raw_dir, todoist_lake_dir)
 
         # Then
-        assert query(todoist_lake_dir, f"SELECT DISTINCT id > 1000 FROM dozou.{DATASET}.activities ORDER BY 1") == [
+        assert query(
+            todoist_lake_dir, f"SELECT DISTINCT id LIKE '%100_' FROM dozou.{DATASET}.activities ORDER BY 1"
+        ) == [
             (False,),
             (True,),
         ]
         assert len(only_day["activities"]) == 3
-        assert rows(todoist_lake_dir, "activities", "id > 1000") == only_day["activities"]
+        assert rows(todoist_lake_dir, "activities", "id LIKE '%100_'") == only_day["activities"]
         for table in SNAPSHOT_TABLES:
             assert rows(todoist_lake_dir, table, f"snapshot_date = '{NEXT_DAY}'") == only_day[table]
         assert len(rows(todoist_lake_dir, "tasks", f"snapshot_date = '{DAY}'")) == 1
@@ -274,7 +276,7 @@ class TestLoad:
 
         # Then
         ids = query(todoist_lake_dir, f"SELECT id FROM dozou.{DATASET}.activities ORDER BY id")
-        assert ids == [(1,), (2,), (3,), (1001,), (1002,), (1003,)]
+        assert ids == [(f"1000000000000000{n}",) for n in ("0001", "0002", "0003", "1001", "1002", "1003")]
 
     def test_accepts_a_day_without_events(self, todoist_raw_dir, todoist_lake_dir):
         # Given

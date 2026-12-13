@@ -72,9 +72,9 @@ _TASK_COLUMNS = _columns(
 # Table -> column (the name of the key in the API) -> dlt data type.
 COLUMNS: dict[str, dict[str, str]] = {
     "activities": _columns(
-        bigint="id extra_data_id",
         timestamp="event_date",
-        text="object_type object_id event_type parent_project_id parent_item_id initiator_id",
+        # The API sends id as an integer that does not fit in 64 bits.
+        text="id extra_data_id object_type object_id event_type parent_project_id parent_item_id initiator_id",
         json="extra_data",
     ),
     "completed_tasks": _TASK_COLUMNS,

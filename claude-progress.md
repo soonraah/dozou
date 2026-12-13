@@ -902,6 +902,8 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - `/activities` を 1 日単位で指定したときの Beginner での挙動と、約 350 回の request での rate limit は未確認である。
   - offline の端末での完了が後から過去の日時で届くと抜ける。実際に起きるかは未確認である。
   - 操作ログの `extra_data` にコメントの本文が入りうる。
+  - 本人が初回の取り込みを実行した。fetch は成功したが、`activities.id` が 64 bit に収まらない整数だったため、load が検証で失敗した (lake は変わっていない)。spec と `todoist.md` は整数 (bigint) としていた。`id` と、同じ種類の `extra_data_id` を text に変え、fixture の `id` も 64 bit を超える値にした。raw file から load し直せば済む。
+  - 実際の応答に、取り込んでいない key が 2 つあった (`labels.order`、`projects.public_access`)。足すかは本人が決める。
 - Next: 本人が実際の API で取り込みを実行し、基準 6 を確かめる。その後 `feature_list.json` を `pass` にし、PR を作る。
 - Interventions:
   - rework: agent が古い `todoist.md` を前提に説明したので、読んだかを尋ねた。agent は作業の開始時に remote を確かめておらず、PR 40 を見落としていた。
