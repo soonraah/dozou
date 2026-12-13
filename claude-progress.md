@@ -875,3 +875,36 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: 見たいものを伝え、取り込む範囲の案を選んだ。label などを SCD2 の dimension にする案について意見を求めた。
   - decision: 方針を固める前に、実際の API で取れるデータを試すよう提案した。
   - by-design: 本人の token で確認用の script を実行し、出力を貼った。
+
+### 2026-12-13 — feat/41-todoist-ingest
+
+- Feature: todoist-ingest (in-progress。本人による実際の API での確認が残っている)
+- Goal: Todoist のデータを dlt で bronze に取り込む (Issue #41)。
+- What was done:
+  - spec `docs/superpowers/specs/2026-12-13-todoist-ingest-design.md` と plan `docs/superpowers/plans/2026-12-13-todoist-ingest.md` を書いた。
+  - `ingestion/todoist.py` に、対象日の指定、fetch (API → raw file)、load (raw file → `brz_todoist`) を作った。
+  - README.md に手順を足し、`docs/references/api/todoist.md` の取り込み方を対象日ごとの形に直した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 158 passed、dbt unit test PASS=4)。完了基準 1 から 5 を満たす。
+  - 基準 3.9 の test は、dlt の作業 directory を固定した code で失敗し、今の code で通ることを確かめた。
+  - 実際の API は呼んでいない。基準 6 は未確認である。
+- Commits: e739914、dd77f84、34893c4、e713ee6、a919980、0c3d365、69b2e85、cf20e17、review の修正の commit、この entry の commit
+- Decisions:
+  - API の応答を raw file に保存してから load する (本人)。変換の誤りを後から直せ、定期実行に移りやすいため。
+  - 1 日が終わった後に、日付を指定してその日の分を処理する。初回は 2026-01-01 から (本人)。
+  - 実行方法は Native を選んだ。1 つの module を順に育てる task で、分けて渡す利点が小さいため。
+  - dlt の作業 directory は run ごとに作る。失敗した package が残ると、dlt は次の run でそれだけを load し、渡したデータを無視するため。
+- Review:
+  - whole-branch review (opus): Critical 0、Important 1、Minor 5。すべて直した。Important は、途中で止まった fetch を再開すると、先に保存した日が load されないまま気付けないことだった。止まった日付を表示し、README に再開の手順を書いた。
+  - `/security-review`: High 0、Medium 0。参考の指摘 (改行を含む token が error に出る) は直した。
+  - `/ponytail-review`: Must fix と Should fix はなし。Nice to have 1 件 (途中で失敗すると、操作ログが取れなかった日を表示しない) は直した。
+- Issues:
+  - `/activities` を 1 日単位で指定したときの Beginner での挙動と、約 350 回の request での rate limit は未確認である。
+  - offline の端末での完了が後から過去の日時で届くと抜ける。実際に起きるかは未確認である。
+  - 操作ログの `extra_data` にコメントの本文が入りうる。
+- Next: 本人が実際の API で取り込みを実行し、基準 6 を確かめる。その後 `feature_list.json` を `pass` にし、PR を作る。
+- Interventions:
+  - rework: agent が古い `todoist.md` を前提に説明したので、読んだかを尋ねた。agent は作業の開始時に remote を確かめておらず、PR 40 を見落としていた。
+  - decision: 全部を 1 つの spec で作ること、raw file を経由することを選んだ。
+  - decision: 完了タスクの範囲と、日付を指定して実行することを指示し、spec を承認した。
+  - decision: plan を承認し、実装を指示した。
