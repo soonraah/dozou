@@ -361,9 +361,12 @@ AGENTS.md の構成の表は、top-level の directory が増えないので変�
 
 ## 未確定のこと
 
-- `/activities` に直近 7 日の中の 1 日を `date_from` と `date_to` で指定したとき、Beginner で期待どおりに返るか。実測したのは、期間の指定なしと、30 日前の `date_from` だけである。返らなければ、期間なしで取って対象日で分ける形に変える。
-- 約 350 回の request を続けたときに、rate limit にかかるか。かかって失敗したら、残りの期間を指定して続ける。
 - 操作ログの `id` が、長い期間でも `null` にならず重複しないか。
+
+次の 2 つは、2026-12-13 の本人の実行で確かめた。
+
+- `/activities` は、直近 7 日の中の 1 日を `date_from` と `date_to` で指定しても Beginner で返る。
+- 2026-01-01 からの取得 (約 350 回の request) は、rate limit で止まらなかった。
 
 ## builder に任せること
 
