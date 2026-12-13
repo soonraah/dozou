@@ -932,3 +932,27 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Next: PR の review を受ける。
 - Interventions:
   - decision: plan の承認を待たずに進めると決めた。
+
+### 2026-12-13 — chore/cleaning-up-merged-branches-skill
+
+- Feature: none (harness の skill のみ)
+- Goal: merge の後の片付けを、sandbox の設定を緩めずに agent ができるようにする。
+- What was done:
+  - project の skill `.claude/skills/cleaning-up-merged-branches/SKILL.md` を作った。
+  - AGENTS.md の構成の表に `.claude/skills/` を足した。
+  - `pyproject.toml` の pymarkdown の設定で front matter を読めるようにした。
+- Verification:
+  - 編集の前に worktree の中で `bash init.sh` → exit 0
+  - 同じ手順を PR 44 の片付けで手作業で試した。`ExitWorktree` の `remove` は、branch を切り替えていたため一度断り、`discard_changes: true` で成功した。
+  - `uv run --frozen pre-commit run --all-files` → exit 0。front matter の設定の前は、pymarkdown が SKILL.md の front matter を見出しの崩れとして失敗した
+- Commits: この entry の commit
+- Decisions:
+  - 範囲は merge の後の片付けだけにした (本人)。PR の前の終了手順は、呼び忘れを避けるため AGENTS.md に残す。
+  - 本人だけが呼べる設定 (`disable-model-invocation`) にし、呼んだことを削除の了承とみなす。
+  - subagent を使った skill の test はしていない。`ExitWorktree` は worktree を作った session でしか動かないので、この PR の片付けで確かめる。
+- Issues:
+  - skill としての実行は、まだ確かめていない。
+- Next: PR の merge の後に `/cleaning-up-merged-branches` を実行し、片付けが通るかを確かめる。
+- Interventions:
+  - decision: 片付けを AGENTS.md ではなく skill にすること、命名の基準、範囲を決めた。
+  - decision: pymarkdown の front matter の設定を足すことを承認した。

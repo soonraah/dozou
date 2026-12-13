@@ -44,6 +44,8 @@ plugins.md013.enabled = false
 plugins.md034.enabled = false
 # Bold-only list items are used as labels, not as headings.
 plugins.md036.enabled = false
+# SKILL.md starts with YAML front matter.
+extensions.front-matter.enabled = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -31,6 +31,7 @@ dozou (個人の data platform) で作業する agent への入口である。
 | `.claude/settings.json` | Claude Code の project 設定 (sandbox: 必須で、外での再実行は禁止。例外は `git fetch origin`、`git push`、`git push -u origin HEAD`、`gh pr`、`gh issue`。認証情報と実データの読み取りと、sandbox を通らない tool の deny。plugin の `security-guidance@claude-plugins-official`: 編集と差分の security の警告、`dbt@dbt-agent-marketplace`: dbt の agent skills、`superpowers@claude-plugins-official`: spec → plan → 実装の flow、`ponytail@ponytail`: 実装を最小にする常駐の mode と `/ponytail-review` など。marketplace は自動更新) |
 | `.claude/claude-security-guidance.md` | security-guidance の review に渡す dozou の rule。prompt に入るので機密を書かない |
 | `.claude/rules/` | Claude Code が session の起動時に読む rules (`pytest.md`: pytest の test の書き方) |
+| `.claude/skills/` | project の skill (`cleaning-up-merged-branches`: PR の merge の後に、本人が session を archive する前に `/cleaning-up-merged-branches` で呼び、worktree と local branch を片付ける) |
 | `.mcp.json` | project の MCP server (`dlt`: dlt-mcp) の登録 |
 | `.dlt/` | dlt の設定。`secrets.toml` は commit せず、読まない |
 | `ingestion/` | dlt の pipeline。外部のデータを bronze に取り込む。実データでの実行は人間が行う (README.md) |
