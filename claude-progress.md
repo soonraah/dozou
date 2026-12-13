@@ -875,3 +875,39 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: 見たいものを伝え、取り込む範囲の案を選んだ。label などを SCD2 の dimension にする案について意見を求めた。
   - decision: 方針を固める前に、実際の API で取れるデータを試すよう提案した。
   - by-design: 本人の token で確認用の script を実行し、出力を貼った。
+
+### 2026-12-13 — feat/41-todoist-ingest
+
+- Feature: todoist-ingest (pass)
+- Goal: Todoist のデータを dlt で bronze に取り込む (Issue #41)。
+- What was done:
+  - spec `docs/superpowers/specs/2026-12-13-todoist-ingest-design.md` と plan `docs/superpowers/plans/2026-12-13-todoist-ingest.md` を書いた。
+  - `ingestion/todoist.py` に、対象日の指定、fetch (API → raw file)、load (raw file → `brz_todoist`) を作った。
+  - README.md に手順を足し、`docs/references/api/todoist.md` の取り込み方を対象日ごとの形に直した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 158 passed、dbt unit test PASS=4)。完了基準 1 から 5 を満たす。
+  - 基準 3.9 の test は、dlt の作業 directory を固定した code で失敗し、今の code で通ることを確かめた。
+  - 基準 6 (本人、2026-12-13): 2026-01-01 から 2026-12-12 までを load し、7 つの table の行数が出た。同じ日に日付の指定なしで実行し直し、`productivity_stats`、`activities`、`completed_tasks` を含む全 table の行数が変わらなかった。agent は実際の API を呼んでいない。
+- Commits: e739914、dd77f84、34893c4、e713ee6、a919980、0c3d365、69b2e85、cf20e17、e6d4bd1、5361ab4、f49d3ed、この記録の commit
+- Decisions:
+  - API の応答を raw file に保存してから load する (本人)。変換の誤りを後から直せ、定期実行に移りやすいため。
+  - 1 日が終わった後に、日付を指定してその日の分を処理する。初回は 2026-01-01 から (本人)。
+  - 実行方法は Native を選んだ。1 つの module を順に育てる task で、分けて渡す利点が小さいため。
+  - dlt の作業 directory は run ごとに作る。失敗した package が残ると、dlt は次の run でそれだけを load し、渡したデータを無視するため。
+- Review:
+  - whole-branch review (opus): Critical 0、Important 1、Minor 5。すべて直した。Important は、途中で止まった fetch を再開すると、先に保存した日が load されないまま気付けないことだった。止まった日付を表示し、README に再開の手順を書いた。
+  - `/security-review`: High 0、Medium 0。参考の指摘 (改行を含む token が error に出る) は直した。
+  - `/ponytail-review`: Must fix と Should fix はなし。Nice to have 1 件 (途中で失敗すると、操作ログが取れなかった日を表示しない) は直した。
+- Issues:
+  - offline の端末での完了が後から過去の日時で届くと抜ける。実際に起きるかは未確認である。
+  - 操作ログの `extra_data` にコメントの本文が入りうる。
+  - 本人が初回の取り込みを実行した。fetch は成功したが、`activities.id` が 64 bit に収まらない整数だったため、load が検証で失敗した (lake は変わっていない)。spec と `todoist.md` は整数 (bigint) としていた。`id` と、同じ種類の `extra_data_id` を text に変え、fixture の `id` も 64 bit を超える値にした。raw file から load し直せば済む。
+  - 実際の応答に、取り込んでいない key が 2 つあった (`labels.order`、`projects.public_access`)。本人の判断で足した。型は名前から決め (bigint、bool)、本人が実データの load で成功を確かめた。
+- Next: PR 42 を merge する。
+- Interventions:
+  - rework: agent が古い `todoist.md` を前提に説明したので、読んだかを尋ねた。agent は作業の開始時に remote を確かめておらず、PR 40 を見落としていた。
+  - decision: 全部を 1 つの spec で作ること、raw file を経由することを選んだ。
+  - decision: 完了タスクの範囲と、日付を指定して実行することを指示し、spec を承認した。
+  - decision: plan を承認し、実装を指示した。
+  - decision: `activities.id` を DuckDB の `UBIGINT` で持てないかを尋ねた。dlt に符号なし整数の型がないことを確かめ、text のままにすると決めた。
+  - decision: `labels.order` と `projects.public_access` を取り込むと決めた。
