@@ -5,7 +5,7 @@
 | 戦略名 | agent-harness |
 | ステータス | 戦略テスト中 |
 | 作成日 | 2026-11-26 |
-| 最終更新日 | 2026-12-06 |
+| 最終更新日 | 2026-12-13 |
 | 質問の窓口 | 本人 |
 
 ## 洗練の要約
@@ -70,6 +70,7 @@
 |---|---|---|---|---|
 | 2026-11-30 (11-29 分) | 1 機能目の `agent-data-tooling` では、spec の承認から PR までに 5 回介入し、すべて permission だった (plugin の導入、`/mcp` の接続の目視確認、`settings.json` の編集、`brew install`)。やり直しは 0 回である (PR 後の `.tool-versions` の追加は範囲の追加とした)。progress の Interventions は 8 行だったが、transcript には人間の発言が 16 件あった。PR 後の介入と commit e67571d は記録されていなかった。起動手順も人間の指示で始まった | permission は、repo の外にある tool (plugin、CLI、MCP) を入れる場面に集中する。progress の entry は PR の前に書くため、PR 後の介入を構造的に取りこぼす | 介入の集計に、progress に加えて transcript を手作業で併用することにした | 2 機能目 (`mf-csv-ingest`) でも permission が起きるかを見る。PR 後の介入の記録方法を考える |
 | 2026-12-06 | 2〜12 機能目の 11 feature が pass した (うち 6 件は harness や tooling の feature)。spec の承認から PR までの decision は、10 件で superpowers の実行方法の質問 (Native か Subagent-driven か) だった。これを除くと ponytail-audit は介入 0 回だった。permission は、外部の tool の導入から、実データや新しい session での確認 (設計上人間だけが行うもの、6 件) に移った。PR の後に review の Minor の修正を頼んだものが 4 件あり、完了基準を満たしていなかった不具合は mf-csv-ingest の 2 件だった。終了条件「3 機能続けて同じ種類の介入」は、decision について文字どおりには満たした | decision の連続は戦略の当ての問題ではなく、flow の確認の摩擦である。人間が求める品質は、spec の完了基準より高いところにある | 実行方法は agent の推奨で進め、人間に確認しないと AGENTS.md に定めた。終了条件を理由に診断には戻らない。by-design を介入の種類に足し、終了条件の数から外した。PR の後の Minor の修正依頼は rework に数える | 実行方法の質問が消えて、介入 0 回の feature が続くかを見る。PR の後の Minor の修正依頼を減らす手 (review の基準を spec に入れるなど) を考える |
+| 2026-12-13 | 13〜16 機能目の 4 feature が pass した (うち 2 件は harness の feature)。実行方法の質問は消えたが、plan の承認待ちが 4 件とも残った。これを除くと finance-gold は介入 0 回だった。ほかの介入は、secret-scan の permission 1 回 (古い hook の削除)、claude-security の permission 3 回 (設定の適用と再起動) と decision 2 回 (test の修正、git の例外)、todoist-ingest の decision 1 回 (`id` の型) である。PR の後の修正依頼は 0 件だった (todoist-ingest の 2 列の追加は範囲の追加とした)。終了条件「3 機能続けて同じ種類の介入」は、decision について再び文字どおりには満たした | plan の承認待ちは、superpowers の `writing-plans` が、実行方法が決まっていても plan の review を待つよう指示しているために残った。PR の後の修正依頼が減ったのは、agent が Minor の多くを PR の前に直したためとみられる | spec の承認の後は plan の承認を待たずに実装に進むと AGENTS.md に定めた。decision の連続は flow の確認の摩擦なので、診断には戻らない | plan の承認待ちが消えて、介入 0 回の feature が続くかを見る。plan の誤りが PR の review まで残り、やり直しが増えないかも見る |
 
 ### 摩擦の在り処
 
@@ -84,6 +85,13 @@
 - L5: plugin は `.claude/settings.json` から入るようになり、repo だけで再現できるようになった。DuckDB CLI は今も brew で入れ、version を人間が手で変えている。nodejs の脆弱性への対応が、人手の運用作業として出てきた (2026-12-06)。
 - 測定: progress の記録の漏れは減ったが、merge の連絡と、その後の片付けの指示 (archive、branch と worktree の削除、main の pull) は、ほぼ毎回 transcript にだけある (2026-12-06)。
 - 作り込み: 1 週間の 11 feature のうち 6 件が harness や tooling だった。診断の視点 ① (作り込みすぎ) のリスクとして、2027-01-04 の中間見直しで見る (2026-12-06)。
+- L2: 実行方法の質問を止めても、plan の承認待ちが 4 件とも残った。superpowers の skill の手順による (2026-12-13)。
+- L1: 実データで初めて見つかった不具合が 1 件あった。todoist-ingest の `activities.id` が 64 bit に収まらず、人間による初回の load が失敗した。PR の前に直したので、やり直しには数えない。agent は実データを読めないため、この種の不具合は人間の実行まで見つからない (2026-12-13)。
+- L2: agent の見落としが 2 件あった。文書の変更で worktree を使わなかったこと (規則は修正済み) と、作業の開始時に remote を確かめず PR 40 を見落としたことである。起動手順には `git fetch` がない (2026-12-13)。
+- L5: sandbox が `.git/worktrees` などへの書き込みを止めるため、worktree と branch の片付けの command を人間が約 10 回実行した。`brew install betterleaks` も手作業として増えた (2026-12-13)。
+- L5: plugin は `.claude/settings.json` にあっても、dbt と security-guidance は人間が `claude plugin install` を実行する必要があった。2026-12-06 の「repo だけで再現できる」は、この 2 つには当てはまらない (2026-12-13)。
+- 測定: finance-gold の実データでの確認が、`by-design` ではなく `permission` と記録されていた (2026-12-13)。
+- 作り込み: 4 feature のうち 2 件が harness だった (2026-12-13)。
 
 ### 判断
 

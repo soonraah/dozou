@@ -48,6 +48,7 @@ top-level の directory を追加・変更したら、この表も更新する�
 - branch 名は `<type>/<slug>` とする。`<type>` は Conventional Commits の type (`feat`、`fix`、`docs`、`chore` など)、`<slug>` は kebab-case で、feature の作業では `feature_list.json` の `id` にする。GitHub Issue の作業では `<type>/<issue_no>-<slug>` とする (例: `feat/19-finance-gold`)。
 - test、pre-commit の check、spec の完了基準を、人間に断らずに削除・緩和・変更しない。
 - 設計と計画は superpowers の flow (spec → plan → 実装) に従う。
+- spec が承認されたら、plan の review や承認を人間に求めず、plan を commit してそのまま実装に進む。superpowers の `writing-plans` は plan の review を待つよう指示しているが、この規則を優先する。spec の範囲や完了基準を変える必要が出たときは、止めて人間に確認する。
 - plan の実行方法 (Native か Subagent-driven か) は人間に尋ねず、agent が推奨する方で進める。選んだ方と理由は `claude-progress.md` の Decisions に書く。
 - spec は人間が承認する。承認された spec の完了基準が、その feature の完了の定義になる。
 - spec を承認したら、`feature_list.json` に feature を追加するか、既存の entry に `spec` の path を書き、`status` を `in-progress` にする。

@@ -911,3 +911,24 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: plan を承認し、実装を指示した。
   - decision: `activities.id` を DuckDB の `UBIGINT` で持てないかを尋ねた。dlt に符号なし整数の型がないことを確かめ、text のままにすると決めた。
   - decision: `labels.order` と `projects.public_access` を取り込むと決めた。
+
+### 2026-12-13 — docs/weekly-review-2026-12-13
+
+- Feature: none (docs のみ)
+- Goal: agent-harness の戦略テストの 3 回目の振り返りを行う。
+- What was done:
+  - 2026-12-06 の振り返りより後に pass した 4 feature の介入とやり直しを、progress と transcript を突き合わせて集計した。
+  - `docs/strategies/agent-harness/03-refinement.md` の学びのログと摩擦の在り処に書いた。
+  - AGENTS.md に、spec の承認の後は plan の承認を待たずに実装に進む規則を足した。
+- Verification:
+  - 編集の前に worktree の中で `bash init.sh` → exit 0 (dbt unit test PASS=4)
+  - `uv run --frozen pymarkdown scan AGENTS.md claude-progress.md docs/strategies/agent-harness/03-refinement.md` → 指摘なし
+- Commits: この entry の commit
+- Decisions:
+  - plan の承認を待たない (本人)。戦略で人間が行うのは spec の承認だけのためである。
+  - 終了条件「3 機能続けて同じ種類の介入」を文字どおりには満たしたが、診断には戻らない。`activities.id` の不具合はやり直しに数えない。どちらも agent が案を示し、本人から異論はなかった。
+- Issues:
+  - 新しい規則が `writing-plans` の指示より優先されるかは、次の feature で確かめる。
+- Next: PR の review を受ける。
+- Interventions:
+  - decision: plan の承認を待たずに進めると決めた。
