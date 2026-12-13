@@ -2,16 +2,20 @@
 
 | 項目 | 内容 |
 |---|---|
-| 調査日 | 2026-12-12 |
+| 調査日 | 2026-12-12 (docs)、2026-12-13 (実際の応答) |
 | 対象 | Todoist API v1 の読み取り |
 | 利用中のプラン | Beginner (無料) |
-| 確かめ方 | 公式の API docs (埋め込みの OpenAPI 定義を含む) と help を読んだ。token を使った呼び出しはしていない |
+| 確かめ方 | 公式の API docs (埋め込みの OpenAPI 定義を含む) と help を読んだ。その後、本人の account (Beginner) で読み取りだけの script を流し、列、型、件数、日付の範囲だけを見た |
 
 ## この文書の位置づけ
 
 Todoist のデータを取り込む pipeline を設計するための、API の仕様の調査結果である。
-取り込む対象や方式は決めていない。
-docs だけでは分からなかったことは「未確認のこと」にまとめた。
+取り込む対象は「取り込む範囲」にまとめた。
+取得の方法と table の設計は決めていない。
+まだ分からないことは「未確認のこと」にまとめた。
+
+実際の応答で確かめたことには「実測」と書く。
+この repo は公開なので、account のデータの件数は、設計に要る粗い値だけを書く。
 
 「Beginner での制約」と「繰り返しタスクの完了」の 2 つは、取れるデータの範囲を左右する。
 
@@ -50,6 +54,7 @@ cursor は長く保存しない。
 | `/sections/archived` | `sections` | key がない |
 
 完了タスクの 2 つの endpoint は、`limit` の最大が定義に書かれていない。
+実測では、`/tasks/completed/by_completion_date` は 200 を受け付け、201 では 400 (`INVALID_ARGUMENT_VALUE`) を返した。
 
 ### Rate limit と error
 
@@ -74,11 +79,18 @@ cursor は長く保存しない。
 Pro に上げると、過去の分も見られるようになる。
 有料プランから Beginner に下げると、5 を超えた個人プロジェクトは読み取り専用になる。
 
+実測では、`/activities` の `date_from` に 30 日前を渡すと、7 日分に絞られずに 403 (`PREMIUM_ONLY`) が返った。
+`date_from` も `date_to` も渡さなければ、直近 7 日分が返った。
+
 完了タスクには、操作ログのような期間の制限は help に見当たらない。
+実測では、2022 年に完了したタスクまで取れた。
+遡ったのは約 5 年前までで、それより前は確かめていない。
 
 料金ページでは deadline と所要時間は Beginner で使えないが、API docs の無料プランの例では `deadlines` と `durations` が `true` になっている。
 自分の account での値は、`/sync` の `user_plan_limits` で分かる。
+実測では `deadlines` と `durations` はどちらも `false` で、料金ページの記載と一致した。
 `activity_log_limit` は、操作ログを遡れる日数である (`-1` は無制限)。
+実測の値は 7 だった。
 
 ## 取れるデータ
 
@@ -146,7 +158,7 @@ webhook、template、workspace、課金の endpoint は調べていない。
 
 | 列 | 内容 |
 |---|---|
-| `id` | 出来事の ID。定義では `null` がありうる |
+| `id` | 出来事の ID。定義では `null` がありうる。実測した直近 7 日分は整数で、`null` も重複もなかった |
 | `event_date` | 起きた日時 |
 | `object_type`、`object_id` | 対象の種類 (`project`、`item`、`note`、`section`) と ID |
 | `event_type` | `added`、`updated`、`deleted`、`completed`、`uncompleted`、`archived`、`unarchived`、`shared`、`left`、`moved` |
@@ -160,6 +172,18 @@ webhook、template、workspace、課金の endpoint は調べていない。
 
 API docs では、タスクの更新のうち記録されるのは内容、説明、期限、担当者の変更とされている。
 一方、`extra_data` の定義には優先度、deadline、所要時間の変更も載っており、記述が一致していない。
+実測では、`item:updated` の `extra_data` に `labels` と `last_labels` があり、label の変更も記録されていた。
+
+実測した `item:completed` の `extra_data` には、次の列があった。
+
+| 列 | 内容 |
+|---|---|
+| `content`、`labels`、`priority` | タスク名、label の名前、優先度 |
+| `is_recurring` | 繰り返しかどうか。列がない行もある |
+| `due_date`、`completed_due_date`、`was_overdue` | 期限と、期限を過ぎていたか |
+| `client` | 操作した client |
+
+プロジェクトは `parent_project_id` で分かる。
 
 ### 繰り返しタスクの完了
 
@@ -167,11 +191,27 @@ API docs では、タスクの更新のうち記録されるのは内容、説�
 公式の help によると、この完了はプロジェクトの完了タスクの一覧には出ず、操作ログに 1 回ずつ記録される。
 ただし、アプリの Today と Upcoming の画面、プロジェクトの calendar 表示には、完了した回も出る。
 
-API でも `/tasks/completed/by_completion_date` に繰り返しの完了が出ず、`/activities` の `item:completed` で取れるという情報がある。
-これは third-party (Pipedream の連携) の情報で、公式の API docs には記載が見当たらない。
+API でも同じだった (実測)。
+直近 6 日の繰り返しタスクの完了は、`/activities` の `item:completed` に 1 回ずつ出て、`/tasks/completed/by_completion_date` には 1 件も出なかった。
+一度きりのタスクの完了は、両方に出た (確かめたのは 1 件)。
 
-この情報が正しければ、Beginner では、各回の完了日時を API から取れるのは直近 1 週間分だけになる。
+そのため、Beginner では、繰り返しの各回の完了日時を API から取れるのは直近 7 日分だけである。
 回数だけであれば、タスクの `completed_count` に累計が入る。
+
+### 生産性の統計
+
+`/tasks/completed/stats` は、1 つの object を返す。
+実測では、次の key があった。
+
+| key | 内容 |
+|---|---|
+| `completed_count` | 完了数の累計 |
+| `days_items` | 直近 7 日の、日ごととプロジェクトごとの完了数 |
+| `week_items` | 直近 4 週の、週ごととプロジェクトごとの完了数 |
+| `karma`、`karma_trend`、`karma_last_update` | 今の karma と傾向 |
+| `karma_graph_data`、`karma_update_reasons` | karma の推移と増減の理由。どちらも 7 件 |
+| `goals` | 目標の数と、連続達成の今、前回、最長の期間。`user` と `user_id` も含む |
+| `project_colors` | プロジェクトごとの色。プロジェクトの ID とみられる値が key になる |
 
 ### コメント
 
@@ -224,17 +264,55 @@ Todoist は、2019-01-20 12:00 UTC より前の操作ログを、2027-01-31 以�
 タスク、完了タスク、コメントは削除されない。
 2019-01-20 より前の操作ログがない account には影響しない。
 
+## 取り込む範囲
+
+2026-12-13 に、次の範囲を取り込むことにした。
+見たいものは、繰り返しを含む完了数の推移と、生産性の統計である。
+ほかの用途は決めていないので、後から取れなくなるデータを優先して残す。
+
+| データ | 後から取れるか | 取り込み方 |
+|---|---|---|
+| 操作ログ | Beginner では直近 7 日分だけ | 毎日、期間を指定せずに全種類の出来事を取る。行は `id` で特定する |
+| 生産性の統計 | 直近 7 日と 4 週の分だけ | 毎日の値を残す |
+| 未完了タスク | 今の状態だけ | 毎日の全量を残す |
+| プロジェクト (archive 済みを含む)、セクション、label | 今の状態だけ | 毎日の全量を残す |
+| 完了タスク | 取れる | 初回に過去の分をすべて取り、以後は直近の分を取り直す |
+
+毎日の全量は、実測の件数で 1 日 100 行に満たない。
+
+次のものは取り込まない。
+
+| 除くもの | 理由 |
+|---|---|
+| コメント、リマインダー、filter | 今の目的に使わない。コメントは私的な本文も抱える |
+| `/user` | email や token を含みうる |
+| 統計の `goals.user` | 氏名などを含む可能性があり、分析に使わない |
+| 統計の `project_colors` | そのまま列にすると、プロジェクトごとに列が増える |
+| プロジェクトの `public_key` | 用途を確かめておらず、分析に使わない |
+
+### 完了数の数え方
+
+取り込みを始めた後の完了数は、操作ログだけから数える。
+一度きりの完了は完了タスクの endpoint にも出るので、両方を足すと二重になる。
+
+操作ログの最初の行より前は、完了タスクから一度きりの完了しか数えられない。
+繰り返しの完了が抜けるので、その前後の件数は直接比べられない。
+
+### 履歴の持ち方
+
+bronze には毎日の全量をそのまま残し、bronze では SCD type 2 にしない。
+全量があれば、版に分けた dimension は後から作り直せるためである。
+どの dimension を SCD type 2 にするかは、gold を作るときに決める。
+完了時の label、優先度、プロジェクトは操作ログに入っているので、完了数の内訳を出すだけなら SCD type 2 は要らない。
+
 ## 未確認のこと
 
-token を使って呼び出せば確かめられることを挙げる。
-
-- 繰り返しタスクの完了が、完了タスクの endpoint と操作ログのそれぞれにどう出るか。
-- Beginner で、7 日より前の `date_from` を `/activities` に渡したときに、error になるか、7 日分だけが返るか。
-- Beginner で、過去の完了タスクをどこまで遡れるか。
-- 操作ログの `id` が実際に `null` になることがあるか。
-- 完了タスクの endpoint の `limit` の最大。
+- Pro に上げたときに、過去の操作ログを API で取れるか。
+- 統計の `total_completed` と `completed_count` に、繰り返しの完了が含まれるか。
+- 操作ログの `id` が、長い期間でも `null` にならず重複しないか。確かめたのは直近 7 日分だけである。
+- `/tasks/completed/by_due_date` の `limit` の最大。
 - `/sync` 以外の endpoint の rate limit。
-- incremental sync で、削除や完了をしたタスクがどう返るか。
+- incremental sync で、削除や完了をしたタスクがどう返るか。今の範囲では使わない。
 
 ## 出典
 
@@ -247,7 +325,3 @@ token を使って呼び出せば確かめられることを挙げる。
 - [View completed tasks in Todoist](https://www.todoist.com/help/todoist/features/view-completed-tasks-in-todoist-J19h2s)
 - [Complete a task with a recurring date](https://www.todoist.com/help/todoist/features/complete-a-task-with-a-recurring-date-dmI6SVqdP)
 - [Deletion of Todoist activity history from before 2019](https://www.todoist.com/help/todoist/get-started/deletion-of-todoist-activity-history-from-before-2019-HsKlfHJ8f)
-
-third-party の資料 (検索結果の要約だけを読んだ):
-
-- [Pipedream の completed-task trigger](https://pipedream.com/apps/todoist/triggers/completed-task)

@@ -849,3 +849,29 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Next: PR の review を受ける。
 - Interventions:
   - rework: worktree を使わなかった理由を尋ね、規則を直すよう指示した。
+
+### 2026-12-13 — docs/todoist-ingest-scope
+
+- Feature: none (docs のみ)
+- Goal: Todoist の API から取り込むデータの範囲を決める。
+- What was done:
+  - 見たいものと、後から取れなくなるデータから、取り込む範囲を決めた。
+  - 列、型、件数だけを表示する読み取り専用の script を scratchpad に作り、本人が実際の API で実行した。script は commit していない。
+  - 実測した結果と取り込む範囲を `docs/references/api/todoist.md` に書いた。結果で置き換わった third-party の情報と出典は消した。
+- Verification:
+  - worktree の中で `bash init.sh` → 1 回目は exit 1。pre-commit の `dbt-yaml` が「files were modified by this hook」で失敗した。YAML に差分はなく、実行中に agent が文書を編集したためとみられる。編集を止めて再実行 → exit 0 (pytest 83 passed、dbt unit test PASS=4)
+  - script は、架空の応答に入れた目印の文字列が出力に出ないことを確かめてから渡した。
+  - `uv run --frozen pymarkdown scan docs/references/api/todoist.md claude-progress.md` → 指摘なし
+- Commits: この entry の commit
+- Decisions:
+  - 範囲は、操作ログ、統計、未完了タスク、プロジェクト、セクション、label、完了タスクにする。コメントなどは除く (本人が案から選択)。
+  - bronze は毎日の全量を残し、SCD type 2 は gold で必要になったときに作る。全量から作り直せるためである。
+  - repo は公開なので、account の件数は粗い値だけを文書に書く。
+- Issues:
+  - Beginner の操作ログは直近 7 日分しか取れない。定期の取得が動くまで、繰り返しタスクの完了の記録は 1 日分ずつ取れなくなる。
+  - 未確認のことは文書の「未確認のこと」にある。
+- Next: 取得の方法と table の設計を決めて spec を書く。操作ログの保存を優先する。
+- Interventions:
+  - decision: 見たいものを伝え、取り込む範囲の案を選んだ。label などを SCD2 の dimension にする案について意見を求めた。
+  - decision: 方針を固める前に、実際の API で取れるデータを試すよう提案した。
+  - by-design: 本人の token で確認用の script を実行し、出力を貼った。
