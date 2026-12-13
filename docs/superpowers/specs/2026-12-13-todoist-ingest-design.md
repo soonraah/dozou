@@ -23,13 +23,13 @@ Todoist の API からデータを取得し、bronze に残す。
 目標は次のとおりである。
 
 - Issue で決めた範囲のデータを、1 つの command で取得し、bronze に load する。
-- 同じ日に何度実行しても、行が重複しない。
+- 日付を指定して実行でき、同じ日付で何度実行しても行が重複しない。
 - 取得か検証に失敗したら、どの table にも load しない。
 - load の完成を待たずに、取得だけを先に使い始められる。
 
 次のものは対象にしない。
 
-- 定期実行と、そのための S3、IAM、GitHub Actions の workflow。それまでは、本人が少なくとも 7 日に 1 回は手元で実行する。
+- 定期実行と、そのための S3、IAM、GitHub Actions の workflow。それまでは、本人が手元で毎日実行する。
 - silver 以降の model、dbt の `sources:`、可視化。
 - コメント、リマインダー、filter、`/user` の取得。
 - raw file と DuckLake の backup の仕組み。
@@ -50,14 +50,37 @@ Todoist の API からデータを取得し、bronze に残す。
 本人が案 2 を選んだ (2026-12-13)。
 操作ログだけを先に作る案もあったが、全部を 1 つの spec で作ることを本人が選んだ (同日)。
 
+実行の単位は、本人の想定に合わせて日付にする (同日)。
+1 日が終わった後に、その日の分を処理する。後で作る dbt も日付を指定して実行する想定である。
+最初の案は、操作ログを期間なしで、完了タスクを毎回直近 30 日分取り直す形だった。
+これは実行の間隔が空くことへの余裕だったが、抜けた日付を指定して実行し直せば済むので、やめる。
+
 ## 設計
 
 ### 流れ
 
 ```text
-fetch: Todoist API → 全 endpoint を取得 → raw file 1 つ
-load:  すべての raw file → 検証と型の変換 → DuckLake (dozou.brz_todoist)
+fetch: Todoist API → 対象日ごとの raw file + 取得した日の raw file
+load:  対象日の raw file → 検証と型の変換 → DuckLake (dozou.brz_todoist)
 ```
+
+対象日は、`Asia/Tokyo` の 1 日 (0 時から翌日の 0 時まで) である。
+実行する環境の timezone に頼ると、GitHub Actions (UTC) に移したときに日付がずれるので、timezone は code の定数にする。
+
+データは、過去の日付を指定して取れるかで 2 種類に分かれる。
+
+| 種類 | データ | 日付の意味 |
+|---|---|---|
+| 出来事 | 操作ログ、完了タスク | 対象日に起きた分を取る |
+| 状態 | 未完了タスク、プロジェクト、セクション、label、統計 | API は今の状態だけを返す。取得した日を `snapshot_date` とする |
+
+12/13 の朝に対象日 12/12 で実行すると、出来事は 12/12 の分、状態は `snapshot_date` が 12/13 の行になる。
+12/13 の行は、12/12 の終わりの状態とみなせる。
+状態に過去の日付を付けないのは、今の状態をその日の状態として記録しないためである。
+
+状態は、対象日に昨日が含まれるときだけ取る。
+こうすると、対象日 D に対応する状態は、いつも `snapshot_date` が D の翌日の行になる。
+過去の日付を実行し直しても、状態の table は変わらない。
 
 | 要素 | 値 |
 |---|---|
@@ -84,8 +107,18 @@ token は環境変数 `TODOIST_API_TOKEN` だけから読む。
 | `python -m ingestion.todoist fetch` | raw file を保存するだけ |
 | `python -m ingestion.todoist load` | 保存済みの raw file を load するだけ。token は要らない |
 
-fetch を含む 2 つの command には `--all-completed` を付けられる。
-完了タスクを全期間分取る option で、初回に 1 回だけ使う。
+どの command も、対象日を次のように指定する。
+
+| 指定 | 対象日 |
+|---|---|
+| なし | 昨日 |
+| `--date 2026-12-12` | その 1 日 |
+| `--from 2026-01-01 --to 2026-12-12` | 両端を含む期間。初回と、抜けた日の穴埋めに使う |
+
+今日以降の日付は、1 日が終わっていないので error にする。
+`--from` が `--to` より後のときと、`--date` を `--from`、`--to` と併用したときも error にする。
+
+初回は、2026-01-01 から昨日までを指定する。それより前のデータは要らない (本人が決定、2026-12-13)。
 
 `ingestion` を package として import するので、file の path ではなく `-m` で実行する。
 
@@ -93,27 +126,38 @@ fetch を含む 2 つの command には `--all-completed` を付けられる。
 
 dlt の `rest_client` を使い、次の endpoint を GET で順に呼ぶ。
 
-| raw の key | Endpoint | parameter |
-|---|---|---|
-| `activities` | `/activities` | 期間を指定しない (指定して 7 日を超えると 403 になる) |
-| `stats` | `/tasks/completed/stats` | なし |
-| `tasks` | `/tasks` | なし |
-| `projects` | `/projects` | なし |
-| `projects_archived` | `/projects/archived` | なし |
-| `sections` | `/sections` | なし |
-| `labels` | `/labels` | なし |
-| `completed_tasks` | `/tasks/completed/by_completion_date` | `since`、`until` |
+| 種類 | raw の key | Endpoint | parameter |
+|---|---|---|---|
+| 出来事 | `activities` | `/activities` | `date_from`、`date_to` |
+| 出来事 | `completed_tasks` | `/tasks/completed/by_completion_date` | `since`、`until` |
+| 状態 | `stats` | `/tasks/completed/stats` | なし |
+| 状態 | `tasks` | `/tasks` | なし |
+| 状態 | `projects` | `/projects` | なし |
+| 状態 | `projects_archived` | `/projects/archived` | なし |
+| 状態 | `sections` | `/sections` | なし |
+| 状態 | `labels` | `/labels` | なし |
 
-操作ログを最初に取る。
+出来事は、対象日ごとに、その日の 0 時から翌日の 0 時までを指定して取る。
+どちらの endpoint も、開始を含み、終了を含まない。
+対象日が複数あるときは、新しい日から順に取る。
+初回の request は、完了タスクだけで約 350 回になる。
+
 一覧の endpoint は `limit=200` で、`next_cursor` がなくなるまでめくる。
 429 と 5xx は dlt の HTTP client の既定の再試行に任せる。
 JSON の `retry_after` は読まない。
 
-完了タスクの期間は次のとおりである。
+#### 取れない日の操作ログ
 
-- 通常は、取得時刻までの直近 30 日を取る。7 日に 1 回の実行を前提に、間隔が空いても抜けないように余裕を持たせる。
-- `--all-completed` では、2007-01-01 (Todoist の公開年) から取得時刻までを、89 日ごとの切れ目のない期間に分けて取る。1 回の期間の上限が 3 か月のためで、request は約 80 回になる。
-- 30 日を超えて実行しなかったときは、`--all-completed` をもう一度使えば埋まる。
+Beginner では、直近 7 日より前の操作ログは 403 (`PREMIUM_ONLY`) になる。
+そこで次のように扱う。
+
+- 対象日の 0 時が、取得時刻の 7 日前より古ければ、操作ログを request しない。
+- request して 403 の `PREMIUM_ONLY` が返ったら、その日の操作ログは取れないものとして続ける。ただし対象日が昨日のときは失敗させる。
+- 取れなかった日は、raw file の `activities` を `null` にし、日付を stderr に出す。
+
+ほかの 403 は、取得の失敗として扱う。
+
+#### 落とす値
 
 次の値は、raw file に書く前に落とす。
 
@@ -124,44 +168,50 @@ JSON の `retry_after` は読まない。
 
 ### raw file
 
-1 回の fetch を 1 file にする。
+| 種類 | path | 単位 |
+|---|---|---|
+| 出来事 | `events/<対象日>/<取得時刻>.json` | 対象日ごとに 1 file |
+| 状態 | `snapshots/<取得した日>/<取得時刻>.json` | 取得ごとに 1 file |
 
-- file 名は `todoist_<取得時刻>.json` で、取得時刻は fetch を始めた時刻の UTC である (`todoist_20261213T043000Z.json`)。
-- 中身は、取得時刻 (`fetched_at`) と、raw の key ごとの応答のページの配列 (`responses`) である。
-- すべての取得が成功してから、一時 file に書いて rename する。途中で失敗したら file を残さない。
+- 取得時刻は fetch を始めた時刻の UTC である (`events/2026-12-12/20261212T210000Z.json`)。取得した日は、同じ時刻を `Asia/Tokyo` に直した日付である。
+- 中身は、取得時刻 (`fetched_at`)、path と同じ日付 (`date`)、raw の key ごとの応答のページの配列 (`responses`) である。
+- 1 つの file に入る応答がすべて取れてから、一時 file に書いて rename する。途中で失敗した file は残さない。
+- 途中で失敗しても、それまでに書けた file は残す。file ごとに完結しているので、残りの日付を指定して実行し直せばよい。
 - 同じ名前の file があれば、上書きせずに失敗する。
 - file は本人だけが読める権限 (0600) にする。
 
-選択肢を示したときの図では、取得ごとの directory に複数の file を置いていた。
-1 file にすると、取得が途中までのデータを load する心配がなく、S3 に移っても 1 回の書き込みで済むので、こちらに変える。
+選択肢を示したときの図では、endpoint ごとに file を分けていた。
+まとめて 1 file にすると、取得が途中までのデータを load する心配がなく、S3 に移っても 1 回の書き込みで済むので、こちらに変える。
 
 raw file は消さない。
-7 日より前の操作ログと過去の日の全量は、ほかに原本がないためである。
+7 日より前の操作ログと過去の日の状態は、ほかに原本がないためである。
 
 ### load
 
-毎回、置き場所にあるすべての raw file を読む。
-取り込み済みかどうかの状態は持たない。
-file は 1 日に 1 つ程度しか増えず、小さいためである。
+対象日の raw file だけを読む。
 
-1. raw file を取得時刻の順に読み、すべての table の行に変換する。検証の誤りがあれば、dlt を動かす前に例外を出す。
-2. `activities` と `completed_tasks` は、同じ `id` の行のうち取得時刻が最も新しいものを使う。毎日の table は、`snapshot_date` ごとに最も新しい file の行だけを使う。
+1. 対象日ごとに `events/<対象日>/` と `snapshots/<対象日の翌日>/` の file を読み、行に変換する。検証の誤りがあれば、dlt を動かす前に例外を出す。
+2. 同じ日付の file が複数あるときは、次のようにまとめる。
+   - 出来事: すべての file の行を合わせ、key が同じ行は取得時刻が最も新しいものを使う。7 日を過ぎてから取り直した file には操作ログがないので、最新の file だけを使うと操作ログが load されないためである。
+   - 状態: 取得時刻が最も新しい file の行だけを使う。
 3. dlt で 1 回の run として load する。
 
-raw file が 1 つもなければ失敗させる。
+対象日の `events/` に file がなければ失敗させる。
+`snapshots/` に file がない日は、load する状態がないだけなので、失敗させずに日付を表示する。
 
 終わったら table ごとの行数を表示する。
 dlt は行のない table を作らないので、1 件もない種類 (label など) は、MoneyForward と同じく「no table yet」と表示する。
 
 前回の load が途中で失敗していると、dlt の `pipeline.run` は残った package だけを load し、渡したデータを無視して終わる (dlt 1.32.0 の code で確かめた)。
 そこで、run の前に残った package を捨てる。
-毎回すべての raw file から作り直すので、捨てても失われるものはない。
+失敗した日の raw file は残っているので、その日付を指定して `load` を実行し直せばよい。
 
 ### 検証
 
 次の場合は run 全体を失敗させる。
 
-- raw file が JSON として読めない、`responses` に上の表の key がない、ページに行の配列がない。
+- raw file が JSON として読めない、`responses` にその種類の key がない、ページに行の配列がない。
+- 操作ログの `event_date` か完了タスクの `completed_at` が、対象日の外にある。
 - key の列、日時の列 (操作ログの `event_date`、完了タスクの `completed_at`) がないか `null` である。操作ログの `id` は API の定義では `null` がありうるが、実測ではなかったので、出たら失敗させる。
 - 値を列の型に変換できない。
 
@@ -182,19 +232,21 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 | table | 1 行 | `primary_key` | `merge_key` |
 |---|---|---|---|
 | `activities` | 出来事 | `id` | なし |
-| `completed_tasks` | 完了タスク | `id` | なし |
+| `completed_tasks` | タスクの完了 | `id`、`completed_at` | なし |
 | `productivity_stats` | 日 | `snapshot_date` | なし |
 | `tasks` | 日ごとの未完了タスク | `snapshot_date`、`id` | `snapshot_date` |
 | `projects` | 日ごとのプロジェクト | `snapshot_date`、`id` | `snapshot_date` |
 | `sections` | 日ごとのセクション | `snapshot_date`、`id` | `snapshot_date` |
 | `labels` | 日ごとの label | `snapshot_date`、`id` | `snapshot_date` |
 
-`snapshot_date` は、`fetched_at` を `Asia/Tokyo` に直した日付である。
-実行する環境の timezone に頼ると、GitHub Actions (UTC) に移したときに日付がずれるので、code の定数にする。
+`snapshot_date` は、状態を取得した日 (`Asia/Tokyo`) である。
 
-毎日の全量の 4 つの table は、同じ日に 2 回取得したら、後の取得だけを残す。
+毎日の状態の 4 つの table は、同じ日に 2 回取得したら、後の取得だけを残す。
 `merge_key` で日付ごと入れ替えるので、2 回の間に完了したタスクは、その日の行から消える。
 この動作と JSON の列は、`ducklake` destination の spike で確かめた。
+
+`completed_tasks` の key に `completed_at` を含めるのは、完了を取り消して別の日にもう一度完了したタスクがあるためである。
+`id` だけにすると、古い日付を load し直したときに、新しい完了の行が古い内容に戻ってしまう。
 
 `projects` には、有効なものと archive 済みのものを入れ、`is_archived` で区別する。
 両方の応答に同じ `id` があれば、archive 済みの方を使う。
@@ -206,7 +258,7 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 子の table に分けると、出来事ごとに形の違う `extra_data` で列と table が増え続けるためである。
 
 すべての table に `_source_file_name` (raw file の名前、text) を足す。
-毎日の table には `snapshot_date` (date) も足す。
+状態の 5 つの table には `snapshot_date` (date) も足す。
 日時の文字列は timestamp (UTC) にする。
 `due` の中の日時は、形式が 3 つあるので JSON のまま残す。
 
@@ -242,17 +294,20 @@ workspace のプロジェクトだけにある列は、個人の account では�
 
 ### 受け入れる制約
 
-- 完了を取り消したタスクは、`completed_tasks` に残る。完了数は操作ログから数えるので、影響しない。
+- 完了を取り消したタスクは、取り消す前に取得していれば `completed_tasks` に残る。完了数は操作ログから数えるので、影響しない。
+- 出来事は、対象日の終わった後に 1 回だけ取る。offline の端末で完了した分などが後から Todoist に届き、過去の日時で記録されるなら、その分は抜ける。実際にそうなるかは確かめていない。気付いたら、その日付を実行し直す。
+- 操作ログは、抜けた日を 7 日以内に実行し直さないと取れない。7 日の境にかかる日は、残っている部分も取らない。
+- 実行しなかった日の状態は、後から取れない。
 - 同じ日の 2 回目の取得で、ある種類が 1 件もなくなると、1 回目の行がその日に残る。`merge` は、load する行がない日付を消さないためである。
 - 操作ログにはコメントの出来事も含まれ、`extra_data` にコメントの本文が入りうる。Issue は「全種類の出来事を取る」と「コメントは取り込まない」の両方を決めている。後者は `/comments` を呼ばないことと解釈し、出来事は絞らない。
-- 複数の table への load が途中で失敗すると、一部の table だけが新しい状態になりうる。`load` を再実行すればそろう。
+- 複数の table への load が途中で失敗すると、一部の table だけが新しい状態になりうる。同じ日付の `load` を再実行すればそろう。
 - ページをめくる間に Todoist の側で変更があると、行が重複したり抜けたりしうる。重複は load でまとめる。抜けた行は検知しない。
 
 ### 実装の順序
 
 操作ログが古い方から取れなくなるので、fetch を先に完成させる。
-fetch ができた時点で、本人がこの branch で `fetch --all-completed` を実行し、保存を始める。
-load はその後に作る。
+fetch ができた時点で、本人がこの branch で `fetch --from 2026-01-01 --to <昨日>` を実行し、以後は毎日 `fetch` を実行して保存を始める。
+load はその後に作り、保存した分を期間の指定で load する。
 
 ### test
 
@@ -264,9 +319,11 @@ load はその後に作る。
 
 README.md に「Todoist の取り込み」を足し、次を書く。
 
-- 初回と通常の command。token は `op run` で渡す。
-- 7 日に 1 回は実行すること。
+- 初回と毎日の command、日付の指定。token は `op run` で渡す。
+- 定期実行ができるまでは毎日実行すること。操作ログは、抜けた日を 7 日以内に実行し直せば埋まるが、状態は埋まらないこと。
 - raw file と lake は backup の対象であり、raw file を消さないこと。
+
+`docs/references/api/todoist.md` の「取り込む範囲」の表を、操作ログと完了タスクを対象日ごとに取る形に直す。
 
 AGENTS.md の構成の表は、top-level の directory が増えないので変えない。
 
@@ -276,33 +333,39 @@ AGENTS.md の構成の表は、top-level の directory が増えないので変�
 
 1. `bash init.sh` が exit 0 で終わる (pytest を含む)。
 2. pytest で、架空の応答に対して fetch が次を満たす。
-   1. 複数のページをすべて取り、1 つの raw file に保存する。
-   2. 途中の endpoint が失敗すると、raw file を残さずに失敗する。
+   1. 出来事を対象日ごと、状態を取得ごとの raw file に、複数のページをすべて含めて保存する。
+   2. 途中の endpoint が失敗すると、その file を残さずに失敗する。先に書けた file は残る。
    3. 落とすと決めた 3 つの値が raw file にない。
-   4. 通常は直近 30 日、`--all-completed` では 2007-01-01 から取得時刻までを、切れ目も重なりもなく、1 回 3 か月以内で request する。
-   5. 401 で失敗したとき、token が例外の message、stdout、stderr、log に出ない。
+   4. 指定がなければ昨日、`--date` ならその日、`--from` と `--to` なら両端を含む各日を、`Asia/Tokyo` の 0 時から翌日の 0 時までの範囲で request する。UTC では日付が違う時刻に実行しても変わらない。
+   5. 今日以降の日付と、矛盾する指定を、request の前に拒否する。
+   6. 対象日に昨日が含まれるときだけ、状態を取る。
+   7. 7 日より前の日は操作ログを request せず、完了タスクだけを保存し、日付を stderr に出す。昨日の操作ログが 403 なら失敗する。
+   8. 401 で失敗したとき、token が例外の message、stdout、stderr、log に出ない。
 3. pytest で、架空の raw file に対して load が次を満たす。
    1. 7 つの table が、上の表の列名と型で作られる。値がすべて `null` の列も作られる。
-   2. 同じ raw file で 2 回 load しても、業務の列の行数と値が変わらない。
-   3. 同じ日の 2 つ目の raw file を足すと、毎日の table はその日の行が後の取得と一致し、ほかの日の行は変わらない。
-   4. 期間の重なる raw file を足しても、`activities` と `completed_tasks` の `id` は重複せず、新しい取得の値になる。前の file にしかない行は残る。
-   5. `snapshot_date` が `Asia/Tokyo` の日付になる (UTC の 15:00 の前後で確かめる)。
-   6. 検証の失敗 (操作ログの `id` が `null`、型が違う、key がない、JSON として読めない) で run が失敗し、どの table も変わらない。message にタスク名が出ない。
-   7. 知らない key があっても load は成功し、key の名前が stderr に出て、値は出ない。
-   8. 前の load の package が残っていても、次の load は新しい raw file の行を load する。
+   2. 同じ日付で 2 回 load しても、業務の列の行数と値が変わらない。
+   3. 指定した日付の raw file だけを load し、ほかの日の行は変わらない。期間を指定した結果は、1 日ずつ load した結果と一致する。
+   4. 同じ日の 2 つ目の状態の file を足すと、その日の行が後の取得と一致する。
+   5. 同じ対象日の 2 つ目の出来事の file を足しても行は重複せず、新しい取得の値になる。2 つ目の `activities` が `null` でも、1 つ目の操作ログは残る。
+   6. 別の日にもう一度完了したタスクは 2 行になり、古い日付を load し直しても新しい完了の行は変わらない。
+   7. 検証の失敗 (操作ログの `id` が `null`、型が違う、key がない、JSON として読めない、日時が対象日の外) で run が失敗し、どの table も変わらない。message にタスク名が出ない。
+   8. 知らない key があっても load は成功し、key の名前が stderr に出て、値は出ない。
+   9. 前の load の package が残っていても、次の load は指定した日付の行を load する。
+   10. 対象日の出来事の file がないと失敗する。
 4. pytest で、fetch に失敗したら load が動かないことを確かめる。
-5. README.md に上の内容がある。
-6. 本人が実際の API で初回の command を実行し、次を確かめる (人間が確認)。
+5. README.md と todoist.md に上の内容がある。
+6. 本人が実際の API で 2026-01-01 から昨日までを実行し、次を確かめる (人間が確認)。
    1. 7 つの table の行数 (1 件もない種類は「no table yet」) が表示され、知らない key の警告がないか、あれば内容を agent に伝える。
-   2. 同じ日にもう一度、`--all-completed` なしで実行し、`productivity_stats` が 1 行のままで、`activities` と `completed_tasks` の行数が減らない。
+   2. 同じ日にもう一度、日付の指定なしで実行し、`productivity_stats` の行数が増えず、`activities` と `completed_tasks` の行数が減らない。
 
 ## 未確定のこと
 
-- `--all-completed` の 2007-01-01 を API が受け付けるか。実測したのは約 5 年前までである。拒否されたら、開始日の定数を変える。
+- `/activities` に直近 7 日の中の 1 日を `date_from` と `date_to` で指定したとき、Beginner で期待どおりに返るか。実測したのは、期間の指定なしと、30 日前の `date_from` だけである。返らなければ、期間なしで取って対象日で分ける形に変える。
+- 約 350 回の request を続けたときに、rate limit にかかるか。かかって失敗したら、残りの期間を指定して続ける。
 - 操作ログの `id` が、長い期間でも `null` にならず重複しないか。
 
 ## builder に任せること
 
 - module の中の分け方、関数名、message の文面。
 - HTTP の mock の方法。
-- 残った package の捨て方 (`abort_packages` を使うか、working directory を run ごとに作るか)。基準 3.8 を満たせばよい。
+- 残った package の捨て方 (`abort_packages` を使うか、working directory を run ごとに作るか)。基準 3.9 を満たせばよい。
