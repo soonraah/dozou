@@ -61,7 +61,7 @@ def describe(lake_dir, table: str) -> dict[str, str]:
 
 
 def rows(lake_dir, table: str, where: str = "true") -> list[tuple]:
-    columns = ", ".join(sorted(describe(lake_dir, table)))
+    columns = ", ".join(f'"{name}"' for name in sorted(describe(lake_dir, table)))
     return query(lake_dir, f"SELECT {columns} FROM dozou.{DATASET}.{table} WHERE {where} ORDER BY ALL")
 
 
@@ -277,6 +277,21 @@ class TestLoad:
         # Then
         ids = query(todoist_lake_dir, f"SELECT id FROM dozou.{DATASET}.activities ORDER BY id")
         assert ids == [(f"1000000000000000{n}",) for n in ("0001", "0002", "0003", "1001", "1002", "1003")]
+
+    def test_fills_a_new_column_when_a_day_is_reloaded(self, todoist_raw_dir, todoist_lake_dir, monkeypatch):
+        # Given
+        write_two_days(todoist_raw_dir)
+        with monkeypatch.context() as patch:
+            for table, column in (("labels", "order"), ("projects", "public_access")):
+                patch.delitem(COLUMNS[table], column)
+            load([DAY], todoist_raw_dir, todoist_lake_dir)
+
+        # When
+        load([DAY], todoist_raw_dir, todoist_lake_dir)
+
+        # Then
+        assert query(todoist_lake_dir, f'SELECT "order" FROM dozou.{DATASET}.labels') == [(1,)]
+        assert query(todoist_lake_dir, f"SELECT public_access FROM dozou.{DATASET}.projects") == [(False,), (False,)]
 
     def test_accepts_a_day_without_events(self, todoist_raw_dir, todoist_lake_dir):
         # Given

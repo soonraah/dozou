@@ -274,7 +274,7 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 | | JSON | `labels`、`due`、`deadline`、`duration` |
 | `projects` | text | `id`、`name`、`description`、`color`、`icon`、`parent_id`、`creator_uid`、`role`、`view_style`、`order_key`、`default_order_key` |
 | | bigint | `child_order`、`default_order` |
-| | bool | `is_archived`、`is_deleted`、`is_favorite`、`is_frozen`、`is_shared`、`is_collapsed`、`inbox_project`、`can_assign_tasks`、`can_comment` |
+| | bool | `is_archived`、`is_deleted`、`is_favorite`、`is_frozen`、`is_shared`、`is_collapsed`、`inbox_project`、`can_assign_tasks`、`can_comment`、`public_access` |
 | | timestamp | `created_at`、`updated_at` |
 | | JSON | `access` |
 | `sections` | text | `id`、`user_id`、`project_id`、`name`、`description`、`order_key` |
@@ -282,6 +282,7 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 | | bool | `is_archived`、`is_deleted`、`is_collapsed` |
 | | timestamp | `added_at`、`updated_at`、`archived_at` |
 | `labels` | text | `id`、`name`、`color`、`order_key` |
+| | bigint | `order` |
 | | bool | `is_favorite` |
 | `productivity_stats` | bigint | `completed_count` |
 | | double | `karma`、`karma_last_update` |
@@ -291,6 +292,7 @@ code を直して `load` を実行すれば、取得し直さずに済む。
 `activities` の `id` は、64 bit に収まらない整数で返るので text にする (実測)。
 
 列は、公式 docs の OpenAPI 定義 (2026-12-13 に取得) から取った。
+`labels.order` と `projects.public_access` は、実際の応答にあったので後から足した。
 workspace のプロジェクトだけにある列は、個人の account では出ないので入れない。
 
 ### 受け入れる制約

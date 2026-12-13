@@ -89,7 +89,7 @@ COLUMNS: dict[str, dict[str, str]] = {
         text="id name description color icon parent_id creator_uid role view_style order_key default_order_key",
         bigint="child_order default_order",
         bool="is_archived is_deleted is_favorite is_frozen is_shared is_collapsed inbox_project can_assign_tasks"
-        " can_comment",
+        " can_comment public_access",
         timestamp="created_at updated_at",
         json="access",
     ),
@@ -99,7 +99,7 @@ COLUMNS: dict[str, dict[str, str]] = {
         bool="is_archived is_deleted is_collapsed",
         timestamp="added_at updated_at archived_at",
     ),
-    "labels": _columns(text="id name color order_key", bool="is_favorite"),
+    "labels": _columns(text="id name color order_key", bigint="order", bool="is_favorite"),
 }
 PRIMARY_KEYS = {
     "activities": ["id"],

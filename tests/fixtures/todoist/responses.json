@@ -370,6 +370,7 @@
           "is_frozen": false,
           "name": "架空のプロジェクト projInbox",
           "is_shared": false,
+          "public_access": false,
           "updated_at": "2026-01-02T00:00:00.000000Z",
           "view_style": "list",
           "default_order": 0,
@@ -405,6 +406,7 @@
           "is_frozen": false,
           "name": "架空のプロジェクト projOld",
           "is_shared": false,
+          "public_access": false,
           "updated_at": "2026-01-02T00:00:00.000000Z",
           "view_style": "list",
           "default_order": 0,
@@ -449,6 +451,7 @@
           "id": "labHome",
           "name": "home",
           "color": "red",
+          "order": 1,
           "order_key": null,
           "is_favorite": false
         }
