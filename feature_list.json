@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "todoist-silver",
+      "name": "Todoist silver models",
+      "description": "brz_todoist の 7 つの table から dbt で slv_todoist の 13 の view を作り、silver 以降の時刻の型の規則を決める (Issue #43)",
+      "spec": "docs/superpowers/specs/2026-12-15-todoist-silver-design.md",
+      "status": "in-progress",
+      "evidence": "",
+      "testedAt": ""
+    },
+    {
       "id": "todoist-ingest",
       "name": "Todoist ingestion",
       "description": "Todoist の API のデータを対象日ごとに raw file に保存し、dlt で local の DuckLake の bronze に取り込む (Issue #41)",
