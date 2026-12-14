@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from dbt_helpers import bronze_rows, connect_lake
 
+from ingestion.todoist import COLUMNS as TODOIST_COLUMNS
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 SCRIPT = Path(__file__).resolve().parent / "load_fixture_bronze.py"
@@ -64,6 +65,19 @@ class TestMain:
         # Then
         assert result.returncode == 0, result.stderr
         assert len(bronze_rows(connect_lake(tmp_path / "lake"))["transactions"]) > 0
+
+    def test_loads_every_todoist_table(self, tmp_path):
+        # When
+        result = run_script(tmp_path, str(tmp_path / "lake"))
+
+        # Then
+        assert result.returncode == 0, result.stderr
+        with connect_lake(tmp_path / "lake") as con:
+            counts = {
+                table: con.sql(f"SELECT count(*) FROM dozou.brz_todoist.{table}").fetchone()[0]
+                for table in TODOIST_COLUMNS
+            }
+        assert all(counts.values()), counts
 
     def test_fails_with_usage_when_the_lake_dir_is_missing(self, tmp_path):
         # When
