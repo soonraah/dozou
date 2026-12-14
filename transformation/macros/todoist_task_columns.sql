@@ -15,12 +15,12 @@
     priority,
     case
         when (due ->> 'timezone') is null then left(due ->> 'date', 10)::date
-        else {{ tokyo_date("(due ->> 'date')::timestamptz") }}
+        else {{ tokyo_date(utc_timestamp("due ->> 'date'")) }}
     end as due_date,
     case
         when (due ->> 'timezone') is null and length(due ->> 'date') > 10 then (due ->> 'date')::timestamp
     end as due_local_datetime,
-    case when (due ->> 'timezone') is not null then (due ->> 'date')::timestamptz end as due_at,
+    case when (due ->> 'timezone') is not null then {{ utc_timestamp("due ->> 'date'") }} end as due_at,
     due ->> 'timezone' as due_timezone,
     due ->> 'string' as due_string,
     due ->> 'lang' as due_lang,

@@ -2,10 +2,13 @@
 
 import datetime as dt
 
+import duckdb
 import pytest
 from dbt_helpers import columns, connect_lake, table_type
 
+from ingestion import todoist
 from ingestion.todoist import COLUMNS as BRONZE_COLUMNS
+from tests.ingestion.todoist_helpers import DAY, responses, write_raw
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
 TASK_COLUMNS = {
@@ -231,3 +234,20 @@ class TestTodoistSilver:
         assert checks == {(view, "unique", " || '|' || ".join(key)) for view, key in PRIMARY_KEYS.items()} | {
             (view, "not_null", column) for view, key in PRIMARY_KEYS.items() for column in key
         }
+
+    @pytest.mark.parametrize("time_zone", ["UTC", "Asia/Tokyo"])
+    def test_fails_to_read_an_activity_due_without_a_time_zone(self, dbt_env, tmp_path, time_zone):
+        # Given
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        dbt_env.dbt("build", "--select", "silver.todoist")
+        pages = responses()["activities"]
+        pages[0]["results"][0]["extra_data"]["due_date"] = "2026-03-10T23:30:00.000000"
+        raw_dir = tmp_path / "zoneless"
+        write_raw(raw_dir, "events", DAY, activities=pages)
+        todoist.load([DAY], raw_dir, dbt_env.lake_dir)
+
+        # When / Then
+        with connect_lake(dbt_env.lake_dir) as con:
+            con.execute(f"SET TimeZone = '{time_zone}'")
+            with pytest.raises(duckdb.InvalidInputException, match="Could not parse string"):
+                con.sql("SELECT due_date FROM dozou.slv_todoist.activities").fetchall()

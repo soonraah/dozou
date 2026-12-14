@@ -2,61 +2,120 @@ version: 2
 
 unit_tests:
   - name: todoist__activities__dates_events_in_tokyo
-    description: "`occurred_date` は日本時間の日付になる。UTC で前の日の 15:30 は日本時間の翌日に、14:30 は同じ日になる。"
+    description: "`occurred_date` と `due_date` は日本時間の日付になる。UTC で前の日の 15:30 は日本時間の翌日に、14:30 は同じ日になる。"
     model: todoist__activities
     given:
       - input: source('todoist', 'activities')
         rows:
-          - {id: "after_midnight", event_date: "2026-03-09 15:30:00+00"}
-          - {id: "before_midnight", event_date: "2026-03-09 14:30:00+00"}
+          - {id: "after_midnight", event_date: "2026-03-09 15:30:00+00", extra_data: '{"due_date": "2026-03-11T15:30:00.000000Z"}'}
+          - {id: "before_midnight", event_date: "2026-03-09 14:30:00+00", extra_data: '{"due_date": "2026-03-11T14:30:00.000000Z"}'}
     expect:
       rows:
-        - {activity_id: "after_midnight", occurred_date: 2026-03-10}
-        - {activity_id: "before_midnight", occurred_date: 2026-03-09}
+        - {activity_id: "after_midnight", occurred_date: 2026-03-10, due_date: 2026-03-12}
+        - {activity_id: "before_midnight", occurred_date: 2026-03-09, due_date: 2026-03-11}
 
   - name: todoist__activities__expands_extra_data
-    description: "`extra_data` の key は column になり、key がない行と `extra_data` が NULL の行では NULL になる。日本時間の 23:59:59 で入る終日の期限は、その日の日付になる。"
+    description: "`extra_data` の 35 の key は column になり、key がない行と `extra_data` が NULL の行では NULL になる。日本時間の 23:59:59 で入る終日の期限は、その日の日付になる。UTC で 15:00 以降の期限は、日本時間の翌日の日付になる。"
     model: todoist__activities
     given:
       - input: source('todoist', 'activities')
         rows:
           - id: "full"
             extra_data: >-
-              {"content": "架空のタスク", "is_recurring": true, "was_overdue": false, "has_time": false, "priority": 4,
-              "labels": ["home", "work"], "due_date": "2026-03-10T14:59:59.000000Z",
-              "last_due_date": "2026-03-10T15:00:00.000000Z", "duration": 30, "duration_unit": "minute",
-              "deadline": "2026-03-20"}
+              {"name": "プロジェクト", "last_name": "前のプロジェクト", "content": "架空のタスク", "last_content": "前のタスク",
+              "description": "説明", "last_description": "前の説明", "client": "client-a", "responsible_uid": "901",
+              "last_responsible_uid": "902", "source_project_id": "proj-a",
+              "destination_project_id": "proj-b", "section_id": "sec-a", "last_section_id": "sec-b",
+              "added_by_uid": 903, "completed_date_source": "source-a", "priority": 4, "last_priority": 3,
+              "child_order": 11, "note_count": 12, "is_recurring": true, "has_time": false,
+              "was_overdue": false, "labels": ["home", "work"], "last_labels": ["old"], "duration": 30,
+              "duration_unit": "minute", "last_duration": 2, "last_duration_unit": "day",
+              "due_date": "2026-03-10T14:59:59.000000Z", "last_due_date": "2026-03-11T15:00:00.000000Z",
+              "completed_due_date": "2026-03-12T15:30:00.000000Z", "completed_due_date_local": "local-a",
+              "date_added": "added-a", "deadline": "deadline-a", "last_deadline": "deadline-b"}
           - {id: "no_keys", extra_data: "{}"}
           - {id: "no_extra_data", extra_data: null}
     expect:
       rows:
         - activity_id: "full"
+          name: "プロジェクト"
+          last_name: "前のプロジェクト"
           content: "架空のタスク"
-          is_recurring: true
-          is_overdue_at_completion: false
-          has_time: false
+          last_content: "前のタスク"
+          description: "説明"
+          last_description: "前の説明"
+          client: "client-a"
+          responsible_uid: "901"
+          last_responsible_uid: "902"
+          source_project_id: "proj-a"
+          destination_project_id: "proj-b"
+          section_id: "sec-a"
+          last_section_id: "sec-b"
+          added_by_uid: "903"
+          completed_date_source: "source-a"
           priority: 4
+          last_priority: 3
+          child_order: 11
+          num_notes: 12
+          is_recurring: true
+          has_time: false
+          is_overdue_at_completion: false
           labels: ["home", "work"]
-          due_at: "2026-03-10 14:59:59+00"
-          due_date: 2026-03-10
-          last_due_date: 2026-03-11
+          last_labels: ["old"]
           duration_amount: 30
           duration_unit: "minute"
-          deadline_raw: "2026-03-20"
+          last_duration_amount: 2
+          last_duration_unit: "day"
+          due_at: "2026-03-10 14:59:59+00"
+          due_date: "2026-03-10"
+          last_due_at: "2026-03-11 15:00:00+00"
+          last_due_date: "2026-03-12"
+          completed_due_at: "2026-03-12 15:30:00+00"
+          completed_due_date: "2026-03-13"
+          completed_due_local_raw: "local-a"
+          added_raw: "added-a"
+          deadline_raw: "deadline-a"
+          last_deadline_raw: "deadline-b"
         - &nulls
           activity_id: "no_keys"
+          name: null
+          last_name: null
           content: null
-          is_recurring: null
-          is_overdue_at_completion: null
-          has_time: null
+          last_content: null
+          description: null
+          last_description: null
+          client: null
+          responsible_uid: null
+          last_responsible_uid: null
+          source_project_id: null
+          destination_project_id: null
+          section_id: null
+          last_section_id: null
+          added_by_uid: null
+          completed_date_source: null
           priority: null
+          last_priority: null
+          child_order: null
+          num_notes: null
+          is_recurring: null
+          has_time: null
+          is_overdue_at_completion: null
           labels: null
-          due_at: null
-          due_date: null
-          last_due_date: null
+          last_labels: null
           duration_amount: null
           duration_unit: null
+          last_duration_amount: null
+          last_duration_unit: null
+          due_at: null
+          due_date: null
+          last_due_at: null
+          last_due_date: null
+          completed_due_at: null
+          completed_due_date: null
+          completed_due_local_raw: null
+          added_raw: null
           deadline_raw: null
+          last_deadline_raw: null
         - {<<: *nulls, activity_id: "no_extra_data"}
 
   - name: todoist__completed_tasks__dates_completions_in_tokyo

@@ -616,7 +616,8 @@ models:
         description: 1 週に完了するタスクの目標の件数。
         data_type: BIGINT
       - name: ignore_days
-        description: 1 日の目標の対象から外す曜日の番号の list。API の定義では 0 が日曜日、6 が土曜日である。
+        description: >-
+          1 日の目標の対象から外す曜日の番号の list。番号の意味は確かめていない。API の定義では 0 が日曜日で 6 が土曜日だが、別の公式の説明では 1 が月曜日で 7 が日曜日である。
         data_type: BIGINT[]
       - name: is_vacation_mode
         description: 休暇の設定が有効なら true。
