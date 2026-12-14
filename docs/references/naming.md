@@ -4,7 +4,7 @@
 |---|---|
 | ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-05 |
-| 最終更新日 | 2026-12-08 |
+| 最終更新日 | 2026-12-15 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての schema、table、column と dbt の model |
 | 関連文書 | [data-modeling.md](data-modeling.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -94,11 +94,13 @@ silver の key (`_id`) と gold の surrogate key (`_key`) で suffix を分け�
 ### 日付と日時の column
 
 - 日付は `<出来事>_date` とする (`transaction_date`、`snapshot_date`)。
-- 日時は `<出来事>_at` とする (`created_at`)。
+- 日時は `<出来事>_at` とする (`created_at`)。型は `TIMESTAMPTZ` で、時点を表す値だけに使う ([data-modeling.md](data-modeling.md))。
+- timezone のない時刻 (floating の予定など) は `<出来事>_local_datetime` とする (`due_local_datetime`)。型は `TIMESTAMP` である。
 - 月は `<出来事>_month` とし、値はその月の 1 日の date にする (`transaction_month`、`snapshot_month`)。
 - silver 以降では、`date` のように予約語だけの名前を column 名にしない。bronze の `date` は silver で上の名前に変える。
 
 予約語だけの名前は quote が要る場面があり、join した結果でもぶつかるためである。
+`_at` と `_local_datetime` を分けるのは、時点を表さない時刻を、時点として比べたり変換したりしないためである。
 月を文字列 (`2026-01`) ではなく date で持つのは、日付の column と比べたり、並べ替えたり、`date_trunc` の結果と join したりするときに、型の変換が要らないためである。
 
 ### 真偽値の column

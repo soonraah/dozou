@@ -4,7 +4,7 @@
 |---|---|
 | ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-04 |
-| 最終更新日 | 2026-12-06 |
+| 最終更新日 | 2026-12-15 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
 | 関連文書 | [naming.md](naming.md) / [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -152,6 +152,24 @@ platinum の table は、dim と fact の join を可視化のたびに書くの
 
 platinum の table 名は [naming.md](naming.md) に従う。
 table の用途 (どの可視化や分析のためか) と粒度は、model の description に書く。
+
+## 時刻と日付
+
+silver 以降では、すべての source と domain の table で、時刻の型を次のようにそろえる。
+
+- 時点を表す値は `TIMESTAMPTZ` で持つ。
+- 集計に使う出来事には、日本時間の日付の column を silver で足す (`occurred_at` に対する `occurred_date`)。gold 以降はこれを使い、時刻から日付を作り直さない。
+- 時刻を日付にするときは、必ず `AT TIME ZONE 'Asia/Tokyo'` を明示する。dbt では macro `tokyo_date` を使う。
+- 時点を表さない値は `TIMESTAMPTZ` にしない。日付だけの値は `DATE`、timezone のない時刻 (floating の予定など) は `TIMESTAMP` にする。
+
+`TIMESTAMPTZ` は時点だけを持ち、日付への変換は session の `TimeZone` に従う。
+silver は view なので、`CAST(occurred_at AS DATE)` と書くと、読む側の session によって日付が変わる。
+dbt の session を固定しても、DuckDB UI などから読む結果は守れない。
+
+dbt の session の `TimeZone` は、`transformation/profiles.yml` で `UTC` に固定する。
+`Asia/Tokyo` の Mac では、timezone を書き忘れた変換も test に通ってしまうためである。
+
+column の名前は [naming.md](naming.md) に従う。
 
 ## materialization と test
 

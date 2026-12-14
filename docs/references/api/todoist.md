@@ -182,6 +182,11 @@ API docs では、タスクの更新のうち記録されるのは内容、説�
 | `is_recurring` | 繰り返しかどうか。列がない行もある |
 | `due_date`、`completed_due_date`、`was_overdue` | 期限と、期限を過ぎていたか |
 | `client` | 操作した client |
+| `has_time`、`completed_due_date_local`、`completed_date_source`、`date_added`、`added_by_uid`、`child_order`、`note_count` | 公式の定義にない列 |
+
+実測した直近の操作ログでは、`due_date`、`last_due_date`、`completed_due_date` はすべて `T14:59:59` の UTC (日本時間の 23:59:59) だった。
+同じ日に見たタスクの `due` はすべて終日だったので、終日の期限はその日の終わりの時刻で入るとみられる。
+時刻のある期限がどう入るかは確かめていない。
 
 プロジェクトは `parent_project_id` で分かる。
 
