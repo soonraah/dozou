@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| ステータス | 下書き (実データの形の確認と、本人の承認を待つ) |
+| ステータス | 承認待ち |
 | 作成日 | 2026-12-15 |
 | 規模 | project (1 branch) |
 | feature | `todoist-silver` |
@@ -162,19 +162,34 @@ agent は案 2 を推し、本人が案 3 を選んだ (2026-12-15)。
 
 | 種類 | key |
 |---|---|
-| 文字列 | `name`、`last_name`、`content`、`last_content`、`description`、`last_description`、`client`、`responsible_uid`、`last_responsible_uid`、`source_project_id`、`destination_project_id`、`section_id`、`last_section_id` |
-| 整数 | `priority`、`last_priority` |
-| 真偽値 | `is_recurring`、`was_overdue` (`is_overdue_at_completion` に変える) |
+| 文字列 | `name`、`last_name`、`content`、`last_content`、`description`、`last_description`、`client`、`responsible_uid`、`last_responsible_uid`、`source_project_id`、`destination_project_id`、`section_id`、`last_section_id`、`added_by_uid`、`completed_date_source` |
+| 整数 | `priority`、`last_priority`、`child_order`、`note_count` (`num_notes` に変える) |
+| 真偽値 | `is_recurring`、`has_time`、`was_overdue` (`is_overdue_at_completion` に変える) |
 | 配列 | `labels`、`last_labels` |
 | 所要時間 | `duration`、`duration_unit`、`last_duration`、`last_duration_unit` (量は `duration_amount`、`last_duration_amount` に変える) |
-| 期限 | `due_date`、`last_due_date`、`completed_due_date`、`deadline`、`last_deadline` |
+| 期限 | `due_date`、`last_due_date`、`completed_due_date` (下の表) |
+| 形式が未確認 | `completed_due_date_local`、`date_added`、`deadline`、`last_deadline` (下の説明) |
 
 key がない行は `NULL` にする。
-`is_recurring` がない行も `false` とはみなさない。一度きりの完了で key が省かれるのかどうかを、確かめていないためである。
+`is_recurring` がない行も `false` とはみなさない。実データの完了の一部にも、この key がない行があった。
 
-**期限の 5 つの key は、形式が公式の定義にない。**
-終日の期限が時刻付きで入っていると、一律に時点とみなした場合に日付を誤る。
-実データの形式だけを本人が確かめた後に、型と column 名をここに書く。
+期限の形式は公式の定義にないので、本人が実データの形だけを確かめた (2026-12-15)。
+直近の操作ログでは、3 つの key の値はすべて `T14:59:59` の UTC で、日本時間の 23:59:59 だった。
+同じ日に見たタスクの `due` は、すべて終日だった。
+終日の期限は、操作ログではその日の終わりの時刻で入るとみなし、次の column に分ける。
+
+| key | `TIMESTAMPTZ` (元の値) | `DATE` (日本時間) |
+|---|---|---|
+| `due_date` | `due_at` | `due_date` |
+| `last_due_date` | `last_due_at` | `last_due_date` |
+| `completed_due_date` | `completed_due_at` | `completed_due_date` |
+
+`tasks` の `due_at` は終日のとき `NULL` だが、`activities` の `due_at` は 23:59:59 になる。
+完了以外の出来事には `has_time` がなく、終日かどうかを区別できないためである。この違いは description に書く。
+
+`completed_due_date_local`、`date_added`、`deadline`、`last_deadline` は、値の形式を確かめていない。
+型を推測せず文字列のまま、`completed_due_local_raw`、`added_raw`、`deadline_raw`、`last_deadline_raw` とする。
+前の 2 つは `completed_due_at` とタスクの `added_at` から同じ内容が分かる見込みで、後の 2 つは Beginner では使えない機能の値である。
 
 ### 変換できない値
 
@@ -198,6 +213,7 @@ key がない行は `NULL` にする。
 
 - `data-modeling.md` と `naming.md` に時刻の規則を足し、最終更新日を直す。
 - README.md に `slv_todoist` の build の command を足し、fixture の説明に Todoist を含める。
+- `todoist.md` に、実データで確かめた `extra_data` の key と期限の形式を足す。件数は書かない。
 - `dbt_project.yml` の `dbt-osmosis` の `sources` に `todoist` を足す。
 
 ## 完了基準
@@ -214,11 +230,11 @@ key がない行は `NULL` にする。
 3. dbt の unit test で次を確かめる。
    1. 日本時間と UTC で日付の違う時刻が、`occurred_date` と `completed_date` で日本時間の日付になる。
    2. `due` の終日、floating、timezone 固定、期限なしが、上の表のとおりになる。timezone 固定は、日本時間と UTC で日付の違う時刻で確かめる。
-   3. `extra_data` の key がある行とない行で、値と `NULL` が正しく出る。
+   3. `extra_data` の key がある行とない行で、値と `NULL` が正しく出る。`T14:59:59Z` の期限は、日本時間の同じ日の `DATE` になる。
    4. 重なる期間で、最新の取得の行だけが `is_latest_snapshot` になる。後の取得で内訳から消えたプロジェクトの古い行は、true にならない。
    5. プロジェクトの内訳が空の日も、`productivity_daily_completions` に合計が残る。
 4. dbt の session の `TimeZone` が `UTC` である。3.1 の unit test は、`AT TIME ZONE` を外すと失敗する。
-5. `data-modeling.md`、`naming.md`、README.md に上の内容がある。
+5. `data-modeling.md`、`naming.md`、`todoist.md`、README.md に上の内容がある。
 6. 本人が実データの lake で `slv_todoist` を build し、すべての test が通る (人間が確認)。
 
 ## agent が決めたこと
@@ -228,6 +244,7 @@ key がない行は `NULL` にする。
 - 完了数を合計とプロジェクト別の model に分けること。
 - floating の時刻の名前を `<出来事>_local_datetime` とすること。
 - 変換できない値で query を失敗させること。
+- 形式を確かめていない 4 つの key を、文字列のまま `_raw` とすること。
 
 ## builder に任せること
 
