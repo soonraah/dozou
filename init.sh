@@ -55,7 +55,8 @@ uv run --frozen pre-commit run --all-files
 step 5 "pytest"
 # -print -quit avoids a find | grep pipeline, which pipefail can turn into a false skip via SIGPIPE.
 if [ -d tests ] && [ -n "$(find tests \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit)" ]; then
-  uv run --frozen pytest
+  # The dbt build tests take most of the time; each worker process gets its own DuckDB.
+  uv run --frozen pytest -n auto
 else
   echo "skip (no tests)"
 fi

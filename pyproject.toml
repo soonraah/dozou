@@ -25,6 +25,7 @@ dev = [
     "pre-commit>=4.7.0",
     "pymarkdownlnt>=0.9.42",
     "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
     "sqlfluff>=4.5.0",
     "sqlfluff-templater-dbt>=4.5.0",
 ]
