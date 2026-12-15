@@ -50,7 +50,7 @@ class TestDbtProject:
                 "ORDER BY ALL"
             ).fetchall()
             rows = gold_rows(con)
-        assert schemas == ["gld_finance", "main", "slv_money_forward"]
+        assert schemas == ["gld_finance", "main", "slv_money_forward", "slv_todoist"]
         assert tables == [
             ("gld_finance", "dim_category", "BASE TABLE"),
             ("gld_finance", "fct_asset_snapshots", "BASE TABLE"),

@@ -208,7 +208,8 @@ class TestFinanceGold:
 
         run(inbox.as_uri(), fresh_lake, tmp_path / "fresh_pipelines")
         monkeypatch.setenv("DOZOU_LAKE_DIR", str(fresh_lake))
-        assert dbt_env.dbt("build").success
+        # This lake has no Todoist bronze, so build only what the README builds after a MoneyForward load.
+        assert dbt_env.dbt("build", "--select", "silver.money_forward", "gold.finance").success
         with connect_lake(fresh_lake) as con:
             assert gold_rows(con) == rebuilt
 
