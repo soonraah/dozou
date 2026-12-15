@@ -997,6 +997,7 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - `AT TIME ZONE` を外すと、日付の unit test と criterion 2.3 の pytest が失敗することを確かめ、戻した。
   - review の修正: `test_fails_to_read_an_activity_due_without_a_time_zone` が修正の前に失敗し (DID NOT RAISE)、修正の後に通った。
   - 既存の test 2 件: `pytest -k "naming_rules or past_months"` → 8 passed
+  - 本人が実データの lake で `uv run dbt build --select silver.todoist --project-dir transformation --profiles-dir transformation` → Done. PASS=63 (view 13、data test 39、unit test 11)、ERROR=0 (完了基準 6)
 - Commits: 2fe3411, 2dcf85c, e3ba85e, 9830cc3, 0ff2d95, 2a94dc0, 4a15856, 32852c1, および本 entry を含む commit
 - Decisions:
   - 時刻は TIMESTAMPTZ のまま、日本時間の `_date` column を足す (A 案、本人が選択)。
@@ -1008,13 +1009,13 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - review の Minor のうち 3 件は見送った: `access_configuration` が JSON の null になりうる、整数の column で小数が丸められる (API の定義では整数)、連続達成の 4 種と task の deadline・所要時間と project の access に値の test がない。
   - `/ponytail-review` と `/security-review` は指摘なし。spec の builder check は subagent でなく self-check で行った。
 - Issues:
-  - 完了基準 6 (実データの lake での build) は未確認のため、`status` は `in-progress` のまま。
   - full build に Todoist が加わり、`tests/transformation` の pytest が約 110 秒から約 310 秒に延びた。
   - `ignore_days` の曜日の番号の意味は、公式の説明が食い違っており確かめていない。
-- Next: 本人が実データの lake で `uv run dbt build --select silver.todoist --project-dir transformation --profiles-dir transformation` を実行し、通れば `status` を `pass` にする。
+- Next: PR 47 の merge の後に `/cleaning-up-merged-branches` で片付ける。
 - Interventions:
   - decision: 時刻の型を A 案にした。
   - decision: JSON を案 3 (すべて展開) にした。
   - by-design: 本人が実データの JSON の形だけを表示する script を実行し、結果を共有した。
   - decision: spec を承認した。
   - permission: 既存の test 2 件の変更で止まり、本人が了承した (shell での書き換えは止め、Edit tool で行った)。
+  - by-design: 本人が実データの lake で `slv_todoist` を build した (完了基準 6)。
