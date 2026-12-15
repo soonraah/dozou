@@ -8,7 +8,7 @@
       "description": "brz_todoist の 7 つの table から dbt で slv_todoist の 13 の view を作り、silver 以降の時刻の型の規則を決める (Issue #43)",
       "spec": "docs/superpowers/specs/2026-12-15-todoist-silver-design.md",
       "status": "in-progress",
-      "evidence": "",
+      "evidence": "1: `bash init.sh` exit 0 on the final code (pytest 167 passed; dbt unit tests PASS=15; no lake left in tmp). 2: tests/transformation/test_todoist_silver_build.py (7 passed): 2.1 13 views in slv_todoist with the spec columns and types; 2.2 row counts equal the 7 bronze tables; 2.3 every DATE column is equal under TimeZone UTC and Asia/Tokyo; 2.4 two builds leave values unchanged; 2.5 the 13 primary key tests run and pass; plus a zone-less due fails to read in both sessions. 3: 11 dbt unit tests PASS=11 (Tokyo dates, the four due forms, all 35 extra_data keys with NULLs and 15:00Z dates, is_latest_snapshot with a dropped project, totals on days without projects). 4: profiles.yml sets TimeZone UTC; removing AT TIME ZONE from tokyo_date made the date unit tests and criterion 2.3 fail, then restored. 5: data-modeling.md (時刻と日付), naming.md (_at, _local_datetime), api/todoist.md (extra_data), README.md (build command). 6: not yet (human, real lake). Review: whole-branch (opus) Critical 0, Important 2 (fixed), Minor 4 (1 fixed, 3 deferred); /ponytail-review and /security-review no findings.",
       "testedAt": ""
     },
     {
