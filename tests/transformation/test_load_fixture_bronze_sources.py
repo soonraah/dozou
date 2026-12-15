@@ -44,7 +44,7 @@ class TestLoadFixtureBronze:
         monkeypatch.chdir(tmp_path)
         (tmp_path / "lake").mkdir()
 
-        # When
+        # When / Then
         with pytest.raises(ValueError, match="unknown source: zaim"):
             load_fixture_bronze(tmp_path / "lake", tmp_path / "work", sources=("money_forward", "zaim"))
 

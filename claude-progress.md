@@ -1019,3 +1019,36 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
   - decision: spec を承認した。
   - permission: 既存の test 2 件の変更で止まり、本人が了承した (shell での書き換えは止め、Edit tool で行った)。
   - by-design: 本人が実データの lake で `slv_todoist` を build した (完了基準 6)。
+
+### 2026-12-15 — perf/48-faster-pytest
+
+- Feature: faster-pytest
+- Goal: Issue #48。init.sh の pytest を、並列化と dbt の build の範囲の絞り込みで速くする。
+- What was done:
+  - brainstorming で設計を決め、承認を得て spec と plan を書き、Native で実装した。
+  - `load_fixture_bronze()` に `sources` を足した (既定は両方。未知の名前は `ValueError`)。test を 3 件足した (`test_load_fixture_bronze_sources.py`)。
+  - MoneyForward silver と finance gold の build の test は MoneyForward だけを取り込み、`silver.money_forward` (finance は `gold.finance` も) だけを build するようにした。Todoist silver の test は Todoist だけを取り込むようにした。
+  - `pytest-xdist` を dev group に足し、init.sh の step 5 を `pytest -n auto` にした。
+- Verification:
+  - 編集の前に worktree で `bash init.sh` → exit 0 (pytest 167 passed)
+  - `uv run --frozen pytest tests/transformation -q` (直列) → 54 passed in 225s (Issue の計測では約 310 秒)
+  - 計測 (同じ machine、各 step の時刻を記録する wrapper で init.sh を実行):
+
+    | | init.sh 全体 | step 5 (pytest) |
+    |---|---|---|
+    | 変更前 (7f60c5f) | 466 秒 | 420 秒 (167 passed) |
+    | 変更後 (6fdd20e) | 166 秒 | 120 秒 (170 passed) |
+
+  - 変更後の init.sh で、skip と並列からの除外はない。dbt の unit test は PASS=15。
+  - pytest の `rm_rf` の warning (sandbox が古い basetemp の `.dlt/secrets.toml` を消させない) は変更前にも同じ数あり、この変更とは関係ない。
+- Commits: f69d295, 7392ee4, 3d11136, 081ca18, 6fdd20e, および本 entry を含む commit
+- Decisions:
+  - plan は Native で実行した。task が 4 つと少なく、interface も単純なため。
+  - `-n auto` は `addopts` ではなく init.sh に書いた。1 件を直接実行するときは直列のままにするため。
+  - spec の「test を 1 件足す」に対して、実装では 3 件 (指定した source だけ、既定で両方、未知の名前の拒否) を足した。
+  - review (superpowers) の Minor のうち 2 件を見送った: Todoist の test の `--select` を定数にする (spec で「今のまま」とした)、`sources` に str を渡したときの error の文面 (test 用の helper で、呼び出し元が限られる)。
+  - `/ponytail-review` と `/security-review` は指摘なし。
+- Issues: 速さはまだ `test_dbt_project_build.py` の全体の build と dbt の parse に依る。build 済みの lake の共有は別に検討する (Issue #48 の対象外)。
+- Next: PR の merge の後に `/cleaning-up-merged-branches` で片付ける。
+- Interventions:
+  - decision: 設計を承認した。
