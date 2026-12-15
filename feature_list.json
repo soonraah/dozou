@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "faster-pytest",
+      "name": "Faster pytest",
+      "description": "pytest を pytest-xdist で並列に実行し、dbt の build の test で取り込む source と build する model を絞って、init.sh の待ち時間を減らす (Issue #48)",
+      "spec": "docs/superpowers/specs/2026-12-15-faster-pytest-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 on the final code with step 5 `pytest -n auto`: 170 passed, no skips or exclusions; dbt unit tests PASS=15. 2: tests/transformation/test_load_fixture_bronze_sources.py (3 passed): sources=('money_forward',) creates brz_money_forward and not brz_todoist; the default creates both; an unknown source raises ValueError and leaves the lake empty. 3: MoneyForward silver and finance gold tests load only money_forward and build --select silver.money_forward (plus gold.finance); Todoist silver loads only todoist; tests/transformation 54 passed serially in 225s, existing test counts and asserts unchanged. 4: same machine, init.sh total 466s -> 166s, step 5 420s -> 120s (claude-progress.md).",
+      "testedAt": "2026-12-15"
+    },
+    {
       "id": "todoist-silver",
       "name": "Todoist silver models",
       "description": "brz_todoist の 7 つの table から dbt で slv_todoist の 13 の view を作り、silver 以降の時刻の型の規則を決める (Issue #43)",
