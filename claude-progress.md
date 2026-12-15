@@ -1052,3 +1052,24 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Next: PR の merge の後に `/cleaning-up-merged-branches` で片付ける。
 - Interventions:
   - decision: 設計を承認した。
+
+### 2026-12-16 — docs/sandbox-standalone-commands
+
+- Feature: none (docs のみ)
+- Goal: sandbox の例外 (`gh issue` など) が単独の command でしか効かないことを AGENTS.md に書き、同じ誤りを防ぐ。
+- What was done:
+  - Todoist の gold の設計を本人と話し、Issue #50 にまとめた (実装はしない)。
+  - その途中で `grep ... ; (gh issue list)` が sandbox の中で動いて失敗し、agent は「この session から Issue を作れない」と誤って判断した。本人が手で `gh issue create` を実行した。単独の `gh issue view 50` と `gh issue edit 50` は動いた。`gh ... > file` も失敗した。
+  - AGENTS.md の `.claude/settings.json` の行に、例外は単独の 1 行で実行することを足した。
+- Verification:
+  - `bash init.sh` → exit 0 (下の commit の前に実行)
+  - `gh issue view 50 --repo soonraah/dozou --json number,title` → 単独では成功した
+- Commits: 本 entry を含む commit
+- Decisions:
+  - agent の memory にも同じ注意を書いた。memory は Claude Code にしか効かないので、AGENTS.md にも書いた。
+  - つないだ command を検出する hook は作らない。原因は知識の不足で、1 行の記述で足りるため。
+- Issues: none
+- Next: Issue #50 の spec を書く。
+- Interventions:
+  - decision: Todoist の gold の設計 (domain、model の形、`dim_task`、取り込み前の完了を入れない) を本人が決めた。
+  - rework: agent が Issue を作れないと誤って判断し、本人が手で `gh issue create` を実行した。
