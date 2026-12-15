@@ -11,6 +11,8 @@ from ingestion.todoist import COLUMNS as BRONZE_COLUMNS
 from tests.ingestion.todoist_helpers import DAY, responses, write_raw
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
+SOURCES = ("todoist",)
+
 TASK_COLUMNS = {
     "VARCHAR": "task_id user_id project_id section_id parent_id content description due_timezone due_string due_lang"
     " deadline_lang duration_unit added_by_uid assigned_by_uid responsible_uid completed_by_uid order_key",
@@ -147,7 +149,7 @@ class TestTodoistSilver:
     @pytest.mark.criterion("todoist-silver", "2.1")
     def test_writes_every_model_as_a_view_with_the_specified_columns(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
         result = dbt_env.dbt("build", "--select", "silver.todoist")
@@ -163,7 +165,7 @@ class TestTodoistSilver:
     @pytest.mark.criterion("todoist-silver", "2.2")
     def test_keeps_every_bronze_row(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
         dbt_env.dbt("build", "--select", "silver.todoist")
@@ -180,7 +182,7 @@ class TestTodoistSilver:
     @pytest.mark.criterion("todoist-silver", "2.3")
     def test_returns_the_same_dates_in_every_session_time_zone(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
         dbt_env.dbt("build", "--select", "silver.todoist")
 
         # When
@@ -198,7 +200,7 @@ class TestTodoistSilver:
     @pytest.mark.criterion("todoist-silver", "2.4")
     def test_changes_nothing_when_built_twice(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
         dbt_env.dbt("build", "--select", "silver.todoist")
         with connect_lake(dbt_env.lake_dir) as con:
             before = silver_rows(con)
@@ -215,7 +217,7 @@ class TestTodoistSilver:
     @pytest.mark.criterion("todoist-silver", "2.5")
     def test_runs_the_primary_key_tests(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
         result = dbt_env.dbt("build", "--select", "silver.todoist")
@@ -238,7 +240,7 @@ class TestTodoistSilver:
     @pytest.mark.parametrize("time_zone", ["UTC", "Asia/Tokyo"])
     def test_fails_to_read_an_activity_due_without_a_time_zone(self, dbt_env, tmp_path, time_zone):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
         dbt_env.dbt("build", "--select", "silver.todoist")
         pages = responses()["activities"]
         pages[0]["results"][0]["extra_data"]["due_date"] = "2026-03-10T23:30:00.000000"

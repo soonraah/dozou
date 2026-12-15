@@ -8,6 +8,9 @@ from dbt_helpers import columns, connect_lake, gold_rows, table_type
 from tests.ingestion.money_forward_helpers import JAN, drop_line, rewrite
 from tests.transformation.load_fixture_bronze import load_fixture_bronze
 
+SOURCES = ("money_forward",)
+SELECT = ("--select", "silver.money_forward", "gold.finance")
+
 DIM_CATEGORY_COLUMNS = [("category_key", "VARCHAR"), ("major_category", "VARCHAR"), ("minor_category", "VARCHAR")]
 
 FCT_TRANSACTION_COLUMNS = [
@@ -54,10 +57,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.1")
     def test_writes_dim_category_as_a_table(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
@@ -68,10 +71,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.1")
     def test_writes_fct_transactions_as_a_table(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
@@ -82,10 +85,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.1")
     def test_writes_fct_asset_snapshots_as_a_table(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
@@ -96,10 +99,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.2")
     def test_lists_each_category_of_silver_once(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        dbt_env.dbt("build")
+        dbt_env.dbt("build", *SELECT)
 
         # Then
         with connect_lake(dbt_env.lake_dir) as con:
@@ -114,10 +117,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.2")
     def test_keeps_the_calculated_non_transfer_transactions(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        dbt_env.dbt("build")
+        dbt_env.dbt("build", *SELECT)
 
         # Then
         shared = "transaction_id, transaction_date, description, amount_jpy, financial_institution, memo"
@@ -143,10 +146,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.3")
     def test_keeps_the_latest_snapshot_of_each_month_by_asset_type(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        dbt_env.dbt("build")
+        dbt_env.dbt("build", *SELECT)
 
         # Then
         with connect_lake(dbt_env.lake_dir) as con:
@@ -179,8 +182,8 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.4")
     def test_reflects_bronze_changes_to_past_months(self, dbt_env, tmp_path, monkeypatch):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
-        dbt_env.dbt("build")
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
+        dbt_env.dbt("build", *SELECT)
         inbox = tmp_path / "inbox"
         drop_line(inbox / JAN, "架空カフェ")
         rewrite(inbox / JAN, '"-1200"', '"-1300"')
@@ -188,7 +191,7 @@ class TestFinanceGold:
         reload_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
@@ -209,20 +212,20 @@ class TestFinanceGold:
         run(inbox.as_uri(), fresh_lake, tmp_path / "fresh_pipelines")
         monkeypatch.setenv("DOZOU_LAKE_DIR", str(fresh_lake))
         # This lake has no Todoist bronze, so build only what the README builds after a MoneyForward load.
-        assert dbt_env.dbt("build", "--select", "silver.money_forward", "gold.finance").success
+        assert dbt_env.dbt("build", *SELECT).success
         with connect_lake(fresh_lake) as con:
             assert gold_rows(con) == rebuilt
 
     @pytest.mark.criterion("finance-gold", "2.5")
     def test_changes_nothing_when_built_twice(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
-        dbt_env.dbt("build")
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
+        dbt_env.dbt("build", *SELECT)
         with connect_lake(dbt_env.lake_dir) as con:
             before = gold_rows(con)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
@@ -233,10 +236,10 @@ class TestFinanceGold:
     @pytest.mark.criterion("finance-gold", "2.6")
     def test_runs_the_key_and_relationship_tests(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         tests = [
@@ -260,12 +263,12 @@ class TestFinanceGold:
 
     def test_keys_categories_with_a_null_part(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
         rewrite(tmp_path / "inbox" / JAN, '"食料品"', '""')
         reload_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
@@ -277,13 +280,13 @@ class TestFinanceGold:
 
     def test_keys_categories_apart_when_their_parts_join_alike(self, dbt_env, tmp_path):
         # Given
-        load_fixture_bronze(dbt_env.lake_dir, tmp_path)
+        load_fixture_bronze(dbt_env.lake_dir, tmp_path, SOURCES)
         rewrite(tmp_path / "inbox" / JAN, '"食費","食料品"', '"a|b","c"')
         rewrite(tmp_path / "inbox" / JAN, '"食費","カフェ"', '"a","b|c"')
         reload_bronze(dbt_env.lake_dir, tmp_path)
 
         # When
-        result = dbt_env.dbt("build")
+        result = dbt_env.dbt("build", *SELECT)
 
         # Then
         assert result.success
