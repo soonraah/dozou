@@ -3,6 +3,13 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "faster-pytest",
+      "name": "Faster pytest",
+      "description": "pytest を pytest-xdist で並列に実行し、dbt の build の test で取り込む source と build する model を絞って、init.sh の待ち時間を減らす (Issue #48)",
+      "spec": "docs/superpowers/specs/2026-12-15-faster-pytest-design.md",
+      "status": "in-progress"
+    },
+    {
       "id": "todoist-silver",
       "name": "Todoist silver models",
       "description": "brz_todoist の 7 つの table から dbt で slv_todoist の 13 の view を作り、silver 以降の時刻の型の規則を決める (Issue #43)",
