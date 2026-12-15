@@ -1,8 +1,3 @@
-{#-
-    Columns shared by todoist__tasks and todoist__completed_tasks: the API returns both as
-    the same object. due.date is a date (all day), a time without a zone (floating) or a UTC
-    time with due.timezone set (docs/references/api/todoist.md).
--#}
 {% macro todoist_task_columns() -%}
     id as task_id,
     user_id,

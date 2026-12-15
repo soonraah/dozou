@@ -141,6 +141,7 @@ block は subshell なので、`DOZOU_LAKE_DIR` は手元の shell に残らず�
 dbt の YAML (`_<単位>__models.yml` と `_<source>__sources.yml`) には、すべての column を `data_type` と一緒に載せる。
 silver と gold の model と column には、description が必須である (`docs/references/data-modeling.md`)。
 column と `data_type` は dbt-osmosis で model から写すので、手では書かない。
+macro の description は、SQL の comment ではなく `transformation/macros/_macros.yml` に書く ([macro properties](https://docs.getdbt.com/reference/macro-properties))。
 
 model の column を変えたら、repo の root で次を実行し、YAML に column を足してから、新しい column の description を書く。
 

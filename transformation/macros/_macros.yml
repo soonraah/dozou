@@ -1,0 +1,24 @@
+version: 2
+
+macros:
+  - name: tokyo_date
+    description: >-
+      TIMESTAMPTZ の式の、日本時間の日付 (`DATE`)。silver は view なので、ただの cast では読む session の
+      TimeZone に従ってしまう。そのため `AT TIME ZONE 'Asia/Tokyo'` を明示する (`docs/references/data-modeling.md`)。
+    arguments:
+      - name: expression
+        type: string
+        description: TIMESTAMPTZ を返す SQL の式。
+  - name: utc_timestamp
+    description: >-
+      Todoist の API が文字列で送る UTC の時刻を TIMESTAMPTZ にする。ただの cast では、Z のない時刻を読む session の
+      TimeZone で解釈してしまう。この macro は、Z のない時刻と日付だけの値で query を失敗させる。
+    arguments:
+      - name: expression
+        type: string
+        description: "`2026-03-10T14:59:59.000000Z` や `2026-03-10T14:59:59Z` の形の文字列を返す SQL の式。"
+  - name: todoist_task_columns
+    description: >-
+      `todoist__tasks` と `todoist__completed_tasks` に共通の column。API は両方を同じ object で返す。`due.date`
+      は日付 (終日)、zone のない時刻 (floating)、`due.timezone` がある UTC の時刻のいずれかである
+      (`docs/references/api/todoist.md`)。
