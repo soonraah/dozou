@@ -976,3 +976,46 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Interventions:
   - by-design: PR 45 の片付けで、sandbox が止める main の更新を本人が実行した。
   - decision: 手順 3 の修正を指示した。
+
+### 2026-12-15 — feat/43-todoist-silver
+
+- Feature: todoist-silver
+- Goal: Issue #43。`brz_todoist` の 7 table から dbt で `slv_todoist` の 13 の view を作り、silver 以降の時刻の型の規則を決める。
+- What was done:
+  - brainstorming で spec を書き、承認を得て plan を書き、Native で実装した。
+  - 使い捨ての lake に Todoist の fixture も load するようにした (`tests/transformation/load_fixture_bronze.py`)。
+  - dbt の session の `TimeZone` を `UTC` に固定し、日本時間の日付は macro `tokyo_date` で明示して変換するようにした。
+  - 13 の model、全 column の description と primary key の test、11 の unit test、criterion 2 の pytest を足した。
+  - `data-modeling.md` に「時刻と日付」の節を、`naming.md` に `_at` と `_local_datetime` を、`api/todoist.md` に `extra_data` の実測を、README.md に build の command を書いた。
+  - branch 全体の review (opus) の Important 2 件を直した: Z のない時刻を macro `utc_timestamp` で失敗させる、`extra_data` の 35 の key をすべて unit test で確かめる。`ignore_days` の description も直した。
+  - Todoist の model が増えて失敗した既存の test 2 件を、本人の了承を得て直した (schema の一覧に `slv_todoist` を足す、MoneyForward だけの lake での build を `silver.money_forward gold.finance` に絞る)。
+- Verification:
+  - 編集の前に worktree で `bash init.sh` → exit 0
+  - 最終の code で `bash init.sh` → exit 0 (pytest 167 passed、dbt の unit test PASS=15、`ls tmp | grep -c lake` = 0)。1 回目は exit 1 だったが、実行中に agent がこの file と `feature_list.json` を書き換えたため dbt-yaml の hook が変更を拾ったもので、file に触れずに再実行して通った
+  - `uv run --frozen pytest -q tests/transformation/test_todoist_silver_build.py` → 7 passed
+  - Todoist の unit test を使い捨ての lake で実行 → PASS=11
+  - `AT TIME ZONE` を外すと、日付の unit test と criterion 2.3 の pytest が失敗することを確かめ、戻した。
+  - review の修正: `test_fails_to_read_an_activity_due_without_a_time_zone` が修正の前に失敗し (DID NOT RAISE)、修正の後に通った。
+  - 既存の test 2 件: `pytest -k "naming_rules or past_months"` → 8 passed
+  - 本人が実データの lake で `uv run dbt build --select silver.todoist --project-dir transformation --profiles-dir transformation` → Done. PASS=63 (view 13、data test 39、unit test 11)、ERROR=0 (完了基準 6)
+- Commits: 2fe3411, 2dcf85c, e3ba85e, 9830cc3, 0ff2d95, 2a94dc0, 4a15856, 32852c1, および本 entry を含む commit
+- Decisions:
+  - 時刻は TIMESTAMPTZ のまま、日本時間の `_date` column を足す (A 案、本人が選択)。
+  - JSON の column はすべて展開する (案 3、本人が選択)。
+  - plan は Native で実行した。task が互いの成果に依存し、1 つの流れで進める方が安いため。
+  - Task 2〜4 の commit をまとめた。dbt-yaml の hook が YAML のない model を拒むため。
+  - `activities` の `name` と `content` は `from_json` の struct から取った。SQLFluff の RF04 を緩めないため。
+  - `.pre-commit-config.yaml` は変えていない。dbt-yaml の hook は `tests/ingestion/todoist_helpers.py` を監視しないので、その file だけの変更は commit 時でなく init.sh で見つかる。
+  - review の Minor のうち 3 件は見送った: `access_configuration` が JSON の null になりうる、整数の column で小数が丸められる (API の定義では整数)、連続達成の 4 種と task の deadline・所要時間と project の access に値の test がない。
+  - `/ponytail-review` と `/security-review` は指摘なし。spec の builder check は subagent でなく self-check で行った。
+- Issues:
+  - full build に Todoist が加わり、`tests/transformation` の pytest が約 110 秒から約 310 秒に延びた。
+  - `ignore_days` の曜日の番号の意味は、公式の説明が食い違っており確かめていない。
+- Next: PR 47 の merge の後に `/cleaning-up-merged-branches` で片付ける。
+- Interventions:
+  - decision: 時刻の型を A 案にした。
+  - decision: JSON を案 3 (すべて展開) にした。
+  - by-design: 本人が実データの JSON の形だけを表示する script を実行し、結果を共有した。
+  - decision: spec を承認した。
+  - permission: 既存の test 2 件の変更で止まり、本人が了承した (shell での書き換えは止め、Edit tool で行った)。
+  - by-design: 本人が実データの lake で `slv_todoist` を build した (完了基準 6)。

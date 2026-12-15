@@ -1,0 +1,275 @@
+version: 2
+
+unit_tests:
+  - name: todoist__activities__dates_events_in_tokyo
+    description: "`occurred_date` と `due_date` は日本時間の日付になる。UTC で前の日の 15:30 は日本時間の翌日に、14:30 は同じ日になる。"
+    model: todoist__activities
+    given:
+      - input: source('todoist', 'activities')
+        rows:
+          - {id: "after_midnight", event_date: "2026-03-09 15:30:00+00", extra_data: '{"due_date": "2026-03-11T15:30:00.000000Z"}'}
+          - {id: "before_midnight", event_date: "2026-03-09 14:30:00+00", extra_data: '{"due_date": "2026-03-11T14:30:00.000000Z"}'}
+    expect:
+      rows:
+        - {activity_id: "after_midnight", occurred_date: 2026-03-10, due_date: 2026-03-12}
+        - {activity_id: "before_midnight", occurred_date: 2026-03-09, due_date: 2026-03-11}
+
+  - name: todoist__activities__expands_extra_data
+    description: "`extra_data` の 35 の key は column になり、key がない行と `extra_data` が NULL の行では NULL になる。日本時間の 23:59:59 で入る終日の期限は、その日の日付になる。UTC で 15:00 以降の期限は、日本時間の翌日の日付になる。"
+    model: todoist__activities
+    given:
+      - input: source('todoist', 'activities')
+        rows:
+          - id: "full"
+            extra_data: >-
+              {"name": "プロジェクト", "last_name": "前のプロジェクト", "content": "架空のタスク", "last_content": "前のタスク",
+              "description": "説明", "last_description": "前の説明", "client": "client-a", "responsible_uid": "901",
+              "last_responsible_uid": "902", "source_project_id": "proj-a",
+              "destination_project_id": "proj-b", "section_id": "sec-a", "last_section_id": "sec-b",
+              "added_by_uid": 903, "completed_date_source": "source-a", "priority": 4, "last_priority": 3,
+              "child_order": 11, "note_count": 12, "is_recurring": true, "has_time": false,
+              "was_overdue": false, "labels": ["home", "work"], "last_labels": ["old"], "duration": 30,
+              "duration_unit": "minute", "last_duration": 2, "last_duration_unit": "day",
+              "due_date": "2026-03-10T14:59:59.000000Z", "last_due_date": "2026-03-11T15:00:00.000000Z",
+              "completed_due_date": "2026-03-12T15:30:00.000000Z", "completed_due_date_local": "local-a",
+              "date_added": "added-a", "deadline": "deadline-a", "last_deadline": "deadline-b"}
+          - {id: "no_keys", extra_data: "{}"}
+          - {id: "no_extra_data", extra_data: null}
+    expect:
+      rows:
+        - activity_id: "full"
+          name: "プロジェクト"
+          last_name: "前のプロジェクト"
+          content: "架空のタスク"
+          last_content: "前のタスク"
+          description: "説明"
+          last_description: "前の説明"
+          client: "client-a"
+          responsible_uid: "901"
+          last_responsible_uid: "902"
+          source_project_id: "proj-a"
+          destination_project_id: "proj-b"
+          section_id: "sec-a"
+          last_section_id: "sec-b"
+          added_by_uid: "903"
+          completed_date_source: "source-a"
+          priority: 4
+          last_priority: 3
+          child_order: 11
+          num_notes: 12
+          is_recurring: true
+          has_time: false
+          is_overdue_at_completion: false
+          labels: ["home", "work"]
+          last_labels: ["old"]
+          duration_amount: 30
+          duration_unit: "minute"
+          last_duration_amount: 2
+          last_duration_unit: "day"
+          due_at: "2026-03-10 14:59:59+00"
+          due_date: "2026-03-10"
+          last_due_at: "2026-03-11 15:00:00+00"
+          last_due_date: "2026-03-12"
+          completed_due_at: "2026-03-12 15:30:00+00"
+          completed_due_date: "2026-03-13"
+          completed_due_local_raw: "local-a"
+          added_raw: "added-a"
+          deadline_raw: "deadline-a"
+          last_deadline_raw: "deadline-b"
+        - &nulls
+          activity_id: "no_keys"
+          name: null
+          last_name: null
+          content: null
+          last_content: null
+          description: null
+          last_description: null
+          client: null
+          responsible_uid: null
+          last_responsible_uid: null
+          source_project_id: null
+          destination_project_id: null
+          section_id: null
+          last_section_id: null
+          added_by_uid: null
+          completed_date_source: null
+          priority: null
+          last_priority: null
+          child_order: null
+          num_notes: null
+          is_recurring: null
+          has_time: null
+          is_overdue_at_completion: null
+          labels: null
+          last_labels: null
+          duration_amount: null
+          duration_unit: null
+          last_duration_amount: null
+          last_duration_unit: null
+          due_at: null
+          due_date: null
+          last_due_at: null
+          last_due_date: null
+          completed_due_at: null
+          completed_due_date: null
+          completed_due_local_raw: null
+          added_raw: null
+          deadline_raw: null
+          last_deadline_raw: null
+        - {<<: *nulls, activity_id: "no_extra_data"}
+
+  - name: todoist__completed_tasks__dates_completions_in_tokyo
+    description: "`completed_date` は日本時間の日付になる。"
+    model: todoist__completed_tasks
+    given:
+      - input: source('todoist', 'completed_tasks')
+        rows:
+          - {id: "after_midnight", completed_at: "2026-03-09 15:30:00+00"}
+          - {id: "before_midnight", completed_at: "2026-03-09 14:30:00+00"}
+    expect:
+      rows:
+        - {task_id: "after_midnight", completed_date: 2026-03-10}
+        - {task_id: "before_midnight", completed_date: 2026-03-09}
+
+  - name: todoist__tasks__splits_the_due_by_its_format
+    description: 終日と floating の期限は書かれた日付になり、timezone 固定の期限は日本時間の日付になる。時点の `due_at` は timezone 固定だけ、`due_local_datetime` は floating だけに入る。
+    model: todoist__tasks
+    given:
+      - input: source('todoist', 'tasks')
+        rows:
+          - {id: "all_day", due: '{"date": "2026-03-12", "timezone": null, "is_recurring": true}'}
+          - {id: "floating", due: '{"date": "2026-03-12T23:30:00.000000", "timezone": null, "is_recurring": false}'}
+          - {id: "fixed", due: '{"date": "2026-03-12T16:00:00.000000Z", "timezone": "Europe/Madrid", "is_recurring": false}'}
+          - {id: "no_due", due: null}
+    expect:
+      rows:
+        - {task_id: "all_day", due_date: 2026-03-12, due_local_datetime: null, due_at: null, due_timezone: null, is_recurring: true}
+        - {task_id: "floating", due_date: 2026-03-12, due_local_datetime: "2026-03-12 23:30:00", due_at: null, due_timezone: null, is_recurring: false}
+        - {task_id: "fixed", due_date: 2026-03-13, due_local_datetime: null, due_at: "2026-03-12 16:00:00+00", due_timezone: "Europe/Madrid", is_recurring: false}
+        - {task_id: "no_due", due_date: null, due_local_datetime: null, due_at: null, due_timezone: null, is_recurring: null}
+
+  - name: todoist__productivity_stats__expands_the_goals
+    description: "`goals` の目標、設定、連続達成が column になる。連続達成がないときの `start` と `end` の null は NULL になる。"
+    model: todoist__productivity_stats
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - snapshot_date: 2026-03-11
+            goals: >-
+              {"user_id": "900", "daily_goal": 5, "weekly_goal": 25, "ignore_days": [6, 0], "vacation_mode": 1,
+              "karma_disabled": 0, "current_daily_streak": {"count": 0, "start": null, "end": null},
+              "max_weekly_streak": {"count": 4, "start": "2026-01-05", "end": "2026-02-01"}}
+    expect:
+      rows:
+        - snapshot_date: 2026-03-11
+          daily_goal: 5
+          weekly_goal: 25
+          ignore_days: [6, 0]
+          is_vacation_mode: true
+          is_karma_disabled: false
+          current_daily_streak_count: 0
+          current_daily_streak_start_date: null
+          current_daily_streak_end_date: null
+          max_weekly_streak_count: 4
+          max_weekly_streak_start_date: 2026-01-05
+          max_weekly_streak_end_date: 2026-02-01
+
+  - name: todoist__productivity_daily_completions__marks_the_latest_snapshot_of_each_day
+    description: 重なる日は後の取得の行だけが最新になり、後の取得にない日は前の行が最新のまま残る。プロジェクトの内訳が空の日も合計の行が残り、配列が空の取得は行を出さない。
+    model: todoist__productivity_daily_completions
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - snapshot_date: 2026-03-11
+            days_items: '[{"date": "2026-03-09", "total_completed": 1, "items": []}, {"date": "2026-03-10", "total_completed": 2, "items": []}]'
+          - snapshot_date: 2026-03-12
+            days_items: '[{"date": "2026-03-10", "total_completed": 3, "items": [{"id": "p1", "completed": 3}]}]'
+          - {snapshot_date: 2026-03-13, days_items: "[]"}
+    expect:
+      rows:
+        - {snapshot_date: 2026-03-11, completed_date: 2026-03-09, num_completed_tasks: 1, is_latest_snapshot: true}
+        - {snapshot_date: 2026-03-11, completed_date: 2026-03-10, num_completed_tasks: 2, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-12, completed_date: 2026-03-10, num_completed_tasks: 3, is_latest_snapshot: true}
+
+  - name: todoist__productivity_daily_project_completions__marks_the_latest_snapshot_of_each_day
+    description: 最新かどうかは日の単位で決まる。後の取得の内訳から消えたプロジェクトの古い行は、最新にならない。後の取得の内訳が空の日も同じである。
+    model: todoist__productivity_daily_project_completions
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - snapshot_date: 2026-03-11
+            days_items: >-
+              [{"date": "2026-03-09", "total_completed": 1, "items": [{"id": "p1", "completed": 1}]},
+              {"date": "2026-03-10", "total_completed": 3, "items": [{"id": "p1", "completed": 1}, {"id": "gone", "completed": 2}]}]
+          - snapshot_date: 2026-03-12
+            days_items: >-
+              [{"date": "2026-03-09", "total_completed": 0, "items": []},
+              {"date": "2026-03-10", "total_completed": 1, "items": [{"id": "p1", "completed": 1}]}]
+    expect:
+      rows:
+        - {snapshot_date: 2026-03-11, completed_date: 2026-03-09, project_id: "p1", num_completed_tasks: 1, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-11, completed_date: 2026-03-10, project_id: "p1", num_completed_tasks: 1, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-11, completed_date: 2026-03-10, project_id: "gone", num_completed_tasks: 2, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-12, completed_date: 2026-03-10, project_id: "p1", num_completed_tasks: 1, is_latest_snapshot: true}
+
+  - name: todoist__productivity_weekly_completions__marks_the_latest_snapshot_of_each_week
+    description: 重なる週は、後の取得の行だけが最新になる。
+    model: todoist__productivity_weekly_completions
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - snapshot_date: 2026-03-11
+            week_items: '[{"from": "2026-03-02", "to": "2026-03-08", "total_completed": 7, "items": []}, {"from": "2026-03-09", "to": "2026-03-15", "total_completed": 2, "items": []}]'
+          - snapshot_date: 2026-03-12
+            week_items: '[{"from": "2026-03-09", "to": "2026-03-15", "total_completed": 3, "items": []}]'
+    expect:
+      rows:
+        - {snapshot_date: 2026-03-11, week_start_date: 2026-03-02, week_end_date: 2026-03-08, num_completed_tasks: 7, is_latest_snapshot: true}
+        - {snapshot_date: 2026-03-11, week_start_date: 2026-03-09, week_end_date: 2026-03-15, num_completed_tasks: 2, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-12, week_start_date: 2026-03-09, week_end_date: 2026-03-15, num_completed_tasks: 3, is_latest_snapshot: true}
+
+  - name: todoist__productivity_weekly_project_completions__marks_the_latest_snapshot_of_each_week
+    description: 最新かどうかは週の単位で決まる。後の取得の内訳から消えたプロジェクトの古い行は、最新にならない。
+    model: todoist__productivity_weekly_project_completions
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - snapshot_date: 2026-03-11
+            week_items: '[{"from": "2026-03-09", "to": "2026-03-15", "total_completed": 2, "items": [{"id": "gone", "completed": 2}]}]'
+          - snapshot_date: 2026-03-12
+            week_items: '[{"from": "2026-03-09", "to": "2026-03-15", "total_completed": 3, "items": [{"id": "p1", "completed": 3}]}]'
+    expect:
+      rows:
+        - {snapshot_date: 2026-03-11, week_start_date: 2026-03-09, project_id: "gone", num_completed_tasks: 2, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-12, week_start_date: 2026-03-09, project_id: "p1", num_completed_tasks: 3, is_latest_snapshot: true}
+
+  - name: todoist__productivity_karma_days__marks_the_latest_snapshot_of_each_day
+    description: 重なる日は、後の取得の行だけが最新になる。
+    model: todoist__productivity_karma_days
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - {snapshot_date: 2026-03-11, karma_graph_data: '[{"date": "2026-03-09", "karma_avg": 100}, {"date": "2026-03-10", "karma_avg": 110}]'}
+          - {snapshot_date: 2026-03-12, karma_graph_data: '[{"date": "2026-03-10", "karma_avg": 120}]'}
+    expect:
+      rows:
+        - {snapshot_date: 2026-03-11, karma_date: 2026-03-09, avg_karma: 100, is_latest_snapshot: true}
+        - {snapshot_date: 2026-03-11, karma_date: 2026-03-10, avg_karma: 110, is_latest_snapshot: false}
+        - {snapshot_date: 2026-03-12, karma_date: 2026-03-10, avg_karma: 120, is_latest_snapshot: true}
+
+  - name: todoist__productivity_karma_updates__numbers_the_updates_of_each_snapshot
+    description: "`update_no` は取得ごとに配列の中の位置になる。時刻が null の増減も行として残る。"
+    model: todoist__productivity_karma_updates
+    given:
+      - input: source('todoist', 'productivity_stats')
+        rows:
+          - snapshot_date: 2026-03-11
+            karma_update_reasons: >-
+              [{"time": "2026-03-10T12:00:00.000000Z", "new_karma": 101.5, "positive_karma": 1.5, "negative_karma": 0.0,
+              "positive_karma_reasons": [2, 9], "negative_karma_reasons": []},
+              {"time": null, "new_karma": 100.0, "positive_karma": 0.0, "negative_karma": -1.5,
+              "positive_karma_reasons": [], "negative_karma_reasons": [50]}]
+    expect:
+      rows:
+        - {snapshot_date: 2026-03-11, update_no: 1, updated_at: "2026-03-10 12:00:00+00", new_karma: 101.5, positive_karma: 1.5, negative_karma: 0.0, positive_karma_reasons: [2, 9], negative_karma_reasons: []}
+        - {snapshot_date: 2026-03-11, update_no: 2, updated_at: null, new_karma: 100.0, positive_karma: 0.0, negative_karma: -1.5, positive_karma_reasons: [], negative_karma_reasons: [50]}

@@ -8,6 +8,9 @@ dozou:
       type: duckdb
       path: ":memory:"
       database: dozou
+      # Not Asia/Tokyo: there, a date cast that forgets AT TIME ZONE would pass the tests.
+      settings:
+        TimeZone: UTC
       attach:
         - path: "ducklake:sqlite:{{ env_var('DOZOU_LAKE_DIR', env_var('HOME') ~ '/.local/share/dozou') }}/dozou.sqlite"
           alias: dozou

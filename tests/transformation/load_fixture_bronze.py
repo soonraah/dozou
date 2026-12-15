@@ -1,4 +1,4 @@
-"""Load the fictional MoneyForward fixtures into the bronze layer of a throwaway lake.
+"""Load the fictional MoneyForward and Todoist fixtures into the bronze layer of a throwaway lake.
 
 The silver models read bronze through source(), so a lake without it cannot be built.
 This is the only code that loads the fixture bronze: init.sh (step 6) and README.md run
@@ -25,17 +25,24 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def load_fixture_bronze(lake_dir: Path, work_dir: Path) -> None:
     """Load the fixtures into the bronze layer of the lake in lake_dir.
 
-    The inbox and dlt's pipeline state go under work_dir, never the shared ~/.dlt/.
+    The inbox, the raw files and dlt's pipeline state go under work_dir, never the shared ~/.dlt/.
     """
     # Imported here, not at the top: main() must move the working directory before
     # dlt first reads its settings.
+    from ingestion import todoist
     from ingestion.money_forward import run
     from tests.ingestion.money_forward_helpers import FIXTURES
+    from tests.ingestion.todoist_helpers import DAY, NEXT_DAY, write_raw
 
     inbox = work_dir / "inbox"
     # A lake left by a killed run may already hold the inbox.
     shutil.copytree(FIXTURES, inbox, dirs_exist_ok=True)
     run(inbox.as_uri(), lake_dir, work_dir / "pipelines")
+
+    raw_dir = work_dir / "raw"
+    write_raw(raw_dir, "events", DAY)
+    write_raw(raw_dir, "snapshots", NEXT_DAY)
+    todoist.load([DAY], raw_dir, lake_dir)
 
 
 def main(argv: list[str]) -> int:

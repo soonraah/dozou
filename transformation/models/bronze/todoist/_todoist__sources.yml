@@ -1,0 +1,320 @@
+version: 2
+sources:
+  - name: todoist
+    description: Todoist の API の応答を、`ingestion/todoist.py` がそのまま取り込んだ bronze の table。
+    database: dozou
+    schema: brz_todoist
+    tables:
+      - name: activities
+        description: 1 行 = 操作ログの 1 つの出来事。
+        columns:
+          - name: event_date
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: id
+            data_type: VARCHAR
+          - name: extra_data_id
+            data_type: VARCHAR
+          - name: object_type
+            data_type: VARCHAR
+          - name: object_id
+            data_type: VARCHAR
+          - name: event_type
+            data_type: VARCHAR
+          - name: parent_project_id
+            data_type: VARCHAR
+          - name: parent_item_id
+            data_type: VARCHAR
+          - name: initiator_id
+            data_type: VARCHAR
+          - name: extra_data
+            data_type: JSON
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
+      - name: completed_tasks
+        description: 1 行 = タスクの 1 回の完了。繰り返しタスクの各回の完了は含まない。
+        columns:
+          - name: id
+            data_type: VARCHAR
+          - name: user_id
+            data_type: VARCHAR
+          - name: project_id
+            data_type: VARCHAR
+          - name: section_id
+            data_type: VARCHAR
+          - name: parent_id
+            data_type: VARCHAR
+          - name: added_by_uid
+            data_type: VARCHAR
+          - name: assigned_by_uid
+            data_type: VARCHAR
+          - name: responsible_uid
+            data_type: VARCHAR
+          - name: completed_by_uid
+            data_type: VARCHAR
+          - name: content
+            data_type: VARCHAR
+          - name: description
+            data_type: VARCHAR
+          - name: order_key
+            data_type: VARCHAR
+          - name: priority
+            data_type: BIGINT
+          - name: child_order
+            data_type: BIGINT
+          - name: day_order
+            data_type: BIGINT
+          - name: note_count
+            data_type: BIGINT
+          - name: completed_count
+            data_type: BIGINT
+          - name: postponed_count
+            data_type: BIGINT
+          - name: checked
+            data_type: BOOLEAN
+          - name: is_deleted
+            data_type: BOOLEAN
+          - name: is_collapsed
+            data_type: BOOLEAN
+          - name: added_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: updated_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: completed_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: labels
+            data_type: JSON
+          - name: due
+            data_type: JSON
+          - name: deadline
+            data_type: JSON
+          - name: duration
+            data_type: JSON
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
+      - name: productivity_stats
+        description: 1 行 = 取得した日ごとの生産性の統計。
+        columns:
+          - name: completed_count
+            data_type: BIGINT
+          - name: karma
+            data_type: DOUBLE
+          - name: karma_last_update
+            data_type: DOUBLE
+          - name: karma_trend
+            data_type: VARCHAR
+          - name: days_items
+            data_type: JSON
+          - name: week_items
+            data_type: JSON
+          - name: karma_graph_data
+            data_type: JSON
+          - name: karma_update_reasons
+            data_type: JSON
+          - name: goals
+            data_type: JSON
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: snapshot_date
+            data_type: DATE
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
+      - name: tasks
+        description: 1 行 = 取得した日ごとの、未完了タスク 1 件の状態。
+        columns:
+          - name: id
+            data_type: VARCHAR
+          - name: user_id
+            data_type: VARCHAR
+          - name: project_id
+            data_type: VARCHAR
+          - name: section_id
+            data_type: VARCHAR
+          - name: parent_id
+            data_type: VARCHAR
+          - name: added_by_uid
+            data_type: VARCHAR
+          - name: assigned_by_uid
+            data_type: VARCHAR
+          - name: responsible_uid
+            data_type: VARCHAR
+          - name: completed_by_uid
+            data_type: VARCHAR
+          - name: content
+            data_type: VARCHAR
+          - name: description
+            data_type: VARCHAR
+          - name: order_key
+            data_type: VARCHAR
+          - name: priority
+            data_type: BIGINT
+          - name: child_order
+            data_type: BIGINT
+          - name: day_order
+            data_type: BIGINT
+          - name: note_count
+            data_type: BIGINT
+          - name: completed_count
+            data_type: BIGINT
+          - name: postponed_count
+            data_type: BIGINT
+          - name: checked
+            data_type: BOOLEAN
+          - name: is_deleted
+            data_type: BOOLEAN
+          - name: is_collapsed
+            data_type: BOOLEAN
+          - name: added_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: updated_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: completed_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: labels
+            data_type: JSON
+          - name: due
+            data_type: JSON
+          - name: deadline
+            data_type: JSON
+          - name: duration
+            data_type: JSON
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: snapshot_date
+            data_type: DATE
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
+      - name: projects
+        description: 1 行 = 取得した日ごとの、プロジェクト 1 件の状態。archive 済みのものを含む。
+        columns:
+          - name: id
+            data_type: VARCHAR
+          - name: name
+            data_type: VARCHAR
+          - name: description
+            data_type: VARCHAR
+          - name: color
+            data_type: VARCHAR
+          - name: icon
+            data_type: VARCHAR
+          - name: parent_id
+            data_type: VARCHAR
+          - name: creator_uid
+            data_type: VARCHAR
+          - name: role
+            data_type: VARCHAR
+          - name: view_style
+            data_type: VARCHAR
+          - name: order_key
+            data_type: VARCHAR
+          - name: default_order_key
+            data_type: VARCHAR
+          - name: child_order
+            data_type: BIGINT
+          - name: default_order
+            data_type: BIGINT
+          - name: is_archived
+            data_type: BOOLEAN
+          - name: is_deleted
+            data_type: BOOLEAN
+          - name: is_favorite
+            data_type: BOOLEAN
+          - name: is_frozen
+            data_type: BOOLEAN
+          - name: is_shared
+            data_type: BOOLEAN
+          - name: is_collapsed
+            data_type: BOOLEAN
+          - name: inbox_project
+            data_type: BOOLEAN
+          - name: can_assign_tasks
+            data_type: BOOLEAN
+          - name: can_comment
+            data_type: BOOLEAN
+          - name: public_access
+            data_type: BOOLEAN
+          - name: created_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: updated_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: access
+            data_type: JSON
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: snapshot_date
+            data_type: DATE
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
+      - name: sections
+        description: 1 行 = 取得した日ごとの、セクション 1 件の状態。
+        columns:
+          - name: id
+            data_type: VARCHAR
+          - name: user_id
+            data_type: VARCHAR
+          - name: project_id
+            data_type: VARCHAR
+          - name: name
+            data_type: VARCHAR
+          - name: description
+            data_type: VARCHAR
+          - name: order_key
+            data_type: VARCHAR
+          - name: section_order
+            data_type: BIGINT
+          - name: is_archived
+            data_type: BOOLEAN
+          - name: is_deleted
+            data_type: BOOLEAN
+          - name: is_collapsed
+            data_type: BOOLEAN
+          - name: added_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: updated_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: archived_at
+            data_type: TIMESTAMP WITH TIME ZONE
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: snapshot_date
+            data_type: DATE
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR
+      - name: labels
+        description: 1 行 = 取得した日ごとの、label 1 件の状態。
+        columns:
+          - name: id
+            data_type: VARCHAR
+          - name: name
+            data_type: VARCHAR
+          - name: color
+            data_type: VARCHAR
+          - name: order_key
+            data_type: VARCHAR
+          - name: order
+            data_type: BIGINT
+          - name: is_favorite
+            data_type: BOOLEAN
+          - name: _source_file_name
+            data_type: VARCHAR
+          - name: snapshot_date
+            data_type: DATE
+          - name: _dlt_load_id
+            data_type: VARCHAR
+          - name: _dlt_id
+            data_type: VARCHAR

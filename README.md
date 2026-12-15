@@ -103,6 +103,12 @@ uv run dbt debug --project-dir transformation --profiles-dir transformation
 uv run dbt build --select silver.money_forward gold.finance --project-dir transformation --profiles-dir transformation
 ```
 
+Todoist の取り込みの後は、silver (`slv_todoist`) の model を次で build する。silver は view なので、model を変えなければ、取り込みのたびに build し直す必要はない。
+
+```bash
+uv run dbt build --select silver.todoist --project-dir transformation --profiles-dir transformation
+```
+
 gold の table は、build のたびに silver から作り直す。
 過去の月の CSV を export し直して取り込んだときも、この command を実行すれば gold に反映される。
 この command は unit test も実行する。unit test は mock の行で動き、親の bronze が lake にあれば足りる。
@@ -113,7 +119,7 @@ dbt の unit test は、model と同じ directory の `_<単位>__unit_tests.yml
 名前は `<model>__<振る舞い>` とし、入力と期待値は inline の `dict` 形式で、確かめる列だけを書く。
 
 unit test は、対象の model の親が lake にあることを求める。
-silver の model の親は bronze なので、`bash init.sh` の step 6 は、`tmp/` の下に使い捨ての lake を作り、fixture の CSV (`tests/fixtures/money_forward/`) を bronze に取り込み、model を 0 行で作ってから unit test を実行し、終わったら lake を消す。
+silver の model の親は bronze なので、`bash init.sh` の step 6 は、`tmp/` の下に使い捨ての lake を作り、fixture (`tests/fixtures/` の MoneyForward の CSV と Todoist の応答) を bronze に取り込み、model を 0 行で作ってから unit test を実行し、終わったら lake を消す。
 fixture の取り込みは `tests/transformation/load_fixture_bronze.py` が行う。lake を作業 directory にして dlt を実行するので、repo の `.dlt/` は読まない (`~/.dlt/` は読む)。
 unit test だけを実行するときは、repo の root で次の block をまとめて実行する。
 lake は必ず `tmp/` の下に向け、実データの lake では実行しない。
@@ -132,9 +138,10 @@ block は subshell なので、`DOZOU_LAKE_DIR` は手元の shell に残らず�
 
 ### YAML
 
-dbt の YAML (`_<単位>__models.yml` と `_money_forward__sources.yml`) には、すべての column を `data_type` と一緒に載せる。
+dbt の YAML (`_<単位>__models.yml` と `_<source>__sources.yml`) には、すべての column を `data_type` と一緒に載せる。
 silver と gold の model と column には、description が必須である (`docs/references/data-modeling.md`)。
 column と `data_type` は dbt-osmosis で model から写すので、手では書かない。
+macro の description は、SQL の comment ではなく `transformation/macros/_macros.yml` に書く ([macro properties](https://docs.getdbt.com/reference/macro-properties))。
 
 model の column を変えたら、repo の root で次を実行し、YAML に column を足してから、新しい column の description を書く。
 

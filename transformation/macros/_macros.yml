@@ -1,0 +1,61 @@
+version: 2
+
+macros:
+  - name: tokyo_date
+    description: >-
+      TIMESTAMPTZ の式の、日本時間の日付 (`DATE`)。silver は view なので、ただの cast では読む session の
+      TimeZone に従ってしまう。そのため `AT TIME ZONE 'Asia/Tokyo'` を明示する (`docs/references/data-modeling.md`)。
+    arguments:
+      - name: expression
+        type: string
+        description: TIMESTAMPTZ を返す SQL の式。
+  - name: utc_timestamp
+    description: >-
+      Todoist の API が文字列で送る UTC の時刻を TIMESTAMPTZ にする。ただの cast では、Z のない時刻を読む session の
+      TimeZone で解釈してしまう。この macro は、Z のない時刻と日付だけの値で query を失敗させる。
+    arguments:
+      - name: expression
+        type: string
+        description: "`2026-03-10T14:59:59.000000Z` や `2026-03-10T14:59:59Z` の形の文字列を返す SQL の式。"
+  - name: todoist_task_columns
+    description: >-
+      `todoist__tasks` と `todoist__completed_tasks` に共通の column。API は両方を同じ object で返す。`due.date`
+      は日付 (終日)、zone のない時刻 (floating)、`due.timezone` がある UTC の時刻のいずれかである
+      (`docs/references/api/todoist.md`)。
+  - name: category_key
+    description: >-
+      MoneyForward のカテゴリの surrogate key。(大項目, 中項目) の組の hash である (`docs/references/data-modeling.md`)。
+      組を JSON の list にして渡すので、NULL、空文字、区切りをまたぐ値が区別され、片方が NULL でも key ができる。
+      `dim_category` と fact は、この 1 つの式を使う。
+    arguments:
+      - name: major_category
+        type: string
+        description: 大項目の SQL の式。
+      - name: minor_category
+        type: string
+        description: 中項目の SQL の式。
+  - name: generate_schema_name
+    description: >-
+      model の schema を path から決める。`models/<layer>/<unit>/` は `<prefix>_<unit>` になる。unit は、silver では
+      source、gold と platinum では domain である (`docs/references/naming.md`)。規則に合わない model は、規則の外の
+      schema に置かれる代わりに compile で失敗する。model 以外の node は dbt の既定のままにする。
+    arguments:
+      - name: custom_schema_name
+        type: string
+        description: model に設定された schema。規則に反するので、設定されていれば compile で失敗する。
+      - name: node
+        type: object
+        description: schema を決める node。
+  - name: generate_alias_name
+    description: >-
+      model の table 名。model の名前から先頭の `<unit>__` を除いたものである (`docs/references/naming.md`)。unit は
+      layer の下の directory (silver では source、gold と platinum では domain) なので、
+      `models/silver/money_forward/money_forward__transactions.sql` は `transactions` になる。model 以外の node は
+      dbt の既定のままにする。
+    arguments:
+      - name: custom_alias_name
+        type: string
+        description: model に設定された alias。規則に反するので、設定されていれば compile で失敗する。
+      - name: node
+        type: object
+        description: table 名を決める node。

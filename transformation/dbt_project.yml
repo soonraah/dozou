@@ -30,3 +30,4 @@ vars:
   dbt-osmosis:
     sources:
       money_forward: "bronze/money_forward/_money_forward__sources.yml"
+      todoist: "bronze/todoist/_todoist__sources.yml"

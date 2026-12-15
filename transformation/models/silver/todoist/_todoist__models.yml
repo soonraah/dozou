@@ -1,0 +1,863 @@
+version: 2
+models:
+  - name: todoist__activities
+    description: >-
+      1 行 = Todoist の操作ログの 1 つの出来事。bronze の行をすべて残す。完了の数を数えるときは、gold で `object_type` が `item`、`event_type`
+      が `completed` の行を選ぶ。繰り返しタスクの各回の完了も 1 行になる。Beginner では直近 7 日分しか取れないので、取り込みを始める前の出来事はない。
+    columns:
+      - name: activity_id
+        description: 出来事の ID。64 bit に収まらない整数なので文字列で持つ。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: occurred_at
+        description: 出来事が起きた日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: occurred_date
+        description: 出来事が起きた日 (日本時間)。日ごとに集計するときに使う。
+        data_type: DATE
+      - name: object_type
+        description: 対象の種類。`project`、`item` (タスク)、`note` (コメント)、`section` のいずれかである。
+        data_type: VARCHAR
+      - name: object_id
+        description: 対象の ID。
+        data_type: VARCHAR
+      - name: event_type
+        description: >-
+          出来事の種類。`added`、`updated`、`deleted`、`completed`、`uncompleted`、`archived`、`unarchived`、`shared`、`left`、`moved`
+          のいずれかである。
+        data_type: VARCHAR
+      - name: parent_project_id
+        description: 対象が属するプロジェクトの ID。
+        data_type: VARCHAR
+      - name: parent_item_id
+        description: コメントが付いたタスクの ID。
+        data_type: VARCHAR
+      - name: initiator_id
+        description: 操作した人の ID。共有していない対象では NULL。
+        data_type: VARCHAR
+      - name: name
+        description: プロジェクトなどの名前。
+        data_type: VARCHAR
+      - name: content
+        description: タスク名かコメントの本文。
+        data_type: VARCHAR
+      - name: extra_data_id
+        description: '`extra_data` の行の、Todoist の内部の ID。'
+        data_type: VARCHAR
+      - name: extra_data
+        description: 出来事ごとに違う付加情報の JSON。column にしていない key を見るときに使う。
+        data_type: JSON
+      - name: last_name
+        description: 変更する前の名前。
+        data_type: VARCHAR
+      - name: last_content
+        description: 変更する前のタスク名かコメントの本文。
+        data_type: VARCHAR
+      - name: description
+        description: タスクの説明。
+        data_type: VARCHAR
+      - name: last_description
+        description: 変更する前のタスクの説明。
+        data_type: VARCHAR
+      - name: labels
+        description: タスクに付いた label の名前の list。
+        data_type: VARCHAR[]
+      - name: last_labels
+        description: 変更する前の label の名前の list。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。
+        data_type: BIGINT
+      - name: last_priority
+        description: 変更する前の優先度。
+        data_type: BIGINT
+      - name: is_recurring
+        description: 繰り返しタスクなら true。API が値を返さない出来事では NULL で、false とはみなさない。
+        data_type: BOOLEAN
+      - name: is_overdue_at_completion
+        description: 完了したときに期限を過ぎていれば true。API の `was_overdue` である。完了以外の出来事では NULL。
+        data_type: BOOLEAN
+      - name: has_time
+        description: 期限に時刻があれば true。実測では完了の出来事だけにある。
+        data_type: BOOLEAN
+      - name: due_at
+        description: 期限の日時。終日の期限は、その日の終わり (日本時間の 23:59:59) になる。`tasks` の `due_at` は終日のとき NULL
+          なので、意味が違う。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: due_date
+        description: 期限の日付 (日本時間)。
+        data_type: DATE
+      - name: last_due_at
+        description: 変更する前の期限の日時。終日の扱いは `due_at` と同じである。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: last_due_date
+        description: 変更する前の期限の日付 (日本時間)。
+        data_type: DATE
+      - name: completed_due_at
+        description: 完了した回の期限の日時。終日の扱いは `due_at` と同じである。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: completed_due_date
+        description: 完了した回の期限の日付 (日本時間)。
+        data_type: DATE
+      - name: completed_due_local_raw
+        description: API の `completed_due_date_local` の文字列。形式を確かめていないので、変換していない。
+        data_type: VARCHAR
+      - name: completed_date_source
+        description: API の `completed_date_source` の値。意味は公式の定義にない。
+        data_type: VARCHAR
+      - name: deadline_raw
+        description: deadline の文字列。形式を確かめていないので、変換していない。
+        data_type: VARCHAR
+      - name: last_deadline_raw
+        description: 変更する前の deadline の文字列。形式を確かめていないので、変換していない。
+        data_type: VARCHAR
+      - name: duration_amount
+        description: 所要時間の量。単位は `duration_unit` である。
+        data_type: BIGINT
+      - name: duration_unit
+        description: '`duration_amount` の単位。'
+        data_type: VARCHAR
+      - name: last_duration_amount
+        description: 変更する前の所要時間の量。単位は `last_duration_unit` である。
+        data_type: BIGINT
+      - name: last_duration_unit
+        description: '`last_duration_amount` の単位。'
+        data_type: VARCHAR
+      - name: source_project_id
+        description: タスクを移動したときの、移動元のプロジェクトの ID。
+        data_type: VARCHAR
+      - name: destination_project_id
+        description: タスクを移動したときの、移動先のプロジェクトの ID。
+        data_type: VARCHAR
+      - name: section_id
+        description: タスクが属するセクションの ID。完了とセクションの移動の出来事で入る。
+        data_type: VARCHAR
+      - name: last_section_id
+        description: 移動する前のセクションの ID。
+        data_type: VARCHAR
+      - name: responsible_uid
+        description: タスクの担当者の ID。
+        data_type: VARCHAR
+      - name: last_responsible_uid
+        description: 変更する前の担当者の ID。
+        data_type: VARCHAR
+      - name: added_by_uid
+        description: タスクを作った人の ID。
+        data_type: VARCHAR
+      - name: added_raw
+        description: API の `date_added` の文字列。形式を確かめていないので、変換していない。
+        data_type: VARCHAR
+      - name: client
+        description: 操作した client。
+        data_type: VARCHAR
+      - name: num_notes
+        description: API の `note_count` の値。コメントの件数とみられる。
+        data_type: BIGINT
+      - name: child_order
+        description: 同じ親の中での並び順。
+        data_type: BIGINT
+  - name: todoist__completed_tasks
+    description: >-
+      1 行 = タスクの 1 回の完了。bronze の行をすべて残す。繰り返しタスクの各回の完了は含まない。一度きりの完了は `activities` にも出るので、両方を足すと二重に数える。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: task_id || '|' || completed_at
+    columns:
+      - name: task_id
+        description: タスクの ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: user_id
+        description: タスクの所有者の ID。
+        data_type: VARCHAR
+      - name: project_id
+        description: タスクが属するプロジェクトの ID。
+        data_type: VARCHAR
+      - name: section_id
+        description: タスクが属するセクションの ID。セクションに属さなければ NULL。
+        data_type: VARCHAR
+      - name: parent_id
+        description: 親タスクの ID。サブタスクでなければ NULL。
+        data_type: VARCHAR
+      - name: content
+        description: タスク名。
+        data_type: VARCHAR
+      - name: description
+        description: タスクの説明。
+        data_type: VARCHAR
+      - name: labels
+        description: タスクに付いた label の名前の list。ID ではない。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。
+        data_type: BIGINT
+      - name: due_date
+        description: 期限の日付。終日と floating の期限は書かれた日付、timezone 固定の期限は日本時間の日付である。期限がなければ NULL。
+        data_type: DATE
+      - name: due_local_datetime
+        description: floating の期限の時刻。利用者の timezone での時刻で、時点を表さない。ほかの形式の期限では NULL。
+        data_type: TIMESTAMP
+      - name: due_at
+        description: timezone 固定の期限の時点。終日と floating の期限では NULL。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: due_timezone
+        description: 期限に固定された timezone の名前。終日と floating の期限では NULL。
+        data_type: VARCHAR
+      - name: due_string
+        description: 期限の入力の表現 (`every day` など)。
+        data_type: VARCHAR
+      - name: due_lang
+        description: '`due_string` の言語の code。'
+        data_type: VARCHAR
+      - name: is_recurring
+        description: 繰り返しタスクなら true。期限がなければ NULL。
+        data_type: BOOLEAN
+      - name: deadline_date
+        description: deadline の日付。期限 (`due_date`) とは別の項目で、Beginner では使えない。
+        data_type: DATE
+      - name: deadline_lang
+        description: deadline の言語の code。
+        data_type: VARCHAR
+      - name: duration_amount
+        description: 所要時間の量。単位は `duration_unit` である。Beginner では使えない。
+        data_type: BIGINT
+      - name: duration_unit
+        description: '`duration_amount` の単位 (`minute` か `day`)。'
+        data_type: VARCHAR
+      - name: is_completed
+        description: タスクが完了していれば true。
+        data_type: BOOLEAN
+      - name: is_deleted
+        description: タスクが削除されていれば true。
+        data_type: BOOLEAN
+      - name: is_collapsed
+        description: サブタスクを折りたたんで表示していれば true。
+        data_type: BOOLEAN
+      - name: added_at
+        description: タスクを作った日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: updated_at
+        description: タスクを最後に更新した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: completed_at
+        description: タスクを完了した日時。完了を取り消してもう一度完了すると、別の行になる。
+        data_tests:
+          - not_null
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: added_by_uid
+        description: タスクを作った人の ID。
+        data_type: VARCHAR
+      - name: assigned_by_uid
+        description: タスクを割り当てた人の ID。
+        data_type: VARCHAR
+      - name: responsible_uid
+        description: タスクの担当者の ID。
+        data_type: VARCHAR
+      - name: completed_by_uid
+        description: タスクを完了した人の ID。
+        data_type: VARCHAR
+      - name: num_completions
+        description: タスクを完了した回数の累計。繰り返しの各回も数える。
+        data_type: BIGINT
+      - name: num_postponements
+        description: 期限の日付を変えた回数。前倒しも数え、繰り返しの完了による変更は数えない。
+        data_type: BIGINT
+      - name: num_notes
+        description: コメントの件数。API で廃止予定の項目で、常に 0 である。
+        data_type: BIGINT
+      - name: child_order
+        description: 同じ親の中での並び順。
+        data_type: BIGINT
+      - name: day_order
+        description: Today の画面での並び順。
+        data_type: BIGINT
+      - name: order_key
+        description: 並び順を表す文字列の key。
+        data_type: VARCHAR
+      - name: completed_date
+        description: タスクを完了した日 (日本時間)。日ごとに集計するときに使う。
+        data_type: DATE
+  - name: todoist__tasks
+    description: 1 行 = 取得した日ごとの、未完了タスク 1 件の状態。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || task_id
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: task_id
+        description: タスクの ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: user_id
+        description: タスクの所有者の ID。
+        data_type: VARCHAR
+      - name: project_id
+        description: タスクが属するプロジェクトの ID。
+        data_type: VARCHAR
+      - name: section_id
+        description: タスクが属するセクションの ID。セクションに属さなければ NULL。
+        data_type: VARCHAR
+      - name: parent_id
+        description: 親タスクの ID。サブタスクでなければ NULL。
+        data_type: VARCHAR
+      - name: content
+        description: タスク名。
+        data_type: VARCHAR
+      - name: description
+        description: タスクの説明。
+        data_type: VARCHAR
+      - name: labels
+        description: タスクに付いた label の名前の list。ID ではない。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。
+        data_type: BIGINT
+      - name: due_date
+        description: 期限の日付。終日と floating の期限は書かれた日付、timezone 固定の期限は日本時間の日付である。期限がなければ NULL。
+        data_type: DATE
+      - name: due_local_datetime
+        description: floating の期限の時刻。利用者の timezone での時刻で、時点を表さない。ほかの形式の期限では NULL。
+        data_type: TIMESTAMP
+      - name: due_at
+        description: timezone 固定の期限の時点。終日と floating の期限では NULL。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: due_timezone
+        description: 期限に固定された timezone の名前。終日と floating の期限では NULL。
+        data_type: VARCHAR
+      - name: due_string
+        description: 期限の入力の表現 (`every day` など)。
+        data_type: VARCHAR
+      - name: due_lang
+        description: '`due_string` の言語の code。'
+        data_type: VARCHAR
+      - name: is_recurring
+        description: 繰り返しタスクなら true。期限がなければ NULL。
+        data_type: BOOLEAN
+      - name: deadline_date
+        description: deadline の日付。期限 (`due_date`) とは別の項目で、Beginner では使えない。
+        data_type: DATE
+      - name: deadline_lang
+        description: deadline の言語の code。
+        data_type: VARCHAR
+      - name: duration_amount
+        description: 所要時間の量。単位は `duration_unit` である。Beginner では使えない。
+        data_type: BIGINT
+      - name: duration_unit
+        description: '`duration_amount` の単位 (`minute` か `day`)。'
+        data_type: VARCHAR
+      - name: is_completed
+        description: タスクが完了していれば true。
+        data_type: BOOLEAN
+      - name: is_deleted
+        description: タスクが削除されていれば true。
+        data_type: BOOLEAN
+      - name: is_collapsed
+        description: サブタスクを折りたたんで表示していれば true。
+        data_type: BOOLEAN
+      - name: added_at
+        description: タスクを作った日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: updated_at
+        description: タスクを最後に更新した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: completed_at
+        description: タスクを完了した日時。未完了なので NULL になる。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: added_by_uid
+        description: タスクを作った人の ID。
+        data_type: VARCHAR
+      - name: assigned_by_uid
+        description: タスクを割り当てた人の ID。
+        data_type: VARCHAR
+      - name: responsible_uid
+        description: タスクの担当者の ID。
+        data_type: VARCHAR
+      - name: completed_by_uid
+        description: タスクを完了した人の ID。
+        data_type: VARCHAR
+      - name: num_completions
+        description: タスクを完了した回数の累計。繰り返しの各回も数える。
+        data_type: BIGINT
+      - name: num_postponements
+        description: 期限の日付を変えた回数。前倒しも数え、繰り返しの完了による変更は数えない。
+        data_type: BIGINT
+      - name: num_notes
+        description: コメントの件数。API で廃止予定の項目で、常に 0 である。
+        data_type: BIGINT
+      - name: child_order
+        description: 同じ親の中での並び順。
+        data_type: BIGINT
+      - name: day_order
+        description: Today の画面での並び順。
+        data_type: BIGINT
+      - name: order_key
+        description: 並び順を表す文字列の key。
+        data_type: VARCHAR
+  - name: todoist__projects
+    description: 1 行 = 取得した日ごとの、プロジェクト 1 件の状態。archive 済みのものを含み、`is_archived` で区別する。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || project_id
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: project_id
+        description: プロジェクトの ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: name
+        description: プロジェクトの名前。
+        data_type: VARCHAR
+      - name: description
+        description: プロジェクトの説明。
+        data_type: VARCHAR
+      - name: color
+        description: プロジェクトの色の名前。
+        data_type: VARCHAR
+      - name: icon
+        description: プロジェクトの icon。
+        data_type: VARCHAR
+      - name: parent_id
+        description: 親プロジェクトの ID。なければ NULL。
+        data_type: VARCHAR
+      - name: creator_uid
+        description: プロジェクトを作った人の ID。
+        data_type: VARCHAR
+      - name: role
+        description: プロジェクトでの自分の役割。
+        data_type: VARCHAR
+      - name: view_style
+        description: 表示の形式 (`list` など)。
+        data_type: VARCHAR
+      - name: is_archived
+        description: archive 済みなら true。
+        data_type: BOOLEAN
+      - name: is_deleted
+        description: 削除されていれば true。
+        data_type: BOOLEAN
+      - name: is_favorite
+        description: お気に入りなら true。
+        data_type: BOOLEAN
+      - name: is_frozen
+        description: 読み取り専用に凍結されていれば true。
+        data_type: BOOLEAN
+      - name: is_shared
+        description: ほかの人と共有していれば true。
+        data_type: BOOLEAN
+      - name: is_collapsed
+        description: 折りたたんで表示していれば true。
+        data_type: BOOLEAN
+      - name: is_inbox
+        description: Inbox なら true。API の `inbox_project` である。
+        data_type: BOOLEAN
+      - name: is_public
+        description: 公開していれば true。API の `public_access` である。
+        data_type: BOOLEAN
+      - name: can_assign_tasks
+        description: タスクを割り当てられれば true。
+        data_type: BOOLEAN
+      - name: can_comment
+        description: コメントできれば true。
+        data_type: BOOLEAN
+      - name: created_at
+        description: プロジェクトを作った日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: updated_at
+        description: プロジェクトを最後に更新した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: child_order
+        description: 同じ親の中での並び順。
+        data_type: BIGINT
+      - name: order_key
+        description: 並び順を表す文字列の key。
+        data_type: VARCHAR
+      - name: default_order
+        description: API の `default_order` の値。既定の並び順とみられる。
+        data_type: BIGINT
+      - name: default_order_key
+        description: API の `default_order_key` の値。既定の並び順の key とみられる。
+        data_type: VARCHAR
+      - name: access_visibility
+        description: プロジェクトを見られる範囲。
+        data_type: VARCHAR
+      - name: access_configuration
+        description: '`access_visibility` の種類ごとに形が違う設定の JSON。'
+        data_type: JSON
+  - name: todoist__sections
+    description: 1 行 = 取得した日ごとの、セクション 1 件の状態。archive 済みのセクションは取り込んでいない。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || section_id
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: section_id
+        description: セクションの ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: project_id
+        description: セクションが属するプロジェクトの ID。
+        data_type: VARCHAR
+      - name: user_id
+        description: セクションの所有者の ID。
+        data_type: VARCHAR
+      - name: name
+        description: セクションの名前。
+        data_type: VARCHAR
+      - name: description
+        description: セクションの説明。
+        data_type: VARCHAR
+      - name: is_archived
+        description: archive 済みなら true。
+        data_type: BOOLEAN
+      - name: is_deleted
+        description: 削除されていれば true。
+        data_type: BOOLEAN
+      - name: is_collapsed
+        description: 折りたたんで表示していれば true。
+        data_type: BOOLEAN
+      - name: added_at
+        description: セクションを作った日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: updated_at
+        description: セクションを最後に更新した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: archived_at
+        description: セクションを archive した日時。archive していなければ NULL。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: section_order
+        description: プロジェクトの中での並び順。
+        data_type: BIGINT
+      - name: order_key
+        description: 並び順を表す文字列の key。
+        data_type: VARCHAR
+  - name: todoist__labels
+    description: 1 行 = 取得した日ごとの、個人の label 1 件の状態。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || label_id
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: label_id
+        description: label の ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: name
+        description: label の名前。タスクの `labels` はこの名前を持つ。
+        data_type: VARCHAR
+      - name: color
+        description: label の色の名前。
+        data_type: VARCHAR
+      - name: is_favorite
+        description: お気に入りなら true。
+        data_type: BOOLEAN
+      - name: label_order
+        description: label の並び順。
+        data_type: BIGINT
+      - name: order_key
+        description: 並び順を表す文字列の key。
+        data_type: VARCHAR
+  - name: todoist__productivity_stats
+    description: 1 行 = 取得した日ごとの、生産性の統計。日ごとと週ごとの完了数、karma の推移と増減は、`productivity_` で始まる別の model
+      に分けている。
+    columns:
+      - name: snapshot_date
+        description: >-
+          状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - unique
+          - not_null
+        data_type: DATE
+      - name: num_completed_tasks
+        description: これまでに完了したタスクの件数の累計。繰り返しの完了を含むかは確かめていない。
+        data_type: BIGINT
+      - name: karma
+        description: 今の karma。
+        data_type: DOUBLE
+      - name: karma_trend
+        description: karma の傾向 (`up` か `down`)。
+        data_type: VARCHAR
+      - name: karma_last_update
+        description: 直近の更新での karma の増減。日時ではない。
+        data_type: DOUBLE
+      - name: user_id
+        description: 利用者の ID。
+        data_type: VARCHAR
+      - name: daily_goal
+        description: 1 日に完了するタスクの目標の件数。
+        data_type: BIGINT
+      - name: weekly_goal
+        description: 1 週に完了するタスクの目標の件数。
+        data_type: BIGINT
+      - name: ignore_days
+        description: >-
+          1 日の目標の対象から外す曜日の番号の list。番号の意味は確かめていない。API の定義では 0 が日曜日で 6 が土曜日だが、別の公式の説明では 1 が月曜日で 7 が日曜日である。
+        data_type: BIGINT[]
+      - name: is_vacation_mode
+        description: 休暇の設定が有効なら true。
+        data_type: BOOLEAN
+      - name: is_karma_disabled
+        description: karma を無効にしていれば true。
+        data_type: BOOLEAN
+      - name: current_daily_streak_count
+        description: 今の日ごとの連続達成の日数。
+        data_type: BIGINT
+      - name: current_daily_streak_start_date
+        description: 今の日ごとの連続達成の最初の日。なければ NULL。
+        data_type: DATE
+      - name: current_daily_streak_end_date
+        description: 今の日ごとの連続達成の最後の日。なければ NULL。
+        data_type: DATE
+      - name: current_weekly_streak_count
+        description: 今の週ごとの連続達成の週数。
+        data_type: BIGINT
+      - name: current_weekly_streak_start_date
+        description: 今の週ごとの連続達成の最初の日。なければ NULL。
+        data_type: DATE
+      - name: current_weekly_streak_end_date
+        description: 今の週ごとの連続達成の最後の日。なければ NULL。
+        data_type: DATE
+      - name: last_daily_streak_count
+        description: 前回の日ごとの連続達成の日数。
+        data_type: BIGINT
+      - name: last_daily_streak_start_date
+        description: 前回の日ごとの連続達成の最初の日。なければ NULL。
+        data_type: DATE
+      - name: last_daily_streak_end_date
+        description: 前回の日ごとの連続達成の最後の日。なければ NULL。
+        data_type: DATE
+      - name: last_weekly_streak_count
+        description: 前回の週ごとの連続達成の週数。
+        data_type: BIGINT
+      - name: last_weekly_streak_start_date
+        description: 前回の週ごとの連続達成の最初の日。なければ NULL。
+        data_type: DATE
+      - name: last_weekly_streak_end_date
+        description: 前回の週ごとの連続達成の最後の日。なければ NULL。
+        data_type: DATE
+      - name: max_daily_streak_count
+        description: 最長の日ごとの連続達成の日数。
+        data_type: BIGINT
+      - name: max_daily_streak_start_date
+        description: 最長の日ごとの連続達成の最初の日。なければ NULL。
+        data_type: DATE
+      - name: max_daily_streak_end_date
+        description: 最長の日ごとの連続達成の最後の日。なければ NULL。
+        data_type: DATE
+      - name: max_weekly_streak_count
+        description: 最長の週ごとの連続達成の週数。
+        data_type: BIGINT
+      - name: max_weekly_streak_start_date
+        description: 最長の週ごとの連続達成の最初の日。なければ NULL。
+        data_type: DATE
+      - name: max_weekly_streak_end_date
+        description: 最長の週ごとの連続達成の最後の日。なければ NULL。
+        data_type: DATE
+  - name: todoist__productivity_daily_completions
+    description: >-
+      1 行 = 取得した日と対象日ごとの、全プロジェクトの完了数。1 回の取得に直近 7 日分が入るので、同じ対象日が複数の行になる。日ごとに 1 行にするときは `is_latest_snapshot`
+      で選ぶ。取得した日を含む対象日は途中の値なので、`is_latest_snapshot` の行も次の取得で変わりうる。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || completed_date
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: completed_date
+        description: 完了数の対象日。統計の `days_items` の日付である。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: num_completed_tasks
+        description: 統計が数えた、対象日に完了したタスクの件数。繰り返しの完了を含むかは確かめていない。
+        data_type: BIGINT
+      - name: is_latest_snapshot
+        description: 同じ対象日を含む取得の中で、`snapshot_date` が最大の行なら true。新しい取得を取り込むと、true の行が移る。
+        data_type: BOOLEAN
+  - name: todoist__productivity_daily_project_completions
+    description: >-
+      1 行 = 取得した日、対象日、プロジェクトごとの完了数。日ごとの合計は `productivity_daily_completions` にある。取得した日を含む対象日は途中の値なので、`is_latest_snapshot`
+      の行も次の取得で変わりうる。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || completed_date || '|' || project_id
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: completed_date
+        description: 完了数の対象日。統計の `days_items` の日付である。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: is_latest_snapshot
+        description: >-
+          同じ対象日を含む取得の中で、`snapshot_date` が最大の行なら true。新しい取得を取り込むと、true の行が移る。プロジェクトではなく対象日の単位で決めるので、後の取得の内訳から消えたプロジェクトの行は
+          false になる。
+        data_type: BOOLEAN
+      - name: project_id
+        description: プロジェクトの ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: num_completed_tasks
+        description: 統計が数えた、対象日に完了したタスクの件数。繰り返しの完了を含むかは確かめていない。
+        data_type: BIGINT
+  - name: todoist__productivity_weekly_completions
+    description: >-
+      1 行 = 取得した日と週ごとの、全プロジェクトの完了数。1 回の取得に直近 4 週分が入るので、同じ週が複数の行になる。週ごとに 1 行にするときは `is_latest_snapshot`
+      で選ぶ。取得した日を含む週は途中の値なので、`is_latest_snapshot` の行も次の取得で変わりうる。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || week_start_date
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: week_start_date
+        description: 対象の週の最初の日 (月曜日)。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: week_end_date
+        description: 対象の週の最後の日 (日曜日)。
+        data_type: DATE
+      - name: num_completed_tasks
+        description: 統計が数えた、対象の週に完了したタスクの件数。繰り返しの完了を含むかは確かめていない。
+        data_type: BIGINT
+      - name: is_latest_snapshot
+        description: 同じ週を含む取得の中で、`snapshot_date` が最大の行なら true。新しい取得を取り込むと、true の行が移る。
+        data_type: BOOLEAN
+  - name: todoist__productivity_weekly_project_completions
+    description: >-
+      1 行 = 取得した日、週、プロジェクトごとの完了数。週ごとの合計は `productivity_weekly_completions` にある。取得した日を含む週は途中の値なので、`is_latest_snapshot`
+      の行も次の取得で変わりうる。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || week_start_date || '|' || project_id
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: week_start_date
+        description: 対象の週の最初の日 (月曜日)。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: week_end_date
+        description: 対象の週の最後の日 (日曜日)。
+        data_type: DATE
+      - name: is_latest_snapshot
+        description: >-
+          同じ週を含む取得の中で、`snapshot_date` が最大の行なら true。新しい取得を取り込むと、true の行が移る。プロジェクトではなく週の単位で決めるので、後の取得の内訳から消えたプロジェクトの行は
+          false になる。
+        data_type: BOOLEAN
+      - name: project_id
+        description: プロジェクトの ID。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: num_completed_tasks
+        description: 統計が数えた、対象の週に完了したタスクの件数。繰り返しの完了を含むかは確かめていない。
+        data_type: BIGINT
+  - name: todoist__productivity_karma_days
+    description: 1 行 = 取得した日と対象日ごとの、karma の平均。1 回の取得に複数の日が入るので、日ごとに 1 行にするときは `is_latest_snapshot`
+      で選ぶ。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || karma_date
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: karma_date
+        description: karma の対象日。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: avg_karma
+        description: 対象日の karma の平均。Todoist が計算した値である。
+        data_type: BIGINT
+      - name: is_latest_snapshot
+        description: 同じ対象日を含む取得の中で、`snapshot_date` が最大の行なら true。新しい取得を取り込むと、true の行が移る。
+        data_type: BOOLEAN
+  - name: todoist__productivity_karma_updates
+    description: >-
+      1 行 = 取得した日ごとの、karma の増減 1 回。直近の増減が毎回入るので、同じ増減が複数の `snapshot_date` に出る。増減を足し合わせるときは、重なりを除く必要がある。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || update_no
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: update_no
+        description: 取得した配列の中の位置 (1 から)。増減の時刻は NULL になりうるので、key にはこれを使う。
+        data_tests:
+          - not_null
+        data_type: BIGINT
+      - name: updated_at
+        description: karma が増減した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: new_karma
+        description: 増減した後の karma。
+        data_type: DOUBLE
+      - name: positive_karma
+        description: 増えた karma。
+        data_type: DOUBLE
+      - name: negative_karma
+        description: 減った karma。API の定義では負の値である。
+        data_type: DOUBLE
+      - name: positive_karma_reasons
+        description: >-
+          増えた理由の code の list。1 = タスクの追加、2 = タスクの完了、3 = 高度な機能の利用、4 = 登録、5 = beta への参加、6 = support の活動、7
+          = premium への upgrade、8 = 使い始め、9 = 1 日の目標の達成、10 = 1 週の目標の達成。
+        data_type: BIGINT[]
+      - name: negative_karma_reasons
+        description: 減った理由の code の list。50 = 期限切れのタスク、51 = 延期したタスク、52 = 利用がない。
+        data_type: BIGINT[]
