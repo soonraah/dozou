@@ -1,0 +1,17 @@
+version: 2
+
+unit_tests:
+  - name: productivity__fct_open_task_snapshots__flags_tasks_due_before_the_snapshot_date
+    description: 期限が `snapshot_date` の前日のタスクは期限切れになり、当日のタスクと期限のないタスクはならない。`priority` 4 は `P1`、1 は `P4` になる。
+    model: productivity__fct_open_task_snapshots
+    given:
+      - input: ref('todoist__tasks')
+        rows:
+          - {snapshot_date: 2026-03-11, task_id: "yesterday", project_id: "p", due_date: 2026-03-10, priority: 4}
+          - {snapshot_date: 2026-03-11, task_id: "today", project_id: "p", due_date: 2026-03-11, priority: 1}
+          - {snapshot_date: 2026-03-11, task_id: "none", project_id: "p", due_date: null, priority: 2}
+    expect:
+      rows:
+        - {due_date: 2026-03-10, is_overdue: true, priority_label: "P1"}
+        - {due_date: 2026-03-11, is_overdue: false, priority_label: "P4"}
+        - {due_date: null, is_overdue: false, priority_label: "P3"}

@@ -1,0 +1,43 @@
+version: 2
+models:
+  - name: productivity__fct_open_task_snapshots
+    description: >-
+      1 行 = ある取得の日の、未完了タスク 1 件 (periodic snapshot)。silver の `tasks` のすべての行 (サブタスクを含む) を使う。`snapshot_date`
+      は対象日の翌日で、取得した時点の状態を表す。完了の `occurred_date` と並べて描くときは、`snapshot_date - 1` が対象日にあたる。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || task_key
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: task_key
+        description: タスクの `dim_task` への key。`task_id` の md5 である。
+        data_tests:
+          - not_null
+        data_type: VARCHAR
+      - name: project_key
+        description: タスクが属するプロジェクトの `dim_project` への key。`project_id` の md5 である。
+        data_type: VARCHAR
+      - name: due_date
+        description: 期限の日付。終日と floating の期限は書かれた日付、timezone 固定の期限は日本時間の日付である。期限がなければ NULL。
+        data_type: DATE
+      - name: is_overdue
+        description: >-
+          `due_date` が `snapshot_date` より前なら true。対象日の終わりに期限を過ぎていたことを表す。時刻のある期限も日付で比べる。期限がなければ false。
+        data_type: BOOLEAN
+      - name: num_postponements
+        description: 期限の日付を変えた回数。前倒しも数え、繰り返しの完了による変更は数えない。
+        data_type: BIGINT
+      - name: labels
+        description: タスクに付いた label の名前の list。ID ではない。label で分けるときは `unnest` する。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。
+        data_type: BIGINT
+      - name: priority_label
+        description: 画面の優先度の表記。`priority` 4 が `P1`、1 が `P4` である。`priority` が NULL なら NULL。
+        data_type: VARCHAR
