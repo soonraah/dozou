@@ -41,3 +41,41 @@ models:
       - name: priority_label
         description: 画面の優先度の表記。`priority` 4 が `P1`、1 が `P4` である。`priority` が NULL なら NULL。
         data_type: VARCHAR
+  - name: productivity__fct_task_completions
+    description: >-
+      1 行 = タスクの完了 1 回 (繰り返しの各回を含む)。silver の `activities` の `item` の `completed` の行のうち、同じタスクの次の完了か取り消しの出来事が取り消し
+      (`uncompleted`) でない行を使う。取り込みを始める前の完了 (`completed_tasks` にしかない完了) は含めない。
+    columns:
+      - name: activity_id
+        description: 完了の出来事の ID。64 bit に収まらない整数なので文字列で持つ。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: occurred_at
+        description: 完了した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: occurred_date
+        description: 完了した日 (日本時間)。日ごとに集計するときに使う。
+        data_type: DATE
+      - name: task_key
+        description: 完了したタスクの `dim_task` への key。`object_id` の md5 である。
+        data_type: VARCHAR
+      - name: project_key
+        description: 完了したときにタスクが属したプロジェクトの `dim_project` への key。`parent_project_id` の md5 である。
+        data_type: VARCHAR
+      - name: is_recurring
+        description: 繰り返しタスクの完了なら true。操作ログに値がない完了は false とする。
+        data_type: BOOLEAN
+      - name: is_overdue_at_completion
+        description: 期限を過ぎてから完了したなら true。API の `was_overdue` である。操作ログに値がない完了は false とする。
+        data_type: BOOLEAN
+      - name: labels
+        description: 完了したときにタスクに付いていた label の名前の list。操作ログに値がなければ NULL。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 完了したときの優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。操作ログに値がなければ NULL。
+        data_type: BIGINT
+      - name: priority_label
+        description: 画面の優先度の表記。`priority` 4 が `P1`、1 が `P4` である。`priority` が NULL なら NULL。
+        data_type: VARCHAR

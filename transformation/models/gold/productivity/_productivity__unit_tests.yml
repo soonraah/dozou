@@ -15,3 +15,49 @@ unit_tests:
         - {due_date: 2026-03-10, is_overdue: true, priority_label: "P1"}
         - {due_date: 2026-03-11, is_overdue: false, priority_label: "P4"}
         - {due_date: null, is_overdue: false, priority_label: "P3"}
+
+  - name: productivity__fct_task_completions__drops_completions_undone_right_after
+    description: 直後に取り消された完了を除き、取り消しの後の再完了を残す。完了と取り消しを 2 回ずつ繰り返したタスクの完了は残らない。前に完了のない取り消し、`item` 以外の完了、完了以外の出来事は行にならない。
+    model: productivity__fct_task_completions
+    given:
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "101", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "completed"}
+          - {activity_id: "102", occurred_at: "2026-03-10 10:01:00+00", object_type: "item", object_id: "A", event_type: "uncompleted"}
+          - {activity_id: "103", occurred_at: "2026-03-10 10:02:00+00", object_type: "item", object_id: "A", event_type: "completed"}
+          - {activity_id: "201", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "B", event_type: "completed"}
+          - {activity_id: "202", occurred_at: "2026-03-10 10:01:00+00", object_type: "item", object_id: "B", event_type: "uncompleted"}
+          - {activity_id: "203", occurred_at: "2026-03-10 10:02:00+00", object_type: "item", object_id: "B", event_type: "completed"}
+          - {activity_id: "204", occurred_at: "2026-03-10 10:03:00+00", object_type: "item", object_id: "B", event_type: "uncompleted"}
+          - {activity_id: "301", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "C", event_type: "uncompleted"}
+          - {activity_id: "401", occurred_at: "2026-03-10 10:00:00+00", object_type: "project", object_id: "P", event_type: "completed"}
+          - {activity_id: "501", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "D", event_type: "updated"}
+    expect:
+      rows:
+        - {activity_id: "103"}
+
+  - name: productivity__fct_task_completions__orders_ties_by_the_numeric_activity_id
+    description: 同じ時刻の完了 (`activity_id` 9) と取り消し (10) は、`activity_id` の数値の順で並べるので、完了が除かれる。文字列の順では取り消しが先になり、完了が残ってしまう。
+    model: productivity__fct_task_completions
+    given:
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "9", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "completed"}
+          - {activity_id: "10", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "uncompleted"}
+          - {activity_id: "11", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "B", event_type: "completed"}
+    expect:
+      rows:
+        - {activity_id: "11"}
+
+  - name: productivity__fct_task_completions__treats_missing_flags_as_false
+    description: '`extra_data` に `is_recurring` や `was_overdue` の key がない完了は false になる。`priority` 4 は `P1`、NULL は NULL になる。'
+    model: productivity__fct_task_completions
+    given:
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "1", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "completed", is_recurring: null, is_overdue_at_completion: null, priority: 4}
+          - {activity_id: "2", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "B", event_type: "completed", is_recurring: true, is_overdue_at_completion: true, priority: null}
+    expect:
+      rows:
+        - {activity_id: "1", is_recurring: false, is_overdue_at_completion: false, priority_label: "P1"}
+        - {activity_id: "2", is_recurring: true, is_overdue_at_completion: true, priority_label: null}
