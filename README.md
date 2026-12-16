@@ -103,10 +103,10 @@ uv run dbt debug --project-dir transformation --profiles-dir transformation
 uv run dbt build --select silver.money_forward gold.finance --project-dir transformation --profiles-dir transformation
 ```
 
-Todoist の取り込みの後は、silver (`slv_todoist`) の model を次で build する。silver は view なので、model を変えなければ、取り込みのたびに build し直す必要はない。
+Todoist の取り込みの後は、silver (`slv_todoist`) と gold (`gld_productivity`) の model を次で build する。silver は view なので取り込みのたびに作り直す必要はないが、gold は table なので取り込みのたびに build する。
 
 ```bash
-uv run dbt build --select silver.todoist --project-dir transformation --profiles-dir transformation
+uv run dbt build --select silver.todoist gold.productivity --project-dir transformation --profiles-dir transformation
 ```
 
 gold の table は、build のたびに silver から作り直す。
