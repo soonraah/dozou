@@ -18,6 +18,10 @@ models:
         description: タスクの `dim_task` への key。`task_id` の md5 である。
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_task')
+                field: task_key
         data_type: VARCHAR
       - name: project_key
         description: タスクが属するプロジェクトの `dim_project` への key。`project_id` の md5 である。
@@ -60,6 +64,11 @@ models:
         data_type: DATE
       - name: task_key
         description: 完了したタスクの `dim_task` への key。`object_id` の md5 である。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_task')
+                field: task_key
         data_type: VARCHAR
       - name: project_key
         description: 完了したときにタスクが属したプロジェクトの `dim_project` への key。`parent_project_id` の md5 である。
@@ -78,4 +87,35 @@ models:
         data_type: BIGINT
       - name: priority_label
         description: 画面の優先度の表記。`priority` 4 が `P1`、1 が `P4` である。`priority` が NULL なら NULL。
+        data_type: VARCHAR
+  - name: productivity__dim_task
+    description: >-
+      1 行 = タスク 1 件。最新の値だけを持つ (SCD type 1)。行は silver の `tasks` のすべての snapshot、`completed_tasks`、`activities`
+      の `item` の行のタスクの和集合で、fact から辿れないタスクを作らない。値は最も新しい観測 (`tasks` は `snapshot_date`、`completed_tasks`
+      は `completed_date` の翌日、同じ日なら `tasks`) から取る。どちらにもないタスクは、操作ログの最新の `content` だけを持つ。
+    columns:
+      - name: task_key
+        description: >-
+          `task_id` の md5。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: task_id
+        description: Todoist のタスクの ID。
+        data_type: VARCHAR
+      - name: content
+        description: タスク名。
+        data_type: VARCHAR
+      - name: due_string
+        description: 期限の入力の表現 (`every day` など)。操作ログにしかないタスクでは NULL。
+        data_type: VARCHAR
+      - name: added_at
+        description: タスクを作った日時。操作ログにしかないタスクでは NULL。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: parent_task_key
+        description: 親タスクの `task_key`。親がなければ NULL。親はどの fact にも出ないことがあり、この dim の行にあるとは限らない。
+        data_type: VARCHAR
+      - name: section_name
+        description: タスクが属するセクションの最新の名前。セクションがないか、silver の `sections` にないときは NULL。
         data_type: VARCHAR
