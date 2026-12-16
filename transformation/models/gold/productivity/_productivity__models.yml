@@ -25,6 +25,11 @@ models:
         data_type: VARCHAR
       - name: project_key
         description: タスクが属するプロジェクトの `dim_project` への key。`project_id` の md5 である。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_project')
+                field: project_key
         data_type: VARCHAR
       - name: due_date
         description: 期限の日付。終日と floating の期限は書かれた日付、timezone 固定の期限は日本時間の日付である。期限がなければ NULL。
@@ -51,7 +56,8 @@ models:
       (`uncompleted`) でない行を使う。取り込みを始める前の完了 (`completed_tasks` にしかない完了) は含めない。
     columns:
       - name: activity_id
-        description: 完了の出来事の ID。64 bit に収まらない整数なので文字列で持つ。
+        description: >-
+          完了の出来事の ID。64 bit に収まらない整数なので文字列で持つ。
         data_tests:
           - unique
           - not_null
@@ -72,6 +78,11 @@ models:
         data_type: VARCHAR
       - name: project_key
         description: 完了したときにタスクが属したプロジェクトの `dim_project` への key。`parent_project_id` の md5 である。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_project')
+                field: project_key
         data_type: VARCHAR
       - name: is_recurring
         description: 繰り返しタスクの完了なら true。操作ログに値がない完了は false とする。
@@ -118,4 +129,23 @@ models:
         data_type: VARCHAR
       - name: section_name
         description: タスクが属するセクションの最新の名前。セクションがないか、silver の `sections` にないときは NULL。
+        data_type: VARCHAR
+  - name: productivity__dim_project
+    description: >-
+      1 行 = プロジェクト 1 件。最新の値だけを持つ (SCD type 1)。行は silver の `projects` と `tasks` のすべての snapshot のプロジェクトと、`activities`
+      の `item` の完了の `parent_project_id` の和集合で、fact から辿れないプロジェクトを作らない。
+    columns:
+      - name: project_key
+        description: >-
+          `project_id` の md5。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: project_id
+        description: Todoist のプロジェクトの ID。
+        data_type: VARCHAR
+      - name: name
+        description: >-
+          プロジェクト名。silver の `projects` の最新の行の値で、`projects` になければ `project` の操作ログの最新の `name`。どちらにもなければ NULL。
         data_type: VARCHAR

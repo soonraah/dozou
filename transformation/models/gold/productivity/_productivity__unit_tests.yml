@@ -113,3 +113,26 @@ unit_tests:
             null::timestamptz as added_at, null::varchar as parent_task_key, null::varchar as section_name
         union all
         select md5('Y'), 'Y', 'Y 未完了', null, null, md5('X'), '新しいセクション名'
+
+  - name: productivity__dim_project__lists_projects_seen_anywhere
+    description: 古い snapshot にしかないプロジェクトは最新の名前、`tasks` にだけあるプロジェクトは名前が NULL、`item` の完了の `parent_project_id` にだけあるプロジェクトは `project` の操作ログの最新の `name` になる。
+    model: productivity__dim_project
+    given:
+      - input: ref('todoist__projects')
+        rows:
+          - {snapshot_date: 2026-03-09, project_id: "old", name: "前の名前"}
+          - {snapshot_date: 2026-03-10, project_id: "old", name: "古いプロジェクト"}
+      - input: ref('todoist__tasks')
+        rows:
+          - {snapshot_date: 2026-03-11, task_id: "t", project_id: "task_only"}
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "1", occurred_at: "2026-03-10 01:00:00+00", object_type: "item", object_id: "t2", event_type: "completed", parent_project_id: "logged"}
+          - {activity_id: "2", occurred_at: "2026-03-09 01:00:00+00", object_type: "project", object_id: "logged", event_type: "added", name: "最初の名前"}
+          - {activity_id: "3", occurred_at: "2026-03-09 02:00:00+00", object_type: "project", object_id: "logged", event_type: "updated", name: "操作ログのプロジェクト"}
+          - {activity_id: "4", occurred_at: "2026-03-09 03:00:00+00", object_type: "item", object_id: "t3", event_type: "updated", parent_project_id: "not_completed"}
+    expect:
+      rows:
+        - {project_id: "old", name: "古いプロジェクト"}
+        - {project_id: "task_only", name: null}
+        - {project_id: "logged", name: "操作ログのプロジェクト"}
