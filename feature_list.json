@@ -3,6 +3,15 @@
   "description": "Personal data platform. Each feature is tracked with its status and the evidence that proves it is done.",
   "features": [
     {
+      "id": "productivity-gold",
+      "name": "Todoist gold models",
+      "description": "slv_todoist から gld_productivity の dim_task、dim_project、fct_task_completions、fct_open_task_snapshots を table で作る (Issue #50)",
+      "spec": "docs/superpowers/specs/2026-12-16-productivity-gold-design.md",
+      "status": "pass",
+      "evidence": "1: `bash init.sh` exit 0 on the final code (pytest 176 passed; dbt unit tests PASS=22; no lake left in tmp). 2: tests/transformation/test_productivity_gold_build.py (6 passed, with test_dbt_project_build.py 21 passed): 2.1 four BASE TABLEs in gld_productivity with the spec columns and types; 2.2 fct_task_completions activity_id = silver item completed rows (2); 2.3 fct_open_task_snapshots rows = silver tasks rows; 2.4 taskOnce (gone from tasks after completion) is in dim_task and every fact row joins both dims; 2.5 two builds leave gold unchanged; 2.6 unique/not_null on the 4 primary keys and 4 relationships tests run and pass. 3: 7 unit tests: undo pairs dropped incl. complete-undo-complete-undo and undo without completion; ties ordered by numeric activity_id (fails with text order, checked by mutation); missing is_recurring/was_overdue -> false; priority_label P1..P4/NULL; overdue = due_date < snapshot_date; dim_task from every source and the latest observation (fails with completed_date + 0, checked by mutation); dim_project from old snapshots, tasks and completions with the logged name. 4: test_dbt_project_build.py passes with gld_productivity added to the schema list only. 5: data-modeling.md (domain list, 2026-12-16) and README.md (build command); pymarkdown passed. 6 (human, 2026-12-17): on the real lake `uv run dbt build --select silver.todoist gold.productivity` Done. PASS=87 (4 tables, 13 views, 52 data tests, 18 unit tests), ERROR=0. Review: whole-branch (opus) Critical 0, Important 0, Minor 4 + Nit 2 (deferred); /ponytail-review Ship; /security-review no findings.",
+      "testedAt": "2026-12-17T21:56:26+09:00"
+    },
+    {
       "id": "faster-pytest",
       "name": "Faster pytest",
       "description": "pytest を pytest-xdist で並列に実行し、dbt の build の test で取り込む source と build する model を絞って、init.sh の待ち時間を減らす (Issue #48)",

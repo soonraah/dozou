@@ -1,0 +1,138 @@
+version: 2
+
+unit_tests:
+  - name: productivity__fct_open_task_snapshots__flags_tasks_due_before_the_snapshot_date
+    description: 期限が `snapshot_date` の前日のタスクは期限切れになり、当日のタスクと期限のないタスクはならない。`priority` 4 は `P1`、1 は `P4` になる。
+    model: productivity__fct_open_task_snapshots
+    given:
+      - input: ref('todoist__tasks')
+        rows:
+          - {snapshot_date: 2026-03-11, task_id: "yesterday", project_id: "p", due_date: 2026-03-10, priority: 4}
+          - {snapshot_date: 2026-03-11, task_id: "today", project_id: "p", due_date: 2026-03-11, priority: 1}
+          - {snapshot_date: 2026-03-11, task_id: "none", project_id: "p", due_date: null, priority: 2}
+    expect:
+      rows:
+        - {due_date: 2026-03-10, is_overdue: true, priority_label: "P1"}
+        - {due_date: 2026-03-11, is_overdue: false, priority_label: "P4"}
+        - {due_date: null, is_overdue: false, priority_label: "P3"}
+
+  - name: productivity__fct_task_completions__drops_completions_undone_right_after
+    description: 直後に取り消された完了を除き、取り消しの後の再完了を残す。完了と取り消しを 2 回ずつ繰り返したタスクの完了は残らない。前に完了のない取り消し、`item` 以外の完了、完了以外の出来事は行にならない。
+    model: productivity__fct_task_completions
+    given:
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "101", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "completed"}
+          - {activity_id: "102", occurred_at: "2026-03-10 10:01:00+00", object_type: "item", object_id: "A", event_type: "uncompleted"}
+          - {activity_id: "103", occurred_at: "2026-03-10 10:02:00+00", object_type: "item", object_id: "A", event_type: "completed"}
+          - {activity_id: "201", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "B", event_type: "completed"}
+          - {activity_id: "202", occurred_at: "2026-03-10 10:01:00+00", object_type: "item", object_id: "B", event_type: "uncompleted"}
+          - {activity_id: "203", occurred_at: "2026-03-10 10:02:00+00", object_type: "item", object_id: "B", event_type: "completed"}
+          - {activity_id: "204", occurred_at: "2026-03-10 10:03:00+00", object_type: "item", object_id: "B", event_type: "uncompleted"}
+          - {activity_id: "301", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "C", event_type: "uncompleted"}
+          - {activity_id: "401", occurred_at: "2026-03-10 10:00:00+00", object_type: "project", object_id: "P", event_type: "completed"}
+          - {activity_id: "501", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "D", event_type: "updated"}
+    expect:
+      rows:
+        - {activity_id: "103"}
+
+  - name: productivity__fct_task_completions__orders_ties_by_the_numeric_activity_id
+    description: 同じ時刻の完了 (`activity_id` 9) と取り消し (10) は、`activity_id` の数値の順で並べるので、完了が除かれる。文字列の順では取り消しが先になり、完了が残ってしまう。
+    model: productivity__fct_task_completions
+    given:
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "9", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "completed"}
+          - {activity_id: "10", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "uncompleted"}
+          - {activity_id: "11", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "B", event_type: "completed"}
+    expect:
+      rows:
+        - {activity_id: "11"}
+
+  - name: productivity__fct_task_completions__treats_missing_flags_as_false
+    description: '`extra_data` に `is_recurring` や `was_overdue` の key がない完了は false になる。`priority` 4 は `P1`、NULL は NULL になる。'
+    model: productivity__fct_task_completions
+    given:
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "1", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "A", event_type: "completed", is_recurring: null, is_overdue_at_completion: null, priority: 4}
+          - {activity_id: "2", occurred_at: "2026-03-10 10:00:00+00", object_type: "item", object_id: "B", event_type: "completed", is_recurring: true, is_overdue_at_completion: true, priority: null}
+    expect:
+      rows:
+        - {activity_id: "1", is_recurring: false, is_overdue_at_completion: false, priority_label: "P1"}
+        - {activity_id: "2", is_recurring: true, is_overdue_at_completion: true, priority_label: null}
+
+  - name: productivity__dim_task__lists_tasks_from_every_source
+    description: 古い snapshot にしかないタスク、完了後に `tasks` から消えたタスク、操作ログにしかないタスクが 1 行ずつになる。操作ログにしかないタスクは最新の `content` だけを持つ。`tasks` にあるタスクは操作ログの値を使わない。`item` 以外の操作ログは行にならない。
+    model: productivity__dim_task
+    given:
+      - input: ref('todoist__tasks')
+        rows:
+          - {snapshot_date: 2026-03-10, task_id: "old", content: "古いタスク", due_string: "every day"}
+          - {snapshot_date: 2026-03-11, task_id: "open", content: "未完了のタスク"}
+      - input: ref('todoist__completed_tasks')
+        rows:
+          - {task_id: "done", content: "完了したタスク", completed_date: 2026-03-10}
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "1", occurred_at: "2026-03-10 01:00:00+00", object_type: "item", object_id: "logged", content: "前の名前"}
+          - {activity_id: "2", occurred_at: "2026-03-10 02:00:00+00", object_type: "item", object_id: "logged", content: "操作ログのタスク"}
+          - {activity_id: "3", occurred_at: "2026-03-10 03:00:00+00", object_type: "item", object_id: "open", content: "古い名前"}
+          - {activity_id: "4", occurred_at: "2026-03-10 03:00:00+00", object_type: "project", object_id: "P", content: "プロジェクト"}
+      - input: ref('todoist__sections')
+        rows: []
+    expect:
+      rows:
+        - {task_id: "old", content: "古いタスク", due_string: "every day"}
+        - {task_id: "open", content: "未完了のタスク", due_string: null}
+        - {task_id: "done", content: "完了したタスク", due_string: null}
+        - {task_id: "logged", content: "操作ログのタスク", due_string: null}
+
+  - name: productivity__dim_task__keeps_the_latest_observation
+    description: '`completed_tasks` の観測の日は `completed_date` の翌日とし、`tasks` の `snapshot_date` と比べて新しい方の値を使う。同じ日なら `tasks` を使う。`section_name` はセクションの最新の名前で、`parent_task_key` は親の `task_id` の md5 である。'
+    model: productivity__dim_task
+    given:
+      - input: ref('todoist__tasks')
+        rows:
+          - {snapshot_date: 2026-03-11, task_id: "X", content: "X 未完了"}
+          - {snapshot_date: 2026-03-12, task_id: "Y", content: "Y 未完了", parent_id: "X", section_id: "S"}
+      - input: ref('todoist__completed_tasks')
+        rows:
+          - {task_id: "X", content: "X 完了", completed_date: 2026-03-11}
+          - {task_id: "Y", content: "Y 完了", completed_date: 2026-03-11}
+      - input: ref('todoist__activities')
+        rows: []
+      - input: ref('todoist__sections')
+        rows:
+          - {snapshot_date: 2026-03-10, section_id: "S", name: "古いセクション名"}
+          - {snapshot_date: 2026-03-11, section_id: "S", name: "新しいセクション名"}
+    expect:
+      format: sql
+      rows: |
+        select md5('X') as task_key, 'X' as task_id, 'X 完了' as content, null::varchar as due_string,
+            null::timestamptz as added_at, null::varchar as parent_task_key, null::varchar as section_name
+        union all
+        select md5('Y'), 'Y', 'Y 未完了', null, null, md5('X'), '新しいセクション名'
+
+  - name: productivity__dim_project__lists_projects_seen_anywhere
+    description: 古い snapshot にしかないプロジェクトは最新の名前、`tasks` にだけあるプロジェクトは名前が NULL、`item` の完了の `parent_project_id` にだけあるプロジェクトは `project` の操作ログの最新の `name` になる。
+    model: productivity__dim_project
+    given:
+      - input: ref('todoist__projects')
+        rows:
+          - {snapshot_date: 2026-03-09, project_id: "old", name: "前の名前"}
+          - {snapshot_date: 2026-03-10, project_id: "old", name: "古いプロジェクト"}
+      - input: ref('todoist__tasks')
+        rows:
+          - {snapshot_date: 2026-03-11, task_id: "t", project_id: "task_only"}
+      - input: ref('todoist__activities')
+        rows:
+          - {activity_id: "1", occurred_at: "2026-03-10 01:00:00+00", object_type: "item", object_id: "t2", event_type: "completed", parent_project_id: "logged"}
+          - {activity_id: "2", occurred_at: "2026-03-09 01:00:00+00", object_type: "project", object_id: "logged", event_type: "added", name: "最初の名前"}
+          - {activity_id: "3", occurred_at: "2026-03-09 02:00:00+00", object_type: "project", object_id: "logged", event_type: "updated", name: "操作ログのプロジェクト"}
+          - {activity_id: "4", occurred_at: "2026-03-09 03:00:00+00", object_type: "item", object_id: "t3", event_type: "updated", parent_project_id: "not_completed"}
+    expect:
+      rows:
+        - {project_id: "old", name: "古いプロジェクト"}
+        - {project_id: "task_only", name: null}
+        - {project_id: "logged", name: "操作ログのプロジェクト"}

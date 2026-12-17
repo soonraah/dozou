@@ -1,0 +1,151 @@
+version: 2
+models:
+  - name: productivity__fct_open_task_snapshots
+    description: >-
+      1 行 = ある取得の日の、未完了タスク 1 件 (periodic snapshot)。silver の `tasks` のすべての行 (サブタスクを含む) を使う。`snapshot_date`
+      は対象日の翌日で、取得した時点の状態を表す。完了の `occurred_date` と並べて描くときは、`snapshot_date - 1` が対象日にあたる。
+    data_tests:
+      - unique:
+          arguments:
+            column_name: snapshot_date || '|' || task_key
+    columns:
+      - name: snapshot_date
+        description: 状態を取得した日 (日本時間)。対象日の翌日であり、前の日の終わりの状態とみなす。
+        data_tests:
+          - not_null
+        data_type: DATE
+      - name: task_key
+        description: タスクの `dim_task` への key。`task_id` の md5 である。
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_task')
+                field: task_key
+        data_type: VARCHAR
+      - name: project_key
+        description: タスクが属するプロジェクトの `dim_project` への key。`project_id` の md5 である。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_project')
+                field: project_key
+        data_type: VARCHAR
+      - name: due_date
+        description: 期限の日付。終日と floating の期限は書かれた日付、timezone 固定の期限は日本時間の日付である。期限がなければ NULL。
+        data_type: DATE
+      - name: is_overdue
+        description: >-
+          `due_date` が `snapshot_date` より前なら true。対象日の終わりに期限を過ぎていたことを表す。時刻のある期限も日付で比べる。期限がなければ false。
+        data_type: BOOLEAN
+      - name: num_postponements
+        description: 期限の日付を変えた回数。前倒しも数え、繰り返しの完了による変更は数えない。
+        data_type: BIGINT
+      - name: labels
+        description: タスクに付いた label の名前の list。ID ではない。label で分けるときは `unnest` する。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。
+        data_type: BIGINT
+      - name: priority_label
+        description: 画面の優先度の表記。`priority` 4 が `P1`、1 が `P4` である。`priority` が NULL なら NULL。
+        data_type: VARCHAR
+  - name: productivity__fct_task_completions
+    description: >-
+      1 行 = タスクの完了 1 回 (繰り返しの各回を含む)。silver の `activities` の `item` の `completed` の行のうち、同じタスクの次の完了か取り消しの出来事が取り消し
+      (`uncompleted`) でない行を使う。取り込みを始める前の完了 (`completed_tasks` にしかない完了) は含めない。
+    columns:
+      - name: activity_id
+        description: >-
+          完了の出来事の ID。64 bit に収まらない整数なので文字列で持つ。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: occurred_at
+        description: 完了した日時。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: occurred_date
+        description: 完了した日 (日本時間)。日ごとに集計するときに使う。
+        data_type: DATE
+      - name: task_key
+        description: 完了したタスクの `dim_task` への key。`object_id` の md5 である。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_task')
+                field: task_key
+        data_type: VARCHAR
+      - name: project_key
+        description: 完了したときにタスクが属したプロジェクトの `dim_project` への key。`parent_project_id` の md5 である。
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('productivity__dim_project')
+                field: project_key
+        data_type: VARCHAR
+      - name: is_recurring
+        description: 繰り返しタスクの完了なら true。操作ログに値がない完了は false とする。
+        data_type: BOOLEAN
+      - name: is_overdue_at_completion
+        description: 期限を過ぎてから完了したなら true。API の `was_overdue` である。操作ログに値がない完了は false とする。
+        data_type: BOOLEAN
+      - name: labels
+        description: 完了したときにタスクに付いていた label の名前の list。操作ログに値がなければ NULL。
+        data_type: VARCHAR[]
+      - name: priority
+        description: 完了したときの優先度。1 (通常) から 4 (緊急) で、数字が大きいほど高い。操作ログに値がなければ NULL。
+        data_type: BIGINT
+      - name: priority_label
+        description: 画面の優先度の表記。`priority` 4 が `P1`、1 が `P4` である。`priority` が NULL なら NULL。
+        data_type: VARCHAR
+  - name: productivity__dim_task
+    description: >-
+      1 行 = タスク 1 件。最新の値だけを持つ (SCD type 1)。行は silver の `tasks` のすべての snapshot、`completed_tasks`、`activities`
+      の `item` の行のタスクの和集合で、fact から辿れないタスクを作らない。値は最も新しい観測 (`tasks` は `snapshot_date`、`completed_tasks`
+      は `completed_date` の翌日、同じ日なら `tasks`) から取る。どちらにもないタスクは、操作ログの最新の `content` だけを持つ。
+    columns:
+      - name: task_key
+        description: >-
+          `task_id` の md5。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: task_id
+        description: Todoist のタスクの ID。
+        data_type: VARCHAR
+      - name: content
+        description: タスク名。
+        data_type: VARCHAR
+      - name: due_string
+        description: 期限の入力の表現 (`every day` など)。操作ログにしかないタスクでは NULL。
+        data_type: VARCHAR
+      - name: added_at
+        description: タスクを作った日時。操作ログにしかないタスクでは NULL。
+        data_type: TIMESTAMP WITH TIME ZONE
+      - name: parent_task_key
+        description: 親タスクの `task_key`。親がなければ NULL。親はどの fact にも出ないことがあり、この dim の行にあるとは限らない。
+        data_type: VARCHAR
+      - name: section_name
+        description: タスクが属するセクションの最新の名前。セクションがないか、silver の `sections` にないときは NULL。
+        data_type: VARCHAR
+  - name: productivity__dim_project
+    description: >-
+      1 行 = プロジェクト 1 件。最新の値だけを持つ (SCD type 1)。行は silver の `projects` と `tasks` のすべての snapshot のプロジェクトと、`activities`
+      の `item` の完了の `parent_project_id` の和集合で、fact から辿れないプロジェクトを作らない。
+    columns:
+      - name: project_key
+        description: >-
+          `project_id` の md5。
+        data_tests:
+          - unique
+          - not_null
+        data_type: VARCHAR
+      - name: project_id
+        description: Todoist のプロジェクトの ID。
+        data_type: VARCHAR
+      - name: name
+        description: >-
+          プロジェクト名。silver の `projects` の最新の行の値で、`projects` になければ `project` の操作ログの最新の `name`。どちらにもなければ NULL。
+        data_type: VARCHAR

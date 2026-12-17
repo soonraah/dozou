@@ -4,7 +4,7 @@
 |---|---|
 | ステータス | 暫定 (戦略テストの期間) |
 | 作成日 | 2026-12-04 |
-| 最終更新日 | 2026-12-15 |
+| 最終更新日 | 2026-12-16 |
 | 適用範囲 | dozou の DuckLake (`dozou`) に置く、すべての table と dbt の model |
 | 関連文書 | [naming.md](naming.md) / [data-pipeline.md](data-pipeline.md) / [03-refinement.md](../strategies/personal-data-platform/03-refinement.md) / [2026-12-02-mf-csv-ingest-design.md](../superpowers/specs/2026-12-02-mf-csv-ingest-design.md) |
 
@@ -252,5 +252,5 @@ YAML と SQL の comment は、この規則の対象にしない。
 
 ## 未確定のこと
 
-- domain の分け方の一覧。今は `finance` (MoneyForward) だけを決め、Todoist などは取り込むときに決める。
+- domain の分け方の一覧。今は `finance` (MoneyForward) と `productivity` (Todoist) を決め、ほかの source は取り込むときに決める。
 - 可視化の手段 (仮置きは DuckDB UI)。

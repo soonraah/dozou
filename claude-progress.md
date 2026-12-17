@@ -1073,3 +1073,36 @@ PR の後に review の指摘の修正を頼まれた場合も、`rework` とし
 - Interventions:
   - decision: Todoist の gold の設計 (domain、model の形、`dim_task`、取り込み前の完了を入れない) を本人が決めた。
   - rework: agent が Issue を作れないと誤って判断し、本人が手で `gh issue create` を実行した。
+
+### 2026-12-17 — feat/50-productivity-gold
+
+- Feature: productivity-gold
+- Goal: Issue #50。`slv_todoist` から `gld_productivity` の dim と fact を作り、完了の推移と未完了の推移を join 1 つで見られるようにする。
+- What was done:
+  - brainstorming で spec の未決事項を決め、承認を得て spec と plan を書き、Native で実装した。
+  - `dim_task`、`dim_project`、`fct_task_completions`、`fct_open_task_snapshots` を table で作り、YAML (description、primary key と `relationships` の test) と unit test 7 件を足した。
+  - `tests/transformation/test_productivity_gold_build.py` を足し、`test_dbt_project_build.py` の schema の期待値に `gld_productivity` を足した (spec で承認済み)。
+  - `data-modeling.md` の domain の一覧と README.md の build の command を直した。
+- Verification:
+  - `bash init.sh` → exit 0 (pytest 176 passed、dbt の unit test PASS=22、`tmp/` に lake は残らない)
+  - `pytest tests/transformation/test_productivity_gold_build.py tests/transformation/test_dbt_project_build.py -n auto` → 21 passed
+  - mutation: 並びを文字列の `activity_id` にすると tie の unit test が FAIL、`completed_date + 1` を `+ 0` にすると dim_task の unit test が FAIL。どちらも戻した。
+  - 本人が実データの lake で `uv run dbt build --select silver.todoist gold.productivity ...` → Done. PASS=87、ERROR=0 (完了基準 6)
+- Commits: 6bba6ff, 626856a, 9aedabb, b286a09, 1466679, 20a08ae, 85bb8cf, 4710885, および本 entry を含む commit
+- Decisions:
+  - 完了の取り消しは案 B (直後に取り消された完了を除く) にした (本人が選択)。
+  - `is_recurring` と `was_overdue` の key がない完了を false にした。`fct_open_task_snapshots` に対象日の列を足さなかった。`dim_task` にセクションの名前を持たせた。`parent_task_key` に `relationships` を付けなかった (spec に agent の判断として記載)。
+  - plan は Native で実行した。task が 6 つで、key の式を共有し 1 つの流れで進める方が安いため。
+  - unit test の期待値に md5 の値を書かない。betterleaks が generic-api-key として commit を止めるため。key の式は pytest の join の test で確かめる。
+  - SQLFluff の RF04 (`name` の alias) は、silver と同じく struct を経由して避けた。
+  - `dim_project` で NULL の `project_id` を除いた。
+  - spec の builder check は subagent でなく self-check で行い、advisor の指摘 (dim の key の集め方、既存の test の変更の明記、取り消しの規則の明確化) を反映した。
+  - review の Minor を見送った: `dim_task` の `NOT IN` (NULL の `task_id` は silver と bronze で防がれる)、`fct_task_completions.task_key` に `not_null` がない (spec の test の範囲の外)、操作ログの最新の行に名前がないと NULL になる (spec の文言どおり)、桁数の違う ID の test が fact だけ、Nit 2 件 (別名の冗長さ、md5 を macro にしない)。
+  - `/ponytail-review` は Ship、`/security-review` は指摘なし。
+- Issues:
+  - 操作ログと `tasks` で ID の形が同じかは、test では確かめられない。違うと `dim_task` に `added_at` が NULL の重複した行ができる。
+- Next: PR の merge の後に `/cleaning-up-merged-branches` で片付ける。
+- Interventions:
+  - decision: 取り消しの扱いを案 B にした。
+  - decision: spec を承認した。
+  - by-design: 本人が実データの lake で `gld_productivity` を build した (完了基準 6)。
